@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-01T21:16:35Z",
+  "data_version": "20261130",
+  "packs": [
+    {
+      "id": "cm",
+      "name": {
+        "fr": "Cameroun",
+        "en": "Cameroon"
+      },
+      "cities": [
+        "Bafoussam I",
+        "Douala",
+        "Douala V",
+        "Ebolowa",
+        "Yaoundé"
+      ],
+      "url": "https://pauldjeuda.github.io/locapharm/data/packs/cm.json",
+      "sha256": "9a1394777dc57224aa17d9292b2197595793a303b11c103c448a4c57d60166f4",
+      "bytes": 286756,
+      "pharmacies_count": 451,
+      "guards_valid_until": null,
+      "guards_updated_at": null
+    }
+  ],
+  "emergency": [],
+  "app_min_version": "0.1.0"
+}
