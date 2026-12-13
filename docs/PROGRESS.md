@@ -48,3 +48,4 @@
 
 - Audit global : écrans parcourus en fr/en/sombre (e2e), parcours favoris/recherche/partage/signalement vérifiés, signalement sans e-mail rendu fonctionnel (D-017), double vibration retirée. 22 e2e, 288 tests unitaires.
 - Urgences : numéros nationaux avec appel direct ; logo en blanc en fondu sur carte sombre (D-018).
+- Nouveau logo « croix au sol » : composant LpLogo, icônes/splash natifs Android et iOS, favicon, manifeste web, store/assets (D-019, docs/LOGO_AUDIT.md).

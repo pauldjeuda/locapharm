@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ThemeService } from '../../core/system/theme.service';
 import { LpIconButton } from './lp-icon-button';
+import { LpLogo } from './lp-logo';
 
 @Component({
   selector: 'lp-top-bar',
-  imports: [LpIconButton, TranslocoPipe],
+  imports: [LpIconButton, LpLogo, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="flex min-h-16 items-center justify-between gap-2 px-5 pt-[var(--lp-safe-top)]">
@@ -17,31 +17,18 @@ import { LpIconButton } from './lp-icon-button';
             [label]="'common.back' | transloco"
             (pressed)="backPressed.emit()"
           />
+        } @else if (!title()) {
+          <lp-logo variant="horizontal" [size]="32" [onDark]="onDark()" />
         } @else {
-          <span class="relative h-8 w-8 shrink-0">
-            <img
-              class="absolute inset-0 h-8 w-8 transition-opacity duration-500"
-              [class.opacity-0]="dark()"
-              src="icons/logo.svg"
-              alt=""
-              width="32"
-              height="32"
-            />
-            <img
-              class="absolute inset-0 h-8 w-8 opacity-0 transition-opacity duration-500"
-              [class.opacity-100]="dark()"
-              src="icons/logo-dark.svg"
-              alt=""
-              width="32"
-              height="32"
-            />
-          </span>
+          <lp-logo variant="mark" [size]="32" [onDark]="onDark()" />
         }
-        <span
-          class="font-syne text-[20px] font-bold leading-[26px] tracking-tight transition-colors duration-500 lp-wrap"
-          [style.color]="onDark() === null ? null : onDark() ? '#fff' : 'rgb(var(--lp-fg))'"
-          >{{ title() || ('app.name' | transloco) }}</span
-        >
+        @if (back() || title()) {
+          <span
+            class="font-syne text-[20px] font-bold leading-[26px] tracking-tight transition-colors duration-500 lp-wrap"
+            [style.color]="onDark() === null ? null : onDark() ? '#fff' : 'rgb(var(--lp-fg))'"
+            >{{ title() }}</span
+          >
+        }
       </div>
       <ng-content />
       @if (emergency()) {
@@ -61,8 +48,6 @@ export class LpTopBar {
   readonly emergency = input(true);
   /** Fond sombre sous la barre (carte en mode nuit) : texte blanc, fondu de 500 ms. `null` = suit le thème de l'app. */
   readonly onDark = input<boolean | null>(null);
-  protected readonly dark = computed(() => this.onDark() ?? this.theme.dark());
-  private readonly theme = inject(ThemeService);
   readonly backPressed = output<void>();
   readonly emergencyPressed = output<void>();
 }

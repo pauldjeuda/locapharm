@@ -119,15 +119,15 @@ test('urgences : numéros nationaux avec appel direct (tel:)', async ({ page }) 
   }
 });
 
-test('carte sombre : le nom Locapharm passe en blanc', async ({ page }) => {
+test('carte sombre : le logo bascule en version sombre (nom en blanc), en fondu', async ({ page }) => {
   await page.goto('/');
   await page.waitForURL(/tabs\/map/);
-  const word = page.locator('lp-map-page lp-top-bar span.font-syne').first();
-  await expect(word).not.toHaveCSS('color', 'rgb(255, 255, 255)');
+  const darkLogo = page.locator('lp-map-page lp-top-bar lp-logo img').nth(1);
+  await expect(darkLogo).toHaveCSS('opacity', '0');
   await page
     .getByRole('button', { name: /calques|layers/i })
     .first()
     .click();
   await page.getByText('Plan sombre', { exact: true }).first().click();
-  await expect(word).toHaveCSS('color', 'rgb(255, 255, 255)', { timeout: 3000 });
+  await expect(darkLogo).toHaveCSS('opacity', '1', { timeout: 3000 });
 });

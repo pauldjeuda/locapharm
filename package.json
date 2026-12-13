@@ -52,7 +52,7 @@
     "check:budgets": "node scripts/ci/check-budgets.mjs",
     "test:scripts": "vitest run --config vitest.scripts.config.mjs",
     "e2e": "playwright test",
-    "assets:native": "node scripts/assets/build-store-art.mjs && capacitor-assets generate --android --ios --iconBackgroundColor \"#3F5A36\" --splashBackgroundColor \"#3F5A36\""
+    "assets:native": "capacitor-assets generate --android --ios --iconBackgroundColor \"#3F5A36\" --splashBackgroundColor \"#3F5A36\""
   },
   "devDependencies": {
     "@angular/build": "^22.3.1",

@@ -31,3 +31,5 @@ Chaque ligne : quoi, pourquoi, étapes, effet tant que ce n'est pas fait.
 - `CONTACT_EMAIL` : une fois renseigné, le signalement passe par courriel au lieu de la note OpenStreetMap anonyme (D-017).
 
 - Urgences : recouper 112 / 119 / 117 / 113 / 118 avec une source officielle (ART, ministère de la Santé, SAMU) puis corriger `src/app/core/emergency/numbers.ts` si besoin (D-018).
+
+- Logo : vérifier sur un vrai téléphone l'icône (ronde, carrée arrondie, thématique Android 13+), le splash (clair et sombre, Android 12+ et plus ancien) et l'en-tête, puis produire les captures d'écran pour la fiche Play (D-019).

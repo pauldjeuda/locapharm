@@ -1,3 +1,5 @@
+<p align="center"><img src="brand/svg/logo-horizontal-light.svg" alt="Locapharm" height="48"></p>
+
 # Locapharm
 
 « Quelle pharmacie de garde près de moi, maintenant, et comment la joindre ? »
