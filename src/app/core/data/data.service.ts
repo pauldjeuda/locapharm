@@ -97,10 +97,8 @@ export class DataService {
   async refresh(force = false): Promise<boolean> {
     if (this.syncing()) return false;
     if (!force && !(await this.syncSvc.isDue())) return false;
-    if (!(await this.platform.online())) {
-      this.lastError.set(new AppError('NETWORK'));
-      return false;
-    }
+    // Pas de présomption « hors ligne » d'après l'état déclaré par le système (parfois faux : VPN, portail captif) :
+    // la requête décide, et seul son échec réel est signalé.
     this.syncing.set(true);
     try {
       const r = await this.syncSvc.sync();

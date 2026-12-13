@@ -83,8 +83,14 @@ export class SyncService {
       await repo.kvSet('lastCheck', String(this.d.clock.now()));
       return { changed: false, updateRequired: await this.updateRequired() };
     }
-    if (res.status >= 500) throw new AppError('SERVER', `HTTP ${res.status}`);
-    if (res.status !== 200) throw new AppError('NETWORK', `HTTP ${res.status}`);
+    if (res.status === 404) {
+      // Le serveur répond : l'appareil est en ligne, mais aucun jeu de données n'est publié à cette adresse.
+      // Les données embarquées restent la référence ; ce n'est ni une panne réseau ni une erreur à montrer.
+      await repo.kvSet('lastCheck', String(this.d.clock.now()));
+      return { changed: false, updateRequired: await this.updateRequired() };
+    }
+    // Toute autre réponse HTTP prouve que le réseau fonctionne : seul un échec de connexion est « hors ligne ».
+    if (res.status !== 200) throw new AppError('SERVER', `HTTP ${res.status}`);
     const manifest = parseManifest(res.body);
     const changed = await this.apply(manifest, res.body, (p) =>
       http.getBytes(`${baseUrl}${p}`, { timeoutMs: TIMEOUT_MS }),

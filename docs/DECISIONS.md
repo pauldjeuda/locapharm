@@ -57,3 +57,9 @@ Format : contexte, choix, conséquence, comment revenir en arrière.
 - **Avant la boutique** : déployer le Worker, régler `routingEndpoints`, faire la recette terrain à pied et à moto (A_FAIRE_HUMAIN n° 23 et 24).
 - **Retour arrière** : mettre `flags.route` à `false` rétablit l'ouverture de l'application externe.
 - **Panneau de la liste** : la capture du pointeur à l'appui avalait les clics des boutons enfants ; elle ne démarre plus qu'après 6 px de glissement.
+
+## D-008 « Hors ligne » seulement si la connexion échoue
+
+- **Contexte** : l'utilisateur était connecté mais l'application affichait « hors ligne ». L'adresse des données (GitHub Pages) répondait 404 (Pages non activé) et toute réponse HTTP non 200 était rangée sous `NETWORK`.
+- **Choix** : seul un échec de connexion (fetch rejeté, ou réseau coupé selon le système) est « hors ligne ». 404 sur le manifeste = rien de publié : silencieux, données embarquées conservées. Autre réponse HTTP = `SERVER` (bandeau compact « Mise à jour indisponible »).
+- **Retour arrière** : sans objet.

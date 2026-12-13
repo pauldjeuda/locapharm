@@ -168,6 +168,17 @@ describe('synchronisation', () => {
     expect(sleeps).toEqual([500, 1000]);
   });
 
+  it('404 sur le manifeste : en ligne, rien de publié, aucune erreur', async () => {
+    srv.failManifest = 404;
+    await expect(svc().sync()).resolves.toMatchObject({ changed: false });
+    expect(srv.hits.manifest).toBe(1);
+  });
+
+  it('403 sur le manifeste : erreur serveur, jamais « hors ligne »', async () => {
+    srv.failManifest = 403;
+    await expect(svc().sync()).rejects.toMatchObject({ code: 'SERVER' });
+  });
+
   it('une erreur transitoire puis un succès', async () => {
     srv.failManifest = 503;
     const s = svc();

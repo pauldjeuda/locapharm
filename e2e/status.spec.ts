@@ -86,3 +86,24 @@ test('la carte démarre : le worker MapLibre est chargé et aucun bandeau d’é
   expect(errors.filter((e) => /Worker failed/.test(e))).toEqual([]);
   await expect(page.getByText(/Carte indisponible/)).toHaveCount(0);
 });
+
+test('connecté mais aucune donnée publiée (404) : pas de faux « hors ligne »', async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'lp.settings',
+      JSON.stringify({
+        lang: 'fr',
+        onboardingDone: true,
+        termsAcceptedAt: '2026-01-01T00:00:00Z',
+        defaultCity: 'douala',
+      }),
+    ),
+  );
+  await page.route(/tiles\.openfreemap\.org/, (r) => r.abort());
+  await page.route(/github\.io/, (r) => r.fulfill({ status: 404, body: 'Not Found' }));
+  await page.goto('/');
+  await expect(page).toHaveURL(/tabs\/map/, { timeout: 15_000 });
+  await expect(page.getByRole('button', { name: /^Ouvrir la fiche de/ }).first()).toBeVisible({ timeout: 15_000 });
+  await page.waitForTimeout(3000);
+  await expect(page.getByText(/Hors ligne|Mise à jour indisponible/)).toHaveCount(0);
+});

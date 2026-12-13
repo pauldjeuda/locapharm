@@ -338,7 +338,8 @@
     "firstRetry": "Réessayer la connexion",
     "emergencyDirectory": "Consulter l'annuaire d'urgence",
     "offlineTextNoDate": "La liste enregistrée sur votre téléphone reste utilisable.",
-    "offlineCompact": "Hors ligne : liste enregistrée sur votre téléphone"
+    "offlineCompact": "Hors ligne : liste enregistrée sur votre téléphone",
+    "serverCompact": "Mise à jour indisponible : données enregistrées conservées"
   },
   "errors": {
     "network": "Pas de connexion. Réessayez quand le réseau est revenu.",

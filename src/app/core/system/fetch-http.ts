@@ -13,7 +13,8 @@ export class FetchHttp implements HttpPort {
   async getBytes(url: string, opts: { timeoutMs: number }): Promise<Uint8Array> {
     const res = await this.request(url, opts.timeoutMs, {});
     if (res.status >= 500) throw new AppError('SERVER', `HTTP ${res.status}`);
-    if (!res.ok) throw new AppError('NETWORK', `HTTP ${res.status}`);
+    // Une réponse HTTP (même 404) prouve que la connexion fonctionne : ce n'est pas « hors ligne ».
+    if (!res.ok) throw new AppError('SERVER', `HTTP ${res.status}`);
     return new Uint8Array(await res.arrayBuffer());
   }
 

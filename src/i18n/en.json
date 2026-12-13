@@ -338,7 +338,8 @@
     "firstRetry": "Retry connection",
     "emergencyDirectory": "Open the emergency directory",
     "offlineTextNoDate": "The list saved on your phone remains usable.",
-    "offlineCompact": "Offline: list saved on your phone"
+    "offlineCompact": "Offline: list saved on your phone",
+    "serverCompact": "Update unavailable: saved data kept"
   },
   "errors": {
     "network": "No connection. Try again when the network is back.",
