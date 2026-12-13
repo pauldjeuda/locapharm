@@ -44,9 +44,9 @@ L'APK est signé avec une clé de debug tant que les secrets de signature ne son
 | JS initial (compressé)              | 262,5 Ko    | 350 Ko   |
 | Jeu de données embarqué (compressé) | 13,8 Ko     | 1 536 Ko |
 | APK release                         | 7,06 Mo     | —        |
-| Tests unitaires                     | 281         | —        |
+| Tests unitaires                     | 288         | —        |
 | Tests des scripts de données        | 60          | —        |
-| Tests e2e                           | 10          | —        |
+| Tests e2e                           | 14          | —        |
 | Couverture de code                  | non mesurée | —        |
 
 Le bundle initial brut dépasse l'avertissement Angular de 900 Ko (913 Ko) ; le budget retenu est celui du JS compressé (350 Ko), tenu.
