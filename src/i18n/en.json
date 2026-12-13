@@ -458,7 +458,8 @@
     "errorStorage": "Not enough storage, or storage unavailable.",
     "errorGeneric": "The update failed. Try again.",
     "unsupported": "In-app updates are available on Android only.",
-    "retry": "Retry"
+    "retry": "Retry",
+    "errorServer": "The update service is not responding correctly. Try again later."
   },
   "nav": {
     "modeFoot": "Walk",

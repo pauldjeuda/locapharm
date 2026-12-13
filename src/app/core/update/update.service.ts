@@ -127,7 +127,8 @@ export class UpdateService {
     } catch {
       throw new AppError('NETWORK');
     }
-    if (!res.ok) throw new AppError(res.status >= 500 ? 'SERVER' : 'NETWORK', `HTTP ${res.status}`);
+    // Une réponse HTTP prouve que la connexion fonctionne : jamais « pas de connexion ».
+    if (!res.ok) throw new AppError('SERVER', `HTTP ${res.status}`);
     const json: unknown = await res.json();
     if (!Array.isArray(json)) throw new AppError('INVALID_DATA');
     return json as GhRelease[];
@@ -144,11 +145,11 @@ export class UpdateService {
           ? 'update.errorStorage'
           : code === 'CANCELLED'
             ? 'update.errorGeneric'
-            : (e instanceof AppError && (e.code === 'NETWORK' || e.code === 'SERVER')) ||
-                code === 'NETWORK' ||
-                code.startsWith('HTTP_')
-              ? 'update.errorNetwork'
-              : 'update.errorGeneric',
+            : e instanceof AppError && e.code === 'SERVER'
+              ? 'update.errorServer'
+              : (e instanceof AppError && e.code === 'NETWORK') || code === 'NETWORK' || code.startsWith('HTTP_')
+                ? 'update.errorNetwork'
+                : 'update.errorGeneric',
     );
     this.state.set(code === 'CANCELLED' ? 'available' : 'error');
   }

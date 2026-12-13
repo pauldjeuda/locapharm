@@ -458,7 +458,8 @@
     "errorStorage": "Espace de stockage insuffisant ou inaccessible.",
     "errorGeneric": "La mise à jour a échoué. Réessayez.",
     "unsupported": "La mise à jour intégrée est disponible uniquement sur Android.",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "errorServer": "Le service de mises à jour ne répond pas correctement. Réessayez plus tard."
   },
   "nav": {
     "modeFoot": "À pied",

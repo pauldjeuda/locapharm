@@ -41,7 +41,7 @@ export class RoutingService {
       throw new AppError(e instanceof DOMException && e.name === 'TimeoutError' ? 'TIMEOUT' : 'NETWORK');
     }
     if (res.status === 429) throw new AppError('SERVER', 'rate limit');
-    if (!res.ok) throw new AppError(res.status >= 500 ? 'SERVER' : 'NETWORK', `HTTP ${res.status}`);
+    if (!res.ok) throw new AppError('SERVER', `HTTP ${res.status}`);
     const json: unknown = await res.json();
     this.cache.set(k, { at: Date.now(), json });
     return json;
