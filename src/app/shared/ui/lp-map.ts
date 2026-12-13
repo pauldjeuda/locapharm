@@ -52,6 +52,8 @@ export class LpMap {
   readonly eco = input(false);
   readonly interactive = input(true);
   readonly bottomPadding = input(0);
+  /** Inclinaison de la vue (0 = à plat). */
+  readonly tilt = input(0);
   readonly picked = output<string>();
   readonly gesture = output<void>();
   readonly failed = output<void>();
@@ -112,6 +114,10 @@ export class LpMap {
     effect(() => {
       const bottom = this.bottomPadding();
       if (this.map && this.loaded) this.map.setPadding({ top: 0, left: 0, right: 0, bottom });
+    });
+    effect(() => {
+      const pitch = this.tilt();
+      this.map?.easeTo({ pitch, duration: this.eco() ? 0 : 500 });
     });
     effect(() => this.drawUser(this.user()));
     effect(() => {

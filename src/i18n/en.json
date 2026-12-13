@@ -98,6 +98,13 @@
     "recheck": "I turned location on"
   },
   "map": {
+    "layers": "Layers",
+    "layerPlan": "Light map",
+    "layerDark": "Dark map",
+    "layerAuto": "Follow theme",
+    "view3d": "3D view",
+    "view2d": "Flat view",
+    "mapTools": "Map tools",
     "searchPlaceholder": "Search a pharmacy or area…",
     "nearest": "Nearest",
     "found": "{{count}} found",
@@ -156,6 +163,10 @@
     "radiusLabel": "Radius in kilometres"
   },
   "search": {
+    "mic": "Voice search",
+    "micListening": "Listening…",
+    "micUnsupported": "Voice dictation isn't available on this device: use your keyboard's microphone.",
+    "micNone": "I didn't hear anything. Try again.",
     "title": "Search",
     "placeholder": "Search a pharmacy or area…",
     "cities": "Cities",

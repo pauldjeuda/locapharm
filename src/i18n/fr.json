@@ -98,6 +98,13 @@
     "recheck": "J'ai activé la localisation"
   },
   "map": {
+    "layers": "Calques",
+    "layerPlan": "Plan clair",
+    "layerDark": "Plan sombre",
+    "layerAuto": "Selon le thème",
+    "view3d": "Vue 3D",
+    "view2d": "Vue à plat",
+    "mapTools": "Outils de la carte",
     "searchPlaceholder": "Rechercher une pharmacie, un quartier…",
     "nearest": "Les plus proches",
     "found": "{{count}} trouvées",
@@ -156,6 +163,10 @@
     "radiusLabel": "Rayon en kilomètres"
   },
   "search": {
+    "mic": "Recherche vocale",
+    "micListening": "Je vous écoute…",
+    "micUnsupported": "La dictée vocale n'est pas disponible sur cet appareil : utilisez le micro de votre clavier.",
+    "micNone": "Je n'ai rien entendu. Réessayez.",
     "title": "Recherche",
     "placeholder": "Rechercher une pharmacie, un quartier…",
     "cities": "Villes",

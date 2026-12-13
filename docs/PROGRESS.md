@@ -30,3 +30,5 @@
 - Le CSS de MapLibre n'était pas inclus (marqueurs et conteneur cassés) : chargé avec la carte. Build Android : 3 essais Gradle en cas de panne réseau Maven.
 
 - [x] Sprint correctifs 3 : liste plein écran, marge barre système, faux « hors ligne » (D-009), aperçu d’itinéraire fidèle à la maquette. À valider sur appareil avec le prochain APK.
+
+- [x] Carte : bouton de filtre (badge) à côté de la recherche, micro (dictée du navigateur, repli explicite si indisponible), boutons boussole/vue 3D et calques (plan auto/clair/sombre). Pas de bouton « trafic » : aucune donnée.

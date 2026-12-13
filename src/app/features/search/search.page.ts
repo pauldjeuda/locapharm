@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { DataService } from '../../core/data/data.service';
 import { PharmacyView } from '../../core/data/pharmacy-view';
@@ -11,6 +11,8 @@ import { LpButton } from '../../shared/ui/lp-button';
 import { LpChip } from '../../shared/ui/lp-chip';
 import { LpEmptyState } from '../../shared/ui/lp-empty-state';
 import { LpPharmacyRow } from '../../shared/ui/lp-pharmacy-row';
+import { DictationService } from '../../core/system/dictation.service';
+import { LpIcon } from '../../shared/ui/lp-icon';
 import { LpSearchField } from '../../shared/ui/lp-search-field';
 import { LpTopBar } from '../../shared/ui/lp-top-bar';
 
@@ -19,7 +21,7 @@ const MAX_RECENT = 8;
 
 @Component({
   selector: 'lp-search-page',
-  imports: [LpSearchField, LpTopBar, LpPharmacyRow, LpChip, LpEmptyState, LpButton, TranslocoPipe],
+  imports: [LpIcon, LpSearchField, LpTopBar, LpPharmacyRow, LpChip, LpEmptyState, LpButton, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page' },
   template: `
@@ -32,7 +34,21 @@ const MAX_RECENT = 8;
           [value]="query()"
           (valueChange)="setQuery($event)"
           (submitted)="remember($event)"
-        />
+        >
+          <button
+            type="button"
+            class="flex h-11 w-11 flex-none items-center justify-center rounded-full"
+            [class]="dictation.listening() ? 'bg-brand-lime text-brand-ink' : 'text-lp-fg'"
+            [attr.aria-label]="'search.mic' | transloco"
+            [attr.aria-pressed]="dictation.listening()"
+            (click)="dictate()"
+          >
+            <lp-icon name="mic" [size]="20" />
+          </button>
+        </lp-search-field>
+        @if (micNote()) {
+          <p class="mt-2 px-2 text-[13px] text-lp-muted" role="status">{{ micNote() | transloco }}</p>
+        }
       </div>
       <div class="px-5 pb-28">
         @if (query().trim() === '') {
@@ -112,6 +128,9 @@ export class SearchPage {
   private readonly router = inject(Router);
   protected readonly cities = CITY_IDS;
   protected readonly names = CITY_NAMES;
+  protected readonly dictation = inject(DictationService);
+  private readonly route = inject(ActivatedRoute);
+  protected readonly micNote = signal('');
   protected readonly query = signal('');
   protected readonly pages = signal(1);
   protected readonly recent = signal<string[]>(readRecent());
@@ -156,6 +175,21 @@ export class SearchPage {
     this.loc.chooseCity(c);
     void this.router.navigateByUrl('/tabs/map');
   }
+  constructor() {
+    if (this.route.snapshot.queryParamMap.get('voice')) void this.dictate();
+  }
+
+  protected async dictate(): Promise<void> {
+    if (!this.dictation.supported()) {
+      this.micNote.set('search.micUnsupported');
+      return;
+    }
+    this.micNote.set('search.micListening');
+    const text = await this.dictation.listen();
+    this.micNote.set(text ? '' : 'search.micNone');
+    if (text) this.setQuery(text);
+  }
+
   protected open(id: string): void {
     this.remember(this.query());
     void this.router.navigate(['/pharmacy', id]);

@@ -73,6 +73,17 @@ export class MapPage {
       ? this.tr.translate('map.usingPlace', { place: m.quartier })
       : this.tr.translate('map.usingCity', { city: CITY_NAMES[m.city] });
   });
+  protected readonly tilted = signal(false);
+  protected readonly layersOpen = signal(false);
+  protected readonly mapTheme = signal<'auto' | 'light' | 'dark'>('auto');
+  protected readonly mapDark = computed(() =>
+    this.mapTheme() === 'auto' ? this.theme.dark() : this.mapTheme() === 'dark',
+  );
+  protected readonly layerOptions = [
+    { id: 'auto', key: 'map.layerAuto' },
+    { id: 'light', key: 'map.layerPlan' },
+    { id: 'dark', key: 'map.layerDark' },
+  ] as const;
   protected readonly detent = signal<Detent>('peek');
   protected readonly panelH = signal(300);
   protected readonly selectedId = signal<string | null>(null);
@@ -116,6 +127,9 @@ export class MapPage {
   }
   protected search(): void {
     void this.router.navigateByUrl('/search');
+  }
+  protected voice(): void {
+    void this.router.navigate(['/search'], { queryParams: { voice: 1 } });
   }
   protected openEmergency(): void {
     this.emergency.open.set(true);
