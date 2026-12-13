@@ -42,8 +42,14 @@ jobs:
           git config user.name "locapharm-bot"
           git config user.email "bot@users.noreply.github.com"
           if [ -n "$(git status --porcelain data src/assets/data docs/COUVERTURE.md)" ]; then
-            git checkout -b "data/refresh-$(date +%Y%m%d)-${GITHUB_RUN_NUMBER}"
-            git add data src/assets/data docs/COUVERTURE.md
+            BR="data/refresh-$(date +%Y%m%d)-${GITHUB_RUN_NUMBER}"
+            git add -A data src/assets/data docs/COUVERTURE.md
+            # Branche de revue bâtie sur main avec les seuls fichiers de données
+            # (le jeton ne peut pas pousser des commits qui touchent aux workflows).
+            git stash push --staged
+            git fetch origin main
+            git checkout -b "$BR" origin/main
+            git checkout stash@{0} -- data src/assets/data docs/COUVERTURE.md
             git commit -m "chore(data): refresh pharmacy dataset"
             git push origin HEAD
           fi
