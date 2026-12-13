@@ -38,17 +38,19 @@ jobs:
           path: data/raw
           retention-days: 14
       - name: Ouvrir une branche de revue si le jeu change
+        env:
+          BASE: ${{ github.event.repository.default_branch }}
         run: |
           git config user.name "locapharm-bot"
           git config user.email "bot@users.noreply.github.com"
           if [ -n "$(git status --porcelain data src/assets/data docs/COUVERTURE.md)" ]; then
             BR="data/refresh-$(date +%Y%m%d)-${GITHUB_RUN_NUMBER}"
             git add -A data src/assets/data docs/COUVERTURE.md
-            # Branche de revue bâtie sur main avec les seuls fichiers de données
-            # (le jeton ne peut pas pousser des commits qui touchent aux workflows).
+            # Branche de revue bâtie sur la branche par défaut avec les seuls fichiers
+            # de données (le jeton ne peut pas pousser de modification de workflow).
             git stash push --staged
-            git fetch origin main
-            git checkout -b "$BR" origin/main
+            git fetch origin "$BASE"
+            git checkout -b "$BR" "origin/$BASE"
             git checkout stash@{0} -- data src/assets/data docs/COUVERTURE.md
             git commit -m "chore(data): refresh pharmacy dataset"
             git push origin HEAD
