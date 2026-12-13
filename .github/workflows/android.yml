@@ -1,6 +1,8 @@
 name: android
 on:
   workflow_dispatch:
+  push:
+    branches: [main, 'claude/**']
   pull_request:
     paths: ['android/**', 'src/**', 'capacitor.config.ts', 'package*.json']
 permissions:
