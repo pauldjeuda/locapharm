@@ -35,7 +35,7 @@
       />
       <button
         type="button"
-        class="absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-lp-card px-4 py-2 text-[13px] font-semibold shadow-md"
+        class="absolute bottom-2 right-2 flex min-h-12 items-center gap-1 rounded-full bg-lp-card px-4 py-2 text-[13px] font-semibold shadow-md"
         (click)="viewOnMap()"
       >
         {{ 'pharmacy.viewOnMap' | transloco }}<lp-icon name="arrow-forward" [size]="16" />
@@ -85,7 +85,7 @@
       ><strong class="block">{{ 'disclaimer.title' | transloco }}</strong>{{ 'disclaimer.callFirst' | transloco
       }}</lp-banner
     >
-    <button type="button" class="py-2 text-center text-[14px] text-lp-muted underline" (click)="report()">
+    <button type="button" class="min-h-12 py-3 text-center text-[14px] text-lp-muted underline" (click)="report()">
       {{ 'pharmacy.reportError' | transloco }}
     </button>
   </div>
