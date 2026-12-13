@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -33,6 +34,7 @@ import { LpLongPress } from '../../shared/directives/long-press';
     LpStatusDetailPipe,
     LpLongPress,
     TranslocoPipe,
+    NgTemplateOutlet,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page' },
@@ -67,9 +69,13 @@ export class PharmacyPage {
     const p = this.p();
     return p ? toPharmacyView(p, { status: this.status(), distanceM: this.distanceM() }) : null;
   });
-  protected readonly addressLine = computed(() =>
-    [this.vm()?.addressLine, this.cityName()].filter((s) => !!s).join(', '),
-  );
+  protected readonly addressLine = computed(() => {
+    const line = this.vm()?.addressLine ?? '';
+    const city = this.cityName();
+    const parts = line.split(',').map((s) => s.trim());
+    const hasCity = parts.some((s) => s.toLowerCase() === city.toLowerCase());
+    return [line, hasCity ? '' : city].filter((s) => !!s).join(', ');
+  });
   protected readonly isFav = computed(() => this.favs.ids().has(this.lpId()));
   protected readonly miniItems = computed(() => {
     const p = this.p();

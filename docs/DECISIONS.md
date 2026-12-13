@@ -98,3 +98,9 @@ Format : contexte, choix, conséquence, comment revenir en arrière.
 ## D-013 — Publication de l'APK sans déplacer le tag
 
 `gh release edit --target` déplaçait le tag `apk-latest` ; GitHub refuse (403) ce déplacement quand les commits traversés modifient `.github/workflows/*` (le jeton du workflow n'a pas le droit `workflows`). Le tag n'a aucun rôle pour la mise à jour (l'application lit les pièces jointes) : l'édition ne touche plus à la cible.
+
+## D-014 — Fiche détail : lignes d'information toujours présentes
+
+Demande explicite de l'utilisateur (retour terrain : fiches « trop vides ») : la fiche affiche toujours la liste des informations attendues (adresse, téléphone, horaires, accès fauteuil, site web, services, dernière vérification) ; une information absente montre « Non renseigné » en gris italique. Cela remplace la règle d'or D-012 **pour la fiche détail uniquement** ; carte, listes, favoris et gardes gardent la règle (rien d'affiché si absent). Aucune valeur n'est inventée ni déduite : « Non renseigné » dit seulement que la donnée n'existe pas. Le bouton d'appel (barre du bas) n'apparaît toujours qu'avec un numéro valide.
+
+D-014 (suite) : sur la fiche, le bouton vert de la barre du haut (numéros d'urgence) est masqué : il se lisait comme « appeler cette pharmacie » alors que le numéro peut être « Non renseigné ». Les urgences restent accessibles depuis les onglets.

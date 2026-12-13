@@ -224,7 +224,16 @@
     "birdFlight": "as the crow flies",
     "viewOnMap": "View on map",
     "callShort": "Call",
-    "actions": "Actions"
+    "actions": "Actions",
+    "rowAddress": "Address",
+    "rowPhones": "Phone",
+    "rowHours": "Opening hours",
+    "rowWheelchair": "Wheelchair access",
+    "rowWebsite": "Website",
+    "rowServices": "Services",
+    "rowVerified": "Last checked",
+    "rowNotProvided": "Not provided",
+    "infoTitle": "Information"
   },
   "duty": {
     "unavailable": "On-duty pharmacies are not available for this city.",

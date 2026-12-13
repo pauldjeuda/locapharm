@@ -224,7 +224,16 @@
     "birdFlight": "à vol d'oiseau",
     "viewOnMap": "Voir sur la carte",
     "callShort": "Appeler",
-    "actions": "Actions"
+    "actions": "Actions",
+    "rowAddress": "Adresse",
+    "rowPhones": "Téléphone",
+    "rowHours": "Horaires",
+    "rowWheelchair": "Accès fauteuil roulant",
+    "rowWebsite": "Site web",
+    "rowServices": "Services",
+    "rowVerified": "Dernière vérification",
+    "rowNotProvided": "Non renseigné",
+    "infoTitle": "Informations"
   },
   "duty": {
     "unavailable": "Les gardes ne sont pas disponibles pour cette ville.",

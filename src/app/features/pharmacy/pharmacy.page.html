@@ -1,5 +1,5 @@
 <div class="lp-scroll pb-[calc(120px+var(--lp-safe-bottom))]">
-  <lp-top-bar [back]="true" [title]="'pharmacy.title' | transloco" (backPressed)="back()" />
+  <lp-top-bar [back]="true" [emergency]="false" [title]="'pharmacy.title' | transloco" (backPressed)="back()" />
   @if (p(); as ph) {
   <div class="mx-auto flex max-w-[560px] flex-col gap-4 px-5 pb-6 pt-1">
     <header>
@@ -41,66 +41,119 @@
         {{ 'pharmacy.viewOnMap' | transloco }}<lp-icon name="arrow-forward" [size]="16" />
       </button>
     </div>
-    } @if (vm(); as v) { @if (v.openingHours) {
-    <section class="rounded-[28px] bg-lp-card p-5">
-      <h2 class="flex items-center gap-2 text-[16px] font-semibold">
-        <lp-icon name="time-outline" [size]="20" />{{ 'pharmacy.hours' | transloco }}
+    } @if (vm(); as v) {
+    <section class="rounded-[28px] bg-lp-card px-5 pb-2 pt-4">
+      <h2 class="text-[12px] font-semibold uppercase tracking-[0.12em] text-lp-muted">
+        {{ 'pharmacy.infoTitle' | transloco }}
       </h2>
-      @if (v.badge; as b) {
-      <p class="mt-2 text-[14px] text-lp-muted">{{ b | lpStatusDetail }}</p>
-      }
-      <p class="mt-2 lp-wrap tabular">{{ v.openingHours }}</p>
-    </section>
-    } } @if (vm(); as v) { @if (v.canCall) {
-    <section class="rounded-[28px] bg-lp-card p-5">
-      <h2 class="mb-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-lp-muted">
-        {{ 'pharmacy.phones' | transloco }}
-      </h2>
-      @for (n of v.phones; track n) {
-      <div class="flex min-h-14 items-center justify-between gap-3">
-        <span class="text-[18px] font-bold tabular">{{ n }}</span>
-        <button
-          type="button"
-          class="rounded-full bg-lp-chip px-5 py-2.5 text-[14px] font-semibold"
-          (lpLongPress)="actions.copy(n)"
-          (click)="actions.dial(n)"
-        >
-          {{ 'pharmacy.callShort' | transloco }}
-        </button>
-      </div>
-      }
-      <p class="text-[12px] text-lp-muted">{{ 'pharmacy.copyHint' | transloco }}</p>
-    </section>
-    } @if (v.services.length > 0) {
-    <section class="rounded-[28px] bg-lp-card p-5">
-      <h2 class="mb-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-lp-muted">
-        {{ 'pharmacy.services' | transloco }}
-      </h2>
-      <ul class="flex flex-wrap gap-2">
-        @for (sv of v.services; track sv) {
-        <li class="rounded-full bg-lp-chip px-4 py-2 text-[14px] font-medium">{{ sv }}</li>
-        }
+      <ul class="divide-y divide-lp-line">
+        <li class="flex gap-3 py-3.5">
+          <lp-icon name="location-outline" [size]="22" class="mt-0.5 flex-none text-lp-muted" />
+          <div class="min-w-0 flex-1">
+            <p class="text-[12px] text-lp-muted">{{ 'pharmacy.rowAddress' | transloco }}</p>
+            @if (v.addressLine) {
+            <p class="mt-0.5 lp-wrap text-[15px]">{{ addressLine() }}</p>
+            } @else {
+            <ng-container *ngTemplateOutlet="none" />
+            }
+          </div>
+        </li>
+        <li class="flex gap-3 py-3.5">
+          <lp-icon name="call-outline" [size]="22" class="mt-0.5 flex-none text-lp-muted" />
+          <div class="min-w-0 flex-1">
+            <p class="text-[12px] text-lp-muted">{{ 'pharmacy.rowPhones' | transloco }}</p>
+            @for (n of v.phones; track n) {
+            <div class="flex min-h-12 items-center justify-between gap-3">
+              <span class="text-[17px] font-bold tabular">{{ n }}</span>
+              <button
+                type="button"
+                class="rounded-full bg-lp-chip px-5 py-2.5 text-[14px] font-semibold"
+                (lpLongPress)="actions.copy(n)"
+                (click)="actions.dial(n)"
+              >
+                {{ 'pharmacy.callShort' | transloco }}
+              </button>
+            </div>
+            } @empty {
+            <ng-container *ngTemplateOutlet="none" />
+            } @if (v.canCall) {
+            <p class="text-[12px] text-lp-muted">{{ 'pharmacy.copyHint' | transloco }}</p>
+            }
+          </div>
+        </li>
+        <li class="flex gap-3 py-3.5">
+          <lp-icon name="time-outline" [size]="22" class="mt-0.5 flex-none text-lp-muted" />
+          <div class="min-w-0 flex-1">
+            <p class="text-[12px] text-lp-muted">{{ 'pharmacy.rowHours' | transloco }}</p>
+            @if (v.openingHours) { @if (v.badge; as b) {
+            <p class="mt-0.5 text-[14px] text-lp-muted">{{ b | lpStatusDetail }}</p>
+            }
+            <p class="mt-0.5 lp-wrap text-[15px] tabular">{{ v.openingHours }}</p>
+            } @else {
+            <ng-container *ngTemplateOutlet="none" />
+            }
+          </div>
+        </li>
+        <li class="flex gap-3 py-3.5">
+          <lp-icon name="accessibility" [size]="22" class="mt-0.5 flex-none text-lp-muted" />
+          <div class="min-w-0 flex-1">
+            <p class="text-[12px] text-lp-muted">{{ 'pharmacy.rowWheelchair' | transloco }}</p>
+            @if (v.wheelchair; as w) {
+            <p class="mt-0.5 text-[15px]">{{ ('pharmacy.wheelchair_' + w) | transloco }}</p>
+            } @else {
+            <ng-container *ngTemplateOutlet="none" />
+            }
+          </div>
+        </li>
+        <li class="flex gap-3 py-3.5">
+          <lp-icon name="globe" [size]="22" class="mt-0.5 flex-none text-lp-muted" />
+          <div class="min-w-0 flex-1">
+            <p class="text-[12px] text-lp-muted">{{ 'pharmacy.rowWebsite' | transloco }}</p>
+            @if (v.website; as site) {
+            <button
+              type="button"
+              class="mt-0.5 min-h-8 text-left text-[15px] font-semibold underline lp-wrap"
+              (click)="openSite(site)"
+            >
+              {{ siteLabel(site) }}
+            </button>
+            } @else {
+            <ng-container *ngTemplateOutlet="none" />
+            }
+          </div>
+        </li>
+        <li class="flex gap-3 py-3.5">
+          <lp-icon name="medkit-outline" [size]="22" class="mt-0.5 flex-none text-lp-muted" />
+          <div class="min-w-0 flex-1">
+            <p class="text-[12px] text-lp-muted">{{ 'pharmacy.rowServices' | transloco }}</p>
+            @if (v.services.length > 0) {
+            <ul class="mt-1.5 flex flex-wrap gap-2">
+              @for (sv of v.services; track sv) {
+              <li class="rounded-full bg-lp-chip px-4 py-1.5 text-[14px] font-medium">{{ sv }}</li>
+              }
+            </ul>
+            } @else {
+            <ng-container *ngTemplateOutlet="none" />
+            }
+          </div>
+        </li>
+        <li class="flex gap-3 py-3.5">
+          <lp-icon name="shield-checkmark-outline" [size]="22" class="mt-0.5 flex-none text-lp-muted" />
+          <div class="min-w-0 flex-1">
+            <p class="text-[12px] text-lp-muted">{{ 'pharmacy.rowVerified' | transloco }}</p>
+            @if (v.verifiedAt; as d) {
+            <p class="mt-0.5 text-[15px]">{{ d | lpDate }}</p>
+            } @else {
+            <ng-container *ngTemplateOutlet="none" />
+            }
+          </div>
+        </li>
       </ul>
     </section>
-    } @if (v.wheelchair || v.website) {
-    <section class="flex flex-col gap-1 rounded-[28px] bg-lp-card p-5">
-      @if (v.wheelchair; as w) {
-      <p class="min-h-8 text-[15px]">
-        <b>{{ 'pharmacy.wheelchair' | transloco }}</b> · {{ ('pharmacy.wheelchair_' + w) | transloco }}
-      </p>
-      } @if (v.website; as site) {
-      <button
-        type="button"
-        class="min-h-12 text-left text-[15px] font-semibold underline lp-wrap"
-        (click)="openSite(site)"
-      >
-        {{ siteLabel(site) }}
-      </button>
-      }
-    </section>
-    } } @if (vm()?.verifiedAt; as d) {
-    <p class="px-2 text-[12px] text-lp-muted">{{ 'pharmacy.updated' | transloco: { date: (d | lpDate) } }}</p>
     }
+    <ng-template #none>
+      <p class="mt-0.5 text-[15px] italic text-lp-muted">{{ 'pharmacy.rowNotProvided' | transloco }}</p>
+    </ng-template>
     <lp-banner tone="warning"
       ><strong class="block">{{ 'disclaimer.title' | transloco }}</strong>{{ 'disclaimer.callFirst' | transloco
       }}</lp-banner
