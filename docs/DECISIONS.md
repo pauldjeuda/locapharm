@@ -65,6 +65,7 @@ Format : contexte, choix, conséquence, comment revenir en arrière.
 - **Retour arrière** : sans objet.
 
 ## D-009 — « Hors ligne » seulement si le système le confirme ; liste plein écran ; marge système
+
 - Le bandeau « Hors ligne » (données présentes) n'apparaît que si l'erreur est NETWORK **et** que l'appareil se déclare hors ligne (`DataService.deviceOffline`). Un serveur injoignable ou une URL de données absente ne s'affiche plus comme une coupure.
 - Le panneau liste fait 100 % de la hauteur du conteneur : le cran « plein » couvre l'écran (en-tête sous la barre d'état).
 - `SystemBars.insetsHandling = 'css'` expose `--safe-area-inset-*` ; la barre d'onglets est relevée de `20px + --lp-safe-bottom` pour ne plus coller aux boutons Android. À vérifier sur appareil.
