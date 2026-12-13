@@ -14,7 +14,7 @@ android {
         applicationId "cm.locapharm.app"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode Integer.parseInt((project.findProperty("lpVersionCode") ?: "1").toString())
-        versionName (project.findProperty("lpVersionName") ?: "1.0.0").toString()
+        versionName "${project.findProperty('lpVersionName') ?: '1.0.0'}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
