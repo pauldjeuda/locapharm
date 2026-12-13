@@ -12,23 +12,26 @@ const [w, s, e, n] = CITY_BOUNDS[city];
 const q = `[out:json][timeout:60];nwr["amenity"="pharmacy"](${s},${w},${n},${e});out center tags;`;
 const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-let res;
-for (let attempt = 0; attempt < 4 && !res?.ok; attempt++) {
+let json;
+// Overpass répond parfois 200 avec une page d'erreur XML : la réponse n'est acceptée que si c'est du JSON valide.
+for (let attempt = 0; attempt < 6 && !json; attempt++) {
   if (attempt > 0) await sleep(20_000 * attempt);
   try {
-    res = await fetch(ENDPOINTS[attempt % ENDPOINTS.length], {
+    const res = await fetch(ENDPOINTS[attempt % ENDPOINTS.length], {
       method: 'POST',
       headers: { 'User-Agent': UA, 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ data: q }),
       signal: AbortSignal.timeout(90_000),
     });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const parsed = JSON.parse(await res.text());
+    if (!Array.isArray(parsed.elements)) throw new Error('réponse sans éléments');
+    json = parsed;
   } catch (e) {
-    console.error(`Overpass : ${e.message}`);
+    console.error(`Overpass : ${e.message} (essai ${attempt + 1})`);
   }
-  if (res && !res.ok) console.error(`Overpass : HTTP ${res.status} (essai ${attempt + 1})`);
 }
-if (!res?.ok) process.exit(1);
-const json = await res.json();
+if (!json) process.exit(1);
 mkdirSync('data/raw', { recursive: true });
 writeFileSync(
   `data/raw/osm-${city}.json`,
