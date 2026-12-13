@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['claude/**']
-    paths: ['.github/workflows/data.yml']
+    paths: ['.github/workflows/data.yml', 'scripts/data/fetch-osm.mjs']
   schedule:
     - cron: '17 3 * * 1'
 permissions:
