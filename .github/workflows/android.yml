@@ -55,11 +55,12 @@ jobs:
         run: |
           NAME="locapharm-${VERSION_NAME}-b${VERSION_CODE}.apk"
           cp android/app/build/outputs/apk/debug/app-debug.apk "$NAME"
-          NOTES="$(git log -1 --pretty=%s)"
+          SUBJECT="$(git log -1 --pretty=%s)"
+          NOTES="$(printf 'Locapharm %s (build %s)\n\nDernière modification : %s\n\nInstallation : télécharger le fichier .apk ci-dessous, autoriser les sources inconnues si Android le demande. Ensuite : Réglages > Vérifier la mise à jour.\n\nVersion de test non signée pour la boutique.' "$VERSION_NAME" "$VERSION_CODE" "$SUBJECT")"
           if gh release view apk-latest >/dev/null 2>&1; then
-            gh release edit apk-latest --target "$GITHUB_SHA" --notes "$NOTES"
+            gh release edit apk-latest --target "$GITHUB_SHA" --notes "$NOTES" --prerelease=false --latest
           else
-            gh release create apk-latest --prerelease --target "$GITHUB_SHA" --title "APK de test (dernier build)" --notes "$NOTES"
+            gh release create apk-latest --latest --target "$GITHUB_SHA" --title "Locapharm (dernier APK)" --notes "$NOTES"
           fi
           gh release upload apk-latest "$NAME" --clobber
           # Une seule pièce jointe : les anciennes versions sont retirées après l'envoi de la nouvelle.

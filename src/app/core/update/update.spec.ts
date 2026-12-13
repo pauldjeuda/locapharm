@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { candidates, parseAsset, pickUpdate, type GhRelease } from './update';
 
 const BASE = 'https://github.com/pauldjeuda/locapharm/releases/download/';
-const rel = (tag: string, prerelease: boolean, names: string[], extra: Partial<GhRelease> = {}): GhRelease => ({
+const rel = (tag: string, _legacy: boolean, names: string[], extra: Partial<GhRelease> = {}): GhRelease => ({
   tag_name: tag,
   draft: false,
-  prerelease,
+  prerelease: false,
   html_url: `https://github.com/pauldjeuda/locapharm/releases/tag/${tag}`,
   assets: names.map((n) => ({ name: n, size: 5_000_000, browser_download_url: `${BASE}${tag}/${n}` })),
   ...extra,

@@ -6,8 +6,9 @@
  *  - `build` est le numéro de construction (versionCode Android), strictement croissant : c'est lui qui décide.
  *  - `versionName` (ex. 1.2.0) n'est qu'affiché.
  *
- * Canaux : une release marquée « prerelease » (étiquette `apk-latest`) est le canal « test » ;
- * une release non marquée (étiquette `vX.Y.Z`) est le canal « stable ».
+ * Canaux, déduits de l'étiquette (tag) : `apk-latest` est le canal « test » (dernier build de la branche) ;
+ * une étiquette `vX.Y.Z` est le canal « stable ». Le drapeau « prerelease » de GitHub n'est pas utilisé,
+ * afin que la release de test apparaisse comme « Latest » dans le dépôt.
  */
 
 export type UpdateChannel = 'stable' | 'test';
@@ -70,7 +71,7 @@ export function candidates(releases: readonly GhRelease[]): UpdateCandidate[] {
       const sha = a.digest ? SHA_RE.exec(a.digest) : null;
       out.push({
         tag: r.tag_name,
-        channel: r.prerelease ? 'test' : 'stable',
+        channel: /^v\d+\.\d+\.\d+$/.test(r.tag_name) ? 'stable' : 'test',
         versionName: p.versionName,
         build: p.build,
         url: a.browser_download_url,
