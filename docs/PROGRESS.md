@@ -40,3 +40,8 @@
 - Collecte OSM + Overture exécutée dans GitHub Actions : 267 fiches (Douala 96, Yaoundé 171), 0 garde publiée. Chiffres détaillés : `docs/COUVERTURE.md` (généré, exclu de Prettier).
 - Le workflow `data` ouvre une branche `data/refresh-AAAAMMJJ-N` bâtie sur la branche par défaut, avec les seuls fichiers de données (le jeton ne peut pas pousser de modification de workflow).
 - Publication de l'APK : plus de déplacement du tag `apk-latest` (D-013).
+
+## 2026-12-13 — Fiche détail et estimations de temps
+
+- Fiche détail : sept lignes toujours présentes (adresse, téléphone, horaires, accès fauteuil, site web, services, dernière vérification), « Non renseigné » si absent (D-014). Bouton d'urgence masqué sur la fiche.
+- Durées : congestion selon l'heure, détour des rues en ligne droite, temps restant par tronçons, arrivée cohérente avec la durée affichée, « ~ » sur tout mode motorisé (D-015). À calibrer au test terrain.
