@@ -57,3 +57,6 @@ export function formatDistance(meters: number, units: Units, lang: 'fr' | 'en' =
   if (mi < 0.1) return `${Math.max(10, Math.round((meters * 3.28084) / 10) * 10)} ft`;
   return `${sep(mi < 10 ? mi.toFixed(1) : String(Math.round(mi)))} mi`;
 }
+
+/** Noms propres des villes (identiques en français et en anglais). */
+export const CITY_NAMES: Record<CityId, string> = { douala: 'Douala', yaounde: 'Yaoundé' };

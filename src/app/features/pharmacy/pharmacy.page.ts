@@ -1,0 +1,89 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { Router } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { DataService } from '../../core/data/data.service';
+import { FavoritesService } from '../../core/data/favorites.service';
+import { PharmacyView } from '../../core/data/pharmacy-view';
+import { haversineM } from '../../core/geo/geo';
+import { LocationService } from '../../core/location/location.service';
+import { ActionsService } from '../../core/system/actions.service';
+import { ThemeService } from '../../core/system/theme.service';
+import { LpDatePipe, LpDistancePipe, LpStatusDetailPipe } from '../../shared/pipes/format.pipes';
+import { LpBanner } from '../../shared/ui/lp-banner';
+import { LpButton } from '../../shared/ui/lp-button';
+import { LpEmptyState } from '../../shared/ui/lp-empty-state';
+import { LpIcon } from '../../shared/ui/lp-icon';
+import { LpMap } from '../../shared/ui/lp-map';
+import { LpStatusBadge } from '../../shared/ui/lp-status-badge';
+import { LpTopBar } from '../../shared/ui/lp-top-bar';
+import { LpLongPress } from '../../shared/directives/long-press';
+
+@Component({
+  selector: 'lp-pharmacy-page',
+  imports: [
+    LpTopBar,
+    LpStatusBadge,
+    LpButton,
+    LpBanner,
+    LpIcon,
+    LpEmptyState,
+    LpMap,
+    LpDatePipe,
+    LpDistancePipe,
+    LpStatusDetailPipe,
+    LpLongPress,
+    TranslocoPipe,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'ion-page' },
+  templateUrl: './pharmacy.page.html',
+})
+export class PharmacyPage {
+  /** Paramètre de route (withComponentInputBinding). */
+  readonly lpId = input.required<string>();
+  protected readonly actions = inject(ActionsService);
+  protected readonly favs = inject(FavoritesService);
+  protected readonly theme = inject(ThemeService);
+  private readonly data = inject(DataService);
+  private readonly view = inject(PharmacyView);
+  private readonly loc = inject(LocationService);
+  private readonly router = inject(Router);
+
+  protected readonly p = computed(
+    () => this.data.byId(this.lpId()) ?? this.favs.list().find((f) => f.lpId === this.lpId())?.snapshot,
+  );
+  protected readonly inData = computed(() => !!this.data.byId(this.lpId()));
+  protected readonly status = computed(() => {
+    const p = this.p();
+    return p && this.inData() ? this.view.status(p) : null;
+  });
+  protected readonly distanceM = computed(() => {
+    const p = this.p();
+    const o = this.loc.origin();
+    return p ? haversineM(o.lat, o.lon, p.lat, p.lon) : null;
+  });
+  protected readonly address = computed(() => [this.p()?.quartier, this.p()?.landmark].filter(Boolean).join(', '));
+  protected readonly isFav = computed(() => this.favs.ids().has(this.lpId()));
+  protected readonly sourceDate = computed(() => this.p()?.sources[0]?.retrievedAt);
+  protected readonly miniItems = computed(() => {
+    const p = this.p();
+    const s = this.status();
+    return p && s ? [{ p, distanceM: 0, status: s, otherBank: false }] : [];
+  });
+  protected readonly miniCenter = computed(() => {
+    const p = this.p();
+    return p ? { lat: p.lat, lon: p.lon } : this.loc.origin();
+  });
+
+  protected back(): void {
+    if (history.length > 1) history.back();
+    else void this.router.navigateByUrl('/tabs/map');
+  }
+  protected toggleFavorite(): void {
+    const p = this.p();
+    if (p) void this.favs.toggle(p);
+  }
+  protected report(): void {
+    void this.router.navigate(['/report', this.lpId()]);
+  }
+}

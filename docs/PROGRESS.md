@@ -2,6 +2,13 @@
 
 États : `à faire`, `en cours`, `fait`, `bloqué-humain`.
 
-| ID    | Tâche                            | État     | Commit | Preuve |
-| ----- | -------------------------------- | -------- | ------ | ------ |
-| T-001 | Dépôt, CLAUDE.md, docs, licences | en cours |        |        |
+| ID    | Tâche                                                                                                                                                   | État     | Commit  | Preuve                                                         |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------- | -------------------------------------------------------------- |
+| T-001 | Dépôt, CLAUDE.md, docs, licences                                                                                                                        | fait     | 1fa4807 | docs/ présents                                                 |
+| T-010 | Cœur métier : statut, horaires, proximité, recherche, SQLite, synchro                                                                                   | fait     | 1fa4807 | 199 tests Vitest                                               |
+| T-011 | Pipeline de données (fusion, validation, publication, garde-fou)                                                                                        | fait     | 1fa4807 | 46 tests scripts                                               |
+| T-020 | Bibliothèque de composants partagés et i18n FR/EN (360 clés)                                                                                            | fait     |         | build + lint                                                   |
+| T-030 | Écrans : splash, onboarding, permission, carte, filtres, recherche, fiche, gardes, favoris, réglages, urgences, signalement R1, légal, aide, diagnostic | en cours |         | build + lint OK ; tests de composants, axe, Playwright à faire |
+| T-040 | Plateformes natives Android et iOS, icônes, splash                                                                                                      | à faire  |         |                                                                |
+| T-050 | CI/CD, store/, docs de conformité                                                                                                                       | à faire  |         |                                                                |
+| T-060 | R2 et R3 (derrière drapeaux)                                                                                                                            | à faire  |         |                                                                |

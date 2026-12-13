@@ -6,7 +6,7 @@ function flat(obj, prefix = '') {
     typeof v === 'object' && v !== null ? flat(v, `${prefix}${k}.`) : [[`${prefix}${k}`, v]],
   );
 }
-const load = (l) => new Map(flat(JSON.parse(readFileSync(`src/assets/i18n/${l}.json`, 'utf8'))));
+const load = (l) => new Map(flat(JSON.parse(readFileSync(`src/i18n/${l}.json`, 'utf8'))));
 const fr = load('fr');
 const en = load('en');
 const errors = [];

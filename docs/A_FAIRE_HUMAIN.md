@@ -13,3 +13,8 @@ Chaque ligne : quoi, pourquoi, étapes, effet tant que ce n'est pas fait.
 9. **Recette sur téléphone réel**, Android et iPhone.
 10. **Relecture juridique** (loi 2024/017, conditions, politique de confidentialité).
 11. **Accès `gh`** : le jeton de l'environnement d'exécution n'a pas passé `gh auth status` ; vérifier la poussée.
+12. **Numéros d'urgence** : vérifier et renseigner `data/emergency.json` (source et date obligatoires).
+13. **Jours fériés islamiques** : compléter `data/holidays.json`.
+14. **Premier import des pharmacies** : lancer le workflow `data` (Overpass est bloqué depuis l'environnement d'exécution), puis relire `data/review-queue`.
+15. **Lien « réglages de l'application » sur Android** : nécessite un plugin natif ; repli actuel : message d'instructions.
+16. **Validation sur appareil** de l'adaptateur SQLite natif (`CapacitorSqlDb`) et de la carte (style `positron`, tuiles OpenFreeMap non joignables depuis l'environnement d'exécution).

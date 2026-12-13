@@ -1,1 +1,200 @@
-/* You can add global styles to this file, and also import other style files */
+@font-face {
+  font-family: 'Syne';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('/fonts/syne-latin-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Syne';
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+  src: url('/fonts/syne-latin-800-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2');
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Thème clair (défaut) : valeurs de la maquette. Les triplets RVB alimentent les jetons Tailwind `lp-*`. */
+:root {
+  --lp-bg: 247 249 255;
+  --lp-card: 255 255 255;
+  --lp-fg: 18 22 26;
+  --lp-muted: 94 101 107;
+  --lp-line: 226 228 230;
+  --lp-chip: 226 228 230;
+  --lp-ink: 15 17 16;
+  --lp-onink: 255 255 255;
+  --lp-accent: 200 240 0;
+  --lp-sage: 63 90 54;
+  --lp-danger: 186 26 26;
+  --ion-font-family: 'Inter', system-ui, sans-serif;
+  --ion-background-color: rgb(var(--lp-bg));
+  --ion-text-color: rgb(var(--lp-fg));
+  --lp-safe-top: env(safe-area-inset-top, 0px);
+  --lp-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --lp-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  color-scheme: light;
+}
+
+/* Thème sombre, dérivé de « carte_mode_sombre_dark_theme ». Contraste texte >= 4,5:1. */
+html.dark {
+  --lp-bg: 24 28 32;
+  --lp-card: 37 42 46;
+  --lp-fg: 238 241 246;
+  --lp-muted: 168 176 182;
+  --lp-line: 58 64 69;
+  --lp-chip: 52 58 63;
+  --lp-ink: 200 240 0;
+  --lp-onink: 15 17 16;
+  --lp-accent: 200 240 0;
+  --lp-sage: 174 208 157;
+  --lp-danger: 255 138 128;
+  color-scheme: dark;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: rgb(var(--lp-bg));
+  color: rgb(var(--lp-fg));
+  font-family: 'Inter', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+figure,
+dl,
+dd {
+  margin: 0;
+}
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+a {
+  color: inherit;
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+.font-syne {
+  font-family: 'Syne', 'Inter', sans-serif;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+:focus-visible {
+  outline: 3px solid rgb(var(--lp-sage));
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+::-webkit-scrollbar {
+  display: none;
+}
+
+/* Textes jusqu'à 130 % sans coupure : jamais d'ellipse sur un nom. */
+.lp-wrap {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Pages : conteneur défilant sous la barre d'onglets flottante */
+.lp-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: rgb(var(--lp-bg));
+  color: rgb(var(--lp-fg));
+}
+.lp-scroll-pad {
+  padding-bottom: calc(112px + var(--lp-safe-bottom));
+}
+ion-tab-bar.lp-tabbar {
+  --background: #12161a;
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(12px + var(--lp-safe-bottom));
+  width: auto;
+  max-width: 420px;
+  margin: 0 auto;
+  height: 72px;
+  padding: 8px;
+  border: 0;
+  border-radius: 9999px;
+  contain: none;
+  box-shadow: 0 8px 24px rgba(18, 22, 26, 0.25);
+}
+ion-tab-bar.lp-tabbar ion-tab-button {
+  --color: #cfd8d0;
+  --color-selected: #12161a;
+  --background-focused: transparent;
+  border-radius: 9999px;
+  min-height: 56px;
+  font-size: 11px;
+  font-weight: 600;
+}
+ion-tab-bar.lp-tabbar ion-tab-button.tab-selected {
+  background: #fff;
+}

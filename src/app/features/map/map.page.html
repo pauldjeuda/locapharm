@@ -1,0 +1,131 @@
+<div class="lp-scroll overflow-hidden">
+  <lp-map
+    class="absolute inset-0 block"
+    [items]="items()"
+    [selectedId]="selectedId()"
+    [user]="user()"
+    [center]="center()"
+    [dark]="theme.dark()"
+    [eco]="eco()"
+    [bottomPadding]="panelH()"
+    (picked)="pick($event)"
+    (failed)="mapFailed.set(true)"
+  />
+  <div class="pointer-events-none absolute inset-x-0 top-0 z-10 mx-auto flex max-w-[560px] flex-col gap-3 pb-2">
+    <div class="pointer-events-auto"><lp-top-bar (emergencyPressed)="openEmergency()" /></div>
+    <div class="pointer-events-auto px-5">
+      <button
+        type="button"
+        class="flex min-h-14 w-full items-center gap-3 rounded-full bg-lp-card px-5 text-left text-[14px] text-lp-muted shadow-[0_4px_16px_rgba(18,22,26,0.1)]"
+        (click)="search()"
+      >
+        {{ 'map.searchPlaceholder' | transloco }}
+      </button>
+    </div>
+    <div
+      class="pointer-events-auto flex items-center gap-2 overflow-x-auto px-5 pb-1"
+      role="group"
+      [attr.aria-label]="'map.filters' | transloco"
+    >
+      <lp-chip [selected]="nearby.filters().statuses.length === 0" (toggled)="nearby.patch({ statuses: [] })"
+        >{{ 'map.chipAll' | transloco }}</lp-chip
+      >
+      @for (c of chips; track c.id) {
+      <lp-chip [selected]="nearby.filters().statuses.includes(c.id)" (toggled)="nearby.toggleStatus(c.id)"
+        >{{ c.key | transloco }}</lp-chip
+      >
+      }
+      <lp-icon-button
+        icon="options-outline"
+        tone="ink"
+        [size]="44"
+        [badge]="count()"
+        [label]="count() ? ('map.filtersActive' | transloco: { count: count() }) : ('map.filters' | transloco)"
+        (pressed)="filtersOpen.set(true)"
+      />
+    </div>
+    @if (loc.outOfCoverage()) {
+    <div class="pointer-events-auto px-5">
+      <lp-banner tone="warning"
+        >{{ 'map.outOfCoverage' | transloco }}
+        <button type="button" class="font-semibold underline" (click)="cityOpen.set(true)">
+          {{ 'map.city' | transloco }}
+        </button></lp-banner
+      >
+    </div>
+    } @if (mapFailed()) {
+    <div class="pointer-events-auto px-5"><lp-banner tone="info">{{ 'map.tilesDown' | transloco }}</lp-banner></div>
+    }
+  </div>
+  <div class="absolute right-5 z-10" [style.bottom.px]="panelH() + 16">
+    <lp-icon-button
+      icon="locate"
+      tone="ink"
+      [label]="'map.recenter' | transloco"
+      [disabled]="loc.locating()"
+      (pressed)="recenter()"
+    />
+  </div>
+  <lp-snap-panel [(detent)]="detent" (visibleHeight)="panelH.set($event)">
+    <div header class="flex items-end justify-between px-5 pb-3 pt-1">
+      <div>
+        <h2 class="font-syne text-[20px] font-bold leading-6">{{ 'map.nearest' | transloco }}</h2>
+        <p class="text-[12px] text-lp-muted">{{ originLabel() }}</p>
+      </div>
+      <button
+        type="button"
+        class="min-h-11 rounded-full px-3 text-[12px] font-semibold underline"
+        (click)="cityOpen.set(true)"
+      >
+        {{ 'map.city' | transloco }}
+      </button>
+    </div>
+    <div class="px-5">
+      @if (!data.ready()) {
+      <lp-skeleton [label]="'system.loadingTitle' | transloco" />
+      } @else if (noData()) {
+      <lp-empty-state
+        icon="cloud-offline-outline"
+        [title]="'map.noData' | transloco"
+        [text]="'map.noDataText' | transloco"
+      />
+      <div class="mt-4">
+        <lp-button variant="outline" (pressed)="retry()">{{ 'common.retry' | transloco }}</lp-button>
+      </div>
+      } @else { @if (isDutyEmpty()) {
+      <lp-banner tone="info">{{ 'map.dutyOutOfRadius' | transloco: { km: nearby.filters().radiusKm } }}</lp-banner>
+      } @for (it of items(); track it.p.lpId) {
+      <lp-pharmacy-row
+        [item]="it"
+        [selected]="it.p.lpId === selectedId()"
+        (activate)="open(it.p.lpId)"
+        (call)="actions.call(it.p)"
+        (copyPhone)="actions.copyFirst(it.p)"
+        (directions)="actions.directions(it.p)"
+      />
+      } @empty { @if (!isDutyEmpty()) {
+      <lp-empty-state
+        icon="search"
+        [title]="'map.noResultsTitle' | transloco"
+        [text]="'map.noResultsText' | transloco"
+      />
+      <div class="mt-4"><lp-button variant="outline" (pressed)="widen()">{{ 'map.widen' | transloco }}</lp-button></div>
+      } } @if (isDutyEmpty()) { @for (it of result().outOfRadius; track it.p.lpId) {
+      <lp-pharmacy-row
+        [item]="it"
+        (activate)="open(it.p.lpId)"
+        (call)="actions.call(it.p)"
+        (copyPhone)="actions.copyFirst(it.p)"
+        (directions)="actions.directions(it.p)"
+      />
+      } }
+      <p class="py-4 text-center text-[12px] text-lp-muted">
+        {{ 'disclaimer.callFirst' | transloco }} · @if (data.lastCheck(); as t) { {{ 'map.source' | transloco: { date:
+        (t | lpDate) } }} } @else { {{ 'map.sourceUnknown' | transloco }} }
+      </p>
+      }
+    </div>
+  </lp-snap-panel>
+  <lp-city-picker [(open)]="cityOpen" />
+  <lp-filters-sheet [(open)]="filtersOpen" />
+</div>

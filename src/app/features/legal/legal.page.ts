@@ -1,0 +1,59 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { Router } from '@angular/router';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { APP_CONFIG } from '../../core/config/app-config';
+import { LpEmptyState } from '../../shared/ui/lp-empty-state';
+import { LpTopBar } from '../../shared/ui/lp-top-bar';
+
+const SECTIONS: Record<string, number> = { privacy: 9, terms: 8, disclaimerDoc: 1, licenses: 6 };
+
+/** Textes juridiques : tout vient de l'i18n ; l'éditeur et le contact viennent de la configuration (jamais inventés). */
+@Component({
+  selector: 'lp-legal-page',
+  imports: [LpTopBar, LpEmptyState, TranslocoPipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'ion-page' },
+  template: `
+    <div class="lp-scroll lp-scroll-pad">
+      <lp-top-bar
+        [back]="true"
+        [emergency]="false"
+        [title]="known() ? ('legal.' + doc() + '.title' | transloco) : ('legalNav.title' | transloco)"
+        (backPressed)="back()"
+      />
+      <article class="mx-auto flex max-w-[560px] flex-col gap-4 px-5 text-[16px] leading-6">
+        @if (known()) {
+          @if (doc() === 'privacy') {
+            <p class="lp-wrap">{{ intro() }}</p>
+          }
+          @for (k of keys(); track k) {
+            <p class="lp-wrap">{{ k | transloco }}</p>
+          }
+        } @else {
+          <lp-empty-state icon="document-text-outline" [title]="'legalNav.notFound' | transloco" />
+        }
+      </article>
+    </div>
+  `,
+})
+export class LegalPage {
+  readonly doc = input.required<string>();
+  private readonly cfg = inject(APP_CONFIG);
+  private readonly t = inject(TranslocoService);
+  private readonly router = inject(Router);
+  protected readonly known = computed(() => this.doc() in SECTIONS);
+  protected readonly keys = computed(() =>
+    Array.from({ length: SECTIONS[this.doc()] ?? 0 }, (_, i) => `legal.${this.doc()}.s${i + 1}`),
+  );
+  protected readonly intro = computed(() =>
+    this.t.translate('legal.privacy.intro', {
+      publisher: this.cfg.publisherName || this.t.translate('settings.contactMissing'),
+      contact: this.cfg.contactEmail || this.t.translate('settings.contactMissing'),
+    }),
+  );
+
+  protected back(): void {
+    if (history.length > 1) history.back();
+    else void this.router.navigateByUrl('/tabs/settings');
+  }
+}
