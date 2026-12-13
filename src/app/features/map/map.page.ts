@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { DataService } from '../../core/data/data.service';
@@ -60,6 +60,7 @@ export class MapPage {
   protected readonly theme = inject(ThemeService);
 
   private readonly tr = inject(TranslocoService);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly originLabel = computed(() => {
     this.settings.all();
     const m = this.loc.manual();
@@ -95,6 +96,12 @@ export class MapPage {
       this.result().items.length === 0 &&
       this.result().outOfRadius.length > 0,
   );
+
+  constructor() {
+    // Position en direct tant que la carte est ouverte (arrêtée en arrière-plan par LocationService).
+    void this.loc.startTracking();
+    this.destroyRef.onDestroy(() => this.loc.stopTracking());
+  }
 
   protected pick(id: string): void {
     this.selectedId.set(id);

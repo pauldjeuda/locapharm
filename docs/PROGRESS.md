@@ -12,3 +12,10 @@
 | T-040 | Plateformes natives Android et iOS, icônes, splash                                                                                                      | à faire  |         |                                                                |
 | T-050 | CI/CD, store/, docs de conformité                                                                                                                       | à faire  |         |                                                                |
 | T-060 | R2 et R3 (derrière drapeaux)                                                                                                                            | à faire  |         |                                                                |
+
+## Itinéraire interne et suivi en direct
+
+- Aperçu `/route/:lpId`, guidage `/navigate/:lpId`, arrivée `/arrived/:lpId` ; carte d'itinéraire dédiée (tracé, position en direct, caméra qui suit).
+- Suivi de position continu (carte et guidage), arrêté en arrière-plan.
+- Correction du panneau : les boutons de la liste et le chevron reçoivent de nouveau les clics.
+- Preuve : `npm run verify`, tests unitaires du moteur (simulation), e2e `route.spec.ts` (position simulée qui avance, restant qui diminue). Non prouvé : rendu des tuiles et recette terrain (A_FAIRE_HUMAIN n° 16, 23, 24).

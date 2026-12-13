@@ -1,7 +1,7 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { DataService } from '../data/data.service';
 import { AppError } from '../errors/app-error';
-import { CITY_CENTERS, cityAt } from '../geo/geo';
+import { CITY_CENTERS, cityAt, haversineM } from '../geo/geo';
 import type { CityId } from '../models/types';
 import { SettingsService } from '../system/settings.service';
 import { CapacitorLocation } from './capacitor-location';
@@ -56,6 +56,84 @@ export class LocationService {
     this.permission.set(level);
     if (level === 'precise' || level === 'approximate') void this.locate();
     return level;
+  }
+
+  private stopWatch: (() => void) | undefined;
+  private watchers = 0;
+  private starting = false;
+  /** Vrai tant que le suivi continu est actif. */
+  readonly tracking = signal(false);
+
+  constructor() {
+    // Pas de localisation en arrière-plan : le suivi est suspendu quand l'application n'est plus visible, repris au retour.
+    const onVis = (): void => {
+      if (document.visibilityState === 'hidden') {
+        this.stopWatch?.();
+        this.stopWatch = undefined;
+        this.tracking.set(false);
+      } else if (this.watchers > 0 && !this.stopWatch) {
+        this.watchers--;
+        void this.startTracking();
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    inject(DestroyRef).onDestroy(() => document.removeEventListener('visibilitychange', onVis));
+  }
+
+  /**
+   * Suivi en temps réel (compté par demandeur : carte, navigation). Pas de localisation en arrière-plan :
+   * l'appelant arrête le suivi quand l'écran se ferme ou que l'application passe en arrière-plan.
+   */
+  async startTracking(): Promise<void> {
+    this.watchers++;
+    if (this.stopWatch || this.starting) return;
+    if (this.permission() !== 'precise' && this.permission() !== 'approximate') {
+      this.permission.set(await this.port.check());
+      if (this.permission() !== 'precise' && this.permission() !== 'approximate') {
+        this.watchers = Math.max(0, this.watchers - 1);
+        return;
+      }
+    }
+    this.starting = true;
+    try {
+      this.stopWatch = await this.port.watch(
+        (p) => this.onFix(p),
+        (e) => {
+          this.error.set(e);
+          if (e.code === 'GPS_OFF') this.permission.set('gps_off');
+          else if (e.code === 'PERMISSION') this.permission.set('denied');
+        },
+      );
+      this.tracking.set(true);
+      if (this.watchers === 0) this.stopTracking(true);
+    } catch (e) {
+      this.error.set(AppError.from(e));
+    } finally {
+      this.starting = false;
+    }
+  }
+
+  stopTracking(force = false): void {
+    this.watchers = force ? 0 : Math.max(0, this.watchers - 1);
+    if (this.watchers > 0) return;
+    this.stopWatch?.();
+    this.stopWatch = undefined;
+    this.tracking.set(false);
+  }
+
+  /** Ignore les mises à jour sans intérêt (moins de 3 m en moins de 2 s) pour ne pas redessiner pour rien. */
+  private onFix(p: GeoPosition): void {
+    const prev = this.position();
+    if (
+      prev &&
+      p.at - prev.at < 2000 &&
+      haversineM(prev.lat, prev.lon, p.lat, p.lon) < 3 &&
+      p.accuracyM >= prev.accuracyM
+    )
+      return;
+    this.error.set(null);
+    if (this.permission() === 'gps_off') this.permission.set('precise');
+    this.position.set(p);
   }
 
   async locate(): Promise<void> {

@@ -8,6 +8,7 @@ export type ErrorCode =
   | 'PERMISSION'
   | 'GPS_OFF'
   | 'NOT_FOUND'
+  | 'CANCELLED'
   | 'UNKNOWN';
 
 const DEFAULTS: Record<ErrorCode, { retryable: boolean; messageKey: string }> = {
@@ -20,6 +21,7 @@ const DEFAULTS: Record<ErrorCode, { retryable: boolean; messageKey: string }> = 
   PERMISSION: { retryable: false, messageKey: 'errors.permission' },
   GPS_OFF: { retryable: false, messageKey: 'errors.gpsOff' },
   NOT_FOUND: { retryable: false, messageKey: 'errors.notFound' },
+  CANCELLED: { retryable: true, messageKey: 'errors.unknown' },
   UNKNOWN: { retryable: true, messageKey: 'errors.unknown' },
 };
 

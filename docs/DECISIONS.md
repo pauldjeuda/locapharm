@@ -48,3 +48,12 @@ Format : contexte, choix, conséquence, comment revenir en arrière.
 - **Garde-fous** : URL limitée aux téléchargements du dépôt, nom de fichier strict, brouillons ignorés. Hors Android, la fonction répond que la mise à jour intégrée n'est pas disponible.
 - **Limite** : exige la même clé de signature d'une version à l'autre (voir A_FAIRE_HUMAIN n° 22). La version déjà installée (build 1) a été signée avec une clé de debug non conservée : une réinstallation est nécessaire une fois.
 - **Boutique** : Google Play interdit l'auto-installation d'APK ; ce bouton ne doit pas être livré dans la version Play (à désactiver ou retirer avant publication).
+
+## D-007 Itinéraire interne et guidage en direct (version de test)
+
+- **Contexte** : « Y aller » ouvrait Google Maps ; l'utilisateur veut l'interface dédiée (aperçu, guidage, arrivée) avec le vrai tracé depuis sa position et un suivi en temps réel.
+- **Choix** : « Y aller » ouvre `/route/:lpId` (drapeau `flags.route`). Le tracé vient d'OSRM via le service public de FOSSGIS (`routing.openstreetmap.de`, profils à pied et voiture ; la moto est une estimation marquée « ~ », voiture × 0,85). La position vient d'un suivi continu (`watchPosition`) arrêté dès que l'application n'est plus visible (aucune localisation en arrière-plan). Le moteur de guidage est pur et testé (rejet des positions imprécises ou impossibles, accrochage au tracé, détection de sortie de route, recalcul au plus toutes les 10 s, repli au cap après 3 échecs, annonces vocales une seule fois, arrivée à 30 m).
+- **Écart au PLAN § 10** : le PLAN interdit le serveur public FOSSGIS en production et prévoit un Worker avec clé ORS. Ce Worker n'existe pas encore (compte Cloudflare et clé requis). Le service public n'est donc utilisé que pour le canal de test ; la position de départ n'est envoyée qu'après consentement affiché (« Votre position de départ est envoyée au service d'itinéraire »). En cas d'échec, une ligne droite est affichée comme telle, avec « Ouvrir dans une autre application ».
+- **Avant la boutique** : déployer le Worker, régler `routingEndpoints`, faire la recette terrain à pied et à moto (A_FAIRE_HUMAIN n° 23 et 24).
+- **Retour arrière** : mettre `flags.route` à `false` rétablit l'ouverture de l'application externe.
+- **Panneau de la liste** : la capture du pointeur à l'appui avalait les clics des boutons enfants ; elle ne démarre plus qu'après 6 px de glissement.

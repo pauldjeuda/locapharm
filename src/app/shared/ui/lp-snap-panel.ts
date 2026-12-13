@@ -26,6 +26,9 @@ import { LpIcon } from './lp-icon';
  * Panneau du bas à 3 crans (aperçu, moitié, 85 %). Seul `transform` est animé ; le geste est interrompable
  * sans saut (commitStyles) ; boutons agrandir/réduire pour l'accès sans geste.
  */
+/** Distance de glissement avant de saisir le pointeur (px). */
+const DRAG_THRESHOLD_PX = 6;
+
 @Component({
   selector: 'lp-snap-panel',
   imports: [LpIcon, TranslocoPipe],
@@ -40,13 +43,7 @@ import { LpIcon } from './lp-icon';
       role="region"
       [attr.aria-label]="'map.sheet' | transloco"
     >
-      <div
-        class="flex touch-none flex-col"
-        (pointerdown)="down($event)"
-        (pointermove)="move($event)"
-        (pointerup)="up()"
-        (pointercancel)="up()"
-      >
+      <div class="flex touch-none flex-col" (pointerdown)="down($event)">
         <div class="flex items-center justify-between px-3 pt-2">
           <span class="w-12"></span>
           <span class="h-1.5 w-12 rounded-full bg-lp-line" aria-hidden="true"></span>
@@ -65,9 +62,6 @@ import { LpIcon } from './lp-icon';
         class="min-h-0 flex-1 pb-28"
         [class]="detent() === 'full' ? 'overflow-y-auto' : 'overflow-hidden touch-none'"
         (pointerdown)="bodyDown($event)"
-        (pointermove)="move($event)"
-        (pointerup)="up()"
-        (pointercancel)="up()"
       >
         <ng-content />
       </div>
@@ -85,6 +79,7 @@ export class LpSnapPanel {
   private raf = 0;
   private anim: Animation | undefined;
   private dragging = false;
+  private pending: { id: number; y0: number } | undefined;
   private ro: ResizeObserver | undefined;
 
   constructor() {
@@ -136,13 +131,20 @@ export class LpSnapPanel {
       this.anim.cancel();
       this.anim = undefined;
     }
-    this.dragging = true;
+    // Pas de capture à l'appui : elle redirigerait le clic des boutons enfants vers le panneau.
+    // La capture ne démarre qu'au-delà du seuil de glissement (un simple appui reste un clic).
+    this.pending = { id: e.pointerId, y0: e.clientY };
+    this.dragging = false;
     this.startY = e.clientY - this.y;
     this.samples = [];
-    this.host.nativeElement.setPointerCapture(e.pointerId);
   }
 
   protected move(e: PointerEvent): void {
+    if (this.pending && !this.dragging) {
+      if (Math.abs(e.clientY - this.pending.y0) < DRAG_THRESHOLD_PX) return;
+      this.dragging = true;
+      this.host.nativeElement.setPointerCapture(this.pending.id);
+    }
     if (!this.dragging) return;
     const p = this.pos();
     this.y = rubberBand(e.clientY - this.startY, p.full, p.peek);
@@ -152,6 +154,7 @@ export class LpSnapPanel {
   }
 
   protected up(): void {
+    this.pending = undefined;
     if (!this.dragging) return;
     this.dragging = false;
     cancelAnimationFrame(this.raf);

@@ -16,6 +16,8 @@ export interface AppConfig {
   contactEmail: string;
   publisherName: string;
   tileStyleUrl: string;
+  /** Services d'itinéraire (API compatible OSRM). Service de démonstration : voir docs/DECISIONS.md D-007. */
+  routingEndpoints: Record<'foot' | 'car', string>;
   flags: FeatureFlags;
   release: boolean;
 }
@@ -31,8 +33,12 @@ export const APP_CONFIG = new InjectionToken<AppConfig>('APP_CONFIG', {
     contactEmail: ENV.contactEmail,
     publisherName: ENV.publisherName,
     tileStyleUrl: 'https://tiles.openfreemap.org/styles/positron',
-    // R2 et R3 restent désactivées tant que leurs critères ne sont pas remplis (PLAN § 1.3, § 10.4).
-    flags: { duty: true, route: false, navigation: false, reportForm: false },
+    // Itinéraire et navigation : activés pour la version de test (D-007) ; recette terrain humaine requise avant la boutique (PLAN § 10.4).
+    routingEndpoints: {
+      foot: 'https://routing.openstreetmap.de/routed-foot/route/v1/driving/',
+      car: 'https://routing.openstreetmap.de/routed-car/route/v1/driving/',
+    },
+    flags: { duty: true, route: true, navigation: true, reportForm: false },
     release: ENV.release,
   }),
 });

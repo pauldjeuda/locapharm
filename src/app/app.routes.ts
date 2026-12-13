@@ -42,6 +42,9 @@ export const routes: Routes = [
     path: 'pharmacy/:lpId',
     loadComponent: () => import('./features/pharmacy/pharmacy.page').then((m) => m.PharmacyPage),
   },
+  { path: 'route/:lpId', loadComponent: () => import('./features/route/route.page').then((m) => m.RoutePage) },
+  { path: 'navigate/:lpId', loadComponent: () => import('./features/route/navigate.page').then((m) => m.NavigatePage) },
+  { path: 'arrived/:lpId', loadComponent: () => import('./features/route/arrived.page').then((m) => m.ArrivedPage) },
   { path: 'report/:lpId', loadComponent: () => import('./features/report/report.page').then((m) => m.ReportPage) },
   { path: 'legal/:doc', loadComponent: () => import('./features/legal/legal.page').then((m) => m.LegalPage) },
   {

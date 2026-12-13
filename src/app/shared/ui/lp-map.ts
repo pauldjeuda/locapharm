@@ -14,6 +14,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import type { GeoJSONSource, Map as MlMap, Marker } from 'maplibre-gl';
 import { circlePolygon, pharmaciesGeoJson } from '../../core/map/map-geo';
 import { MapStyleProvider } from '../../core/map/map-style';
+import { LogService } from '../../core/system/log.service';
 import type { ListItem } from '../../core/proximity/select';
 import { PIN_KINDS, drawPin } from './map-pins';
 
@@ -56,6 +57,7 @@ export class LpMap {
 
   private readonly hostEl = viewChild.required<ElementRef<HTMLElement>>('host');
   private readonly styles = inject(MapStyleProvider);
+  private readonly log = inject(LogService);
   private ml: Maplibre | undefined;
   private map: MlMap | undefined;
   private userMarker: Marker | undefined;
@@ -134,8 +136,12 @@ export class LpMap {
       });
       this.map.touchZoomRotate.disableRotation();
       this.map.on('dragstart', () => this.gesture.emit());
+      let errors = 0;
       this.map.on('error', (e) => {
-        if ((e as { error?: { status?: number } }).error?.status !== undefined && !this.loaded) this.failed.emit();
+        const err = (e as { error?: { status?: number; message?: string } }).error;
+        this.log.warn(`carte : ${err?.message ?? 'erreur'}${err?.status ? ` (${err.status})` : ''}`);
+        // Style absent, ou tuiles qui échouent de façon répétée : le bandeau explique la carte vide.
+        if ((err?.status !== undefined && !this.loaded) || ++errors === 4) this.failed.emit();
       });
       this.map.on('load', () => this.onStyle());
     } catch {
