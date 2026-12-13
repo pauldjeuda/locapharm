@@ -102,6 +102,11 @@ export class RoutePage {
     return (r.estimated ? '~' : '') + this.duration(r);
   }
 
+  /** Les puces n'affichent que l'icône et la durée : le nom du mode reste lu par les lecteurs d'écran. */
+  protected modeLabel(m: { key: string; id: TravelMode }): string {
+    return `${this.t.translate(m.key)} ${this.chip(m.id)}`;
+  }
+
   protected duration(r: Route): string {
     const { h, m } = splitDuration(r.durationS);
     return h > 0 ? this.t.translate('nav.hours', { h, m }) : this.t.translate('nav.minutes', { n: m });

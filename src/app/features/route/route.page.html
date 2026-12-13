@@ -53,19 +53,20 @@
     [attr.aria-label]="'nav.previewTitle' | transloco"
   >
     <div class="mx-auto mb-3 h-1.5 w-12 rounded-full bg-lp-line" aria-hidden="true"></div>
-    <div class="mb-2 flex gap-2 overflow-x-auto" role="tablist">
+    <div class="mb-2 grid grid-cols-3 gap-2" role="tablist">
       @for (m of modes; track m.id) {
       <button
         type="button"
         role="tab"
-        class="flex flex-none items-center gap-2 rounded-full px-4 py-2 text-[14px] font-semibold disabled:opacity-40"
+        class="flex min-h-12 min-w-0 flex-wrap items-center justify-center gap-x-1.5 rounded-full px-2 py-2 text-[14px] font-semibold tabular disabled:opacity-40"
         [class]="nav.mode() === m.id ? 'bg-lp-ink text-lp-onink' : 'bg-lp-chip text-lp-fg'"
         [attr.aria-selected]="nav.mode() === m.id"
+        [attr.aria-label]="modeLabel(m)"
         [disabled]="!nav.plan()[m.id]"
         (click)="nav.setMode(m.id)"
       >
-        <lp-icon [name]="m.icon" [size]="20" />
-        {{ m.key | transloco }} · {{ chip(m.id) }}
+        <lp-icon [name]="m.icon" [size]="22" />
+        <span>{{ chip(m.id) }}</span>
       </button>
       }
     </div>
