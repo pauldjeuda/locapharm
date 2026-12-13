@@ -29,7 +29,7 @@
                 "output": "assets"
               },
               {
-                "glob": "sql-wasm.wasm",
+                "glob": "sql-wasm-browser.wasm",
                 "input": "node_modules/sql.js/dist",
                 "output": "assets/sql"
               }

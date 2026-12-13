@@ -69,7 +69,7 @@ export class MapPage {
       : this.tr.translate('map.usingCity', { city: CITY_NAMES[m.city] });
   });
   protected readonly detent = signal<Detent>('peek');
-  protected readonly panelH = signal(190);
+  protected readonly panelH = signal(300);
   protected readonly selectedId = signal<string | null>(null);
   protected readonly filtersOpen = signal(false);
   protected readonly cityOpen = signal(false);

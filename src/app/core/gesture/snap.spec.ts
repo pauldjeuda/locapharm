@@ -55,7 +55,7 @@ describe('crans', () => {
     expect(p.full).toBe(0);
     expect(p.half).toBeGreaterThan(p.full);
     expect(p.peek).toBeGreaterThan(p.half);
-    expect(p.peek).toBe(680 - 190);
+    expect(p.peek).toBe(680 - 300);
   });
   it('petit écran : jamais négatif', () => {
     const p = detentPositions(200);
