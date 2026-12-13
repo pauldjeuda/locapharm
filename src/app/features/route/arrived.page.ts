@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { APP_CONFIG } from '../../core/config/app-config';
 import { DataService } from '../../core/data/data.service';
+import { toPharmacyView } from '../../core/data/to-pharmacy-view';
 import { NavigationService } from '../../core/nav/navigation.service';
 import { ActionsService } from '../../core/system/actions.service';
 import { PlatformService } from '../../core/system/platform.service';
@@ -24,7 +25,9 @@ import { LpIcon } from '../../shared/ui/lp-icon';
         </div>
         <h1 class="mt-6 text-[28px] font-bold">{{ 'nav.arrivedTitle' | transloco }}</h1>
         <p class="mt-2 text-[18px] font-semibold">{{ p()?.name }}</p>
-        <p class="text-[14px] text-lp-muted">{{ address() }}</p>
+        @if (address()) {
+          <p class="text-[14px] text-lp-muted">{{ address() }}</p>
+        }
       </div>
       <div class="mt-6 flex items-start gap-3 rounded-2xl bg-lp-chip p-4">
         <lp-icon name="shield-checkmark-outline" [size]="24" />
@@ -33,13 +36,15 @@ import { LpIcon } from '../../shared/ui/lp-icon';
           <div class="text-[14px] text-lp-muted">{{ 'nav.safetyText' | transloco }}</div>
         </div>
       </div>
-      <button
-        type="button"
-        class="mt-4 flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full bg-lp-ink text-[14px] font-semibold text-lp-onink"
-        (click)="call()"
-      >
-        <lp-icon name="call" [size]="20" /> {{ 'nav.callPharmacy' | transloco }}
-      </button>
+      @if (canCall()) {
+        <button
+          type="button"
+          class="mt-4 flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full bg-lp-ink text-[14px] font-semibold text-lp-onink"
+          (click)="call()"
+        >
+          <lp-icon name="call" [size]="20" /> {{ 'nav.callPharmacy' | transloco }}
+        </button>
+      }
       <button
         type="button"
         class="mt-3 min-h-[56px] w-full rounded-full border-2 border-lp-ink text-[14px] font-semibold"
@@ -70,7 +75,12 @@ export class ArrivedPage {
   private readonly t = inject(TranslocoService);
 
   protected readonly p = computed(() => this.data.byId(this.lpId()));
-  protected readonly address = computed(() => [this.p()?.quartier, this.p()?.landmark].filter(Boolean).join(', '));
+  private readonly vm = computed(() => {
+    const p = this.p();
+    return p ? toPharmacyView(p, { status: null, distanceM: null }) : null;
+  });
+  protected readonly address = computed(() => this.vm()?.addressLine ?? '');
+  protected readonly canCall = computed(() => !!this.vm()?.canCall);
 
   protected call(): void {
     const p = this.p();
