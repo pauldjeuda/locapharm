@@ -12,7 +12,6 @@ import { PlatformService } from '../../core/system/platform.service';
 import { ThemeService } from '../../core/system/theme.service';
 import { LpDatePipe, LpDistancePipe, LpStatusDetailPipe } from '../../shared/pipes/format.pipes';
 import { LpBanner } from '../../shared/ui/lp-banner';
-import { LpButton } from '../../shared/ui/lp-button';
 import { LpEmptyState } from '../../shared/ui/lp-empty-state';
 import { LpIcon } from '../../shared/ui/lp-icon';
 import { LpMap } from '../../shared/ui/lp-map';
@@ -25,7 +24,6 @@ import { LpLongPress } from '../../shared/directives/long-press';
   imports: [
     LpTopBar,
     LpStatusBadge,
-    LpButton,
     LpBanner,
     LpIcon,
     LpEmptyState,

@@ -34,3 +34,9 @@
 - [x] Carte : bouton de filtre (badge) à côté de la recherche, micro (dictée du navigateur, repli explicite si indisponible), boutons boussole/vue 3D et calques (plan auto/clair/sombre). Pas de bouton « trafic » : aucune donnée.
 
 - [x] Données et affichage « règle d’or » : champs rue/accès fauteuil/site/services, rapport COUVERTURE.md, review.csv, collecte quotidienne, toPharmacyView + tests, captures (fiches complète/partielle/minimale vérifiées avec des fiches fictives hors dépôt). Collecte réelle à relancer via le workflow `data` (Overpass injoignable ici).
+
+## 2026-12-13 — Première collecte réelle (CI)
+
+- Collecte OSM + Overture exécutée dans GitHub Actions : 267 fiches (Douala 96, Yaoundé 171), 0 garde publiée. Chiffres détaillés : `docs/COUVERTURE.md` (généré, exclu de Prettier).
+- Le workflow `data` ouvre une branche `data/refresh-AAAAMMJJ-N` bâtie sur la branche par défaut, avec les seuls fichiers de données (le jeton ne peut pas pousser de modification de workflow).
+- Publication de l'APK : plus de déplacement du tag `apk-latest` (D-013).
