@@ -42,7 +42,7 @@ jobs:
           git config user.name "locapharm-bot"
           git config user.email "bot@users.noreply.github.com"
           if [ -n "$(git status --porcelain data src/assets/data docs/COUVERTURE.md)" ]; then
-            git checkout -b "data/refresh-$(date +%Y%m%d)"
+            git checkout -b "data/refresh-$(date +%Y%m%d)-${GITHUB_RUN_NUMBER}"
             git add data src/assets/data docs/COUVERTURE.md
             git commit -m "chore(data): refresh pharmacy dataset"
             git push origin HEAD
