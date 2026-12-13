@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { IonTabBar, IonTabButton, IonTabs } from '@ionic/angular';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { LayerService } from '../../core/system/layer.service';
 import { LpIcon } from '../../shared/ui/lp-icon';
 
 /** Barre d'onglets flottante : pilule noire, onglet actif en pilule blanche (maquette). */
@@ -11,7 +12,7 @@ import { LpIcon } from '../../shared/ui/lp-icon';
   host: { class: 'ion-page' },
   template: `
     <ion-tabs>
-      <ion-tab-bar slot="bottom" class="lp-tabbar">
+      <ion-tab-bar slot="bottom" class="lp-tabbar" [class.lp-tabbar-hidden]="layers.openCount() > 0">
         @for (t of tabs; track t.id) {
           <ion-tab-button [tab]="t.id" [attr.aria-label]="t.key | transloco">
             <lp-icon [name]="t.icon" [size]="22" />
@@ -23,6 +24,9 @@ import { LpIcon } from '../../shared/ui/lp-icon';
   `,
 })
 export class TabsPage {
+  /** Une feuille ou un dialogue ouvert range la barre : plus rien de la modale n'est masqué. */
+  protected readonly layers = inject(LayerService);
+
   protected readonly tabs = [
     { id: 'map', icon: 'map', key: 'tabs.map' },
     { id: 'duty', icon: 'medkit', key: 'tabs.duty' },

@@ -28,6 +28,8 @@ import { LpIcon } from './lp-icon';
  */
 /** Distance de glissement avant de saisir le pointeur (px). */
 const DRAG_THRESHOLD_PX = 6;
+/** Hauteur visible du cran « aperçu », hors barre d'onglets (px). */
+const PEEK_VISIBLE_PX = 300;
 
 @Component({
   selector: 'lp-snap-panel',
@@ -86,7 +88,7 @@ export class LpSnapPanel {
     afterNextRender(() => {
       const parent = this.host.nativeElement.parentElement as HTMLElement;
       this.ro = new ResizeObserver(() => {
-        this.pos.set(detentPositions(parent.clientHeight));
+        this.pos.set(detentPositions(parent.clientHeight, PEEK_VISIBLE_PX + this.tabBarInset(parent)));
         if (!this.dragging) this.settle(this.detent(), false);
       });
       this.ro.observe(parent);
@@ -96,6 +98,13 @@ export class LpSnapPanel {
       cancelAnimationFrame(this.raf);
       this.anim?.cancel();
     });
+  }
+
+  /** Hauteur masquée en bas par la barre d'onglets flottante : le cran « aperçu » reste entièrement visible au-dessus. */
+  private tabBarInset(parent: HTMLElement): number {
+    const bar = document.querySelector('ion-tab-bar.lp-tabbar');
+    if (!bar) return 0;
+    return Math.max(0, Math.round(parent.getBoundingClientRect().bottom - bar.getBoundingClientRect().top));
   }
 
   /** Aller à un cran (animation de 320 ms, ou immédiat si l'utilisateur préfère moins d'animations). */
