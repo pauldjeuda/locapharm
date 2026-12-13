@@ -64,7 +64,7 @@ jobs:
           SUBJECT="$(git log -1 --pretty=%s)"
           NOTES="$(printf 'Locapharm %s (build %s)\n\nDernière modification : %s\n\nInstallation : télécharger le fichier .apk ci-dessous, autoriser les sources inconnues si Android le demande. Ensuite : Réglages > Vérifier la mise à jour.\n\nVersion de test non signée pour la boutique.' "$VERSION_NAME" "$VERSION_CODE" "$SUBJECT")"
           if gh release view apk-latest >/dev/null 2>&1; then
-            gh release edit apk-latest --target "$GITHUB_SHA" --notes "$NOTES" --prerelease=false --latest
+            gh release edit apk-latest --notes "$NOTES" --prerelease=false --latest
           else
             gh release create apk-latest --latest --target "$GITHUB_SHA" --title "Locapharm (dernier APK)" --notes "$NOTES"
           fi

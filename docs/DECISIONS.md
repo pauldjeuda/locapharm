@@ -94,3 +94,7 @@ Format : contexte, choix, conséquence, comment revenir en arrière.
 - Affichage : `toPharmacyView` (fonction pure) décide de ce qui est visible. Distance masquée sans position connue (tri par nom, sans option « distance ») ; « À confirmer », « Non renseigné », durées à pied estimées, bandeaux « numéro non disponible » supprimés ; bouton d'appel retiré sans numéro valide ; section horaires seulement si les horaires existent ; puces et filtres seulement s'ils ont au moins une fiche dans la ville ; villes proposées = villes publiées ; écran Gardes = message unique quand aucune garde n'est active.
 
 - CI : le test de performance `select.spec.ts` garde 16 ms en local et 40 ms sur les exécuteurs partagés (CI=true), mesuré à 16,9 ms sur un runner sans changement du code concerné.
+
+## D-013 — Publication de l'APK sans déplacer le tag
+
+`gh release edit --target` déplaçait le tag `apk-latest` ; GitHub refuse (403) ce déplacement quand les commits traversés modifient `.github/workflows/*` (le jeton du workflow n'a pas le droit `workflows`). Le tag n'a aucun rôle pour la mise à jour (l'application lit les pièces jointes) : l'édition ne touche plus à la cible.
