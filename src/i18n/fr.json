@@ -184,6 +184,11 @@
     "chooseCity": "Choisir {{city}}"
   },
   "pharmacy": {
+    "services": "Services",
+    "wheelchair": "Accès fauteuil",
+    "wheelchair_yes": "accessible",
+    "wheelchair_limited": "accès limité",
+    "wheelchair_no": "non accessible",
     "title": "Fiche de la pharmacie",
     "distance": "{{distance}} à vol d'oiseau",
     "hours": "Horaires déclarés",
@@ -210,6 +215,7 @@
     "notFoundTitle": "Fiche introuvable",
     "notFoundText": "Cette pharmacie n'existe pas ou n'est plus dans les données.",
     "removed": "Cette fiche n'est plus dans les données publiées. Appelez avant de vous déplacer.",
+    "shareTextNoPhone": "{{name}} — {{address}}. Vérifiez avant de vous déplacer.",
     "shareText": "{{name}} — {{address}} — {{phone}}. Vérifiez par appel avant de vous déplacer.",
     "address": "Adresse et repère",
     "noAddress": "Adresse non renseignée",
@@ -221,6 +227,8 @@
     "actions": "Actions"
   },
   "duty": {
+    "unavailable": "Les gardes ne sont pas disponibles pour cette ville.",
+    "toMap": "Voir la carte",
     "title": "Pharmacies de garde",
     "city": "Ville",
     "now": "Maintenant",

@@ -26,7 +26,8 @@ export interface StatusContext {
 
 export interface ListItem {
   p: Pharmacy;
-  distanceM: number;
+  /** null : position de l'utilisateur inconnue, la distance n'est pas affichée. */
+  distanceM: number | null;
   status: Status;
   /** Douala : la pharmacie est sur l'autre rive du Wouri */
   otherBank: boolean;

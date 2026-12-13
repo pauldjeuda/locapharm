@@ -61,6 +61,11 @@ export function reconcile(records, registry, { now = Date.now(), mint = ulid } =
     const base = group.find((g) => g.source === 'osm') ?? group[0];
     const phones = [...new Set(group.flatMap((g) => g.phones))];
     const entry = entryById.get(lpId);
+    // Priorité des sources, champ par champ : OpenStreetMap d'abord, puis Overture ; jamais de valeur vide.
+    const field = (k) => {
+      const src = [base, ...group].find((g) => g[k] !== undefined && g[k] !== '');
+      return src ? { [k]: src[k] } : {};
+    };
     pharmacies.push({
       lpId,
       refs: {
@@ -73,13 +78,11 @@ export function reconcile(records, registry, { now = Date.now(), mint = ulid } =
       lon: base.lon,
       phones,
       city: base.city,
-      ...(base.quartier || group.find((g) => g.quartier)
-        ? { quartier: base.quartier ?? group.find((g) => g.quartier).quartier }
-        : {}),
-      ...(base.landmark || group.find((g) => g.landmark)
-        ? { landmark: base.landmark ?? group.find((g) => g.landmark).landmark }
-        : {}),
-      ...(base.openingHours ? { openingHours: base.openingHours } : {}),
+      ...field('quartier'),
+      ...field('street'),
+      ...field('openingHours'),
+      ...field('wheelchair'),
+      ...field('website'),
       ...(group.some((g) => g.closed) ? { closedPermanently: true } : {}),
       sources: group.map((g) => ({
         name: g.source === 'osm' ? 'OpenStreetMap' : 'Overture Maps',

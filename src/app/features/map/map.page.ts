@@ -94,11 +94,13 @@ export class MapPage {
   protected readonly result = this.nearby.result;
   protected readonly count = computed(() => filterCount(this.nearby.filters()));
   protected readonly eco = computed(() => this.settings.all().eco === 'on');
-  protected readonly chips = [
+  private readonly allChips = [
     { id: 'garde', key: 'map.chipDuty' },
     { id: 'ouverte', key: 'map.chipOpen' },
     { id: 'h24', key: 'map.chip24' },
   ] as const;
+  /** Une puce sans aucune fiche concernée dans la ville n'est pas proposée. */
+  protected readonly chips = computed(() => this.allChips.filter((c) => this.nearby.availableStatuses().has(c.id)));
   protected readonly noData = computed(() => this.data.ready() && this.data.pharmacies().length === 0);
   protected readonly user = computed(() => {
     const p = this.loc.position();

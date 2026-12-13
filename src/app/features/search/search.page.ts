@@ -5,7 +5,7 @@ import { DataService } from '../../core/data/data.service';
 import { PharmacyView } from '../../core/data/pharmacy-view';
 import { haversineM, CITY_NAMES } from '../../core/geo/geo';
 import { LocationService } from '../../core/location/location.service';
-import { CITY_IDS, type CityId } from '../../core/models/types';
+import { type CityId } from '../../core/models/types';
 import { ActionsService } from '../../core/system/actions.service';
 import { LpButton } from '../../shared/ui/lp-button';
 import { LpChip } from '../../shared/ui/lp-chip';
@@ -56,7 +56,7 @@ const MAX_RECENT = 8;
             {{ 'search.cities' | transloco }}
           </h2>
           <div class="mb-6 flex gap-2">
-            @for (c of cities; track c) {
+            @for (c of data.cities(); track c) {
               <lp-chip [selected]="loc.city() === c" (toggled)="choose(c)">{{ names[c] }}</lp-chip>
             }
           </div>
@@ -123,10 +123,9 @@ const MAX_RECENT = 8;
 export class SearchPage {
   protected readonly loc = inject(LocationService);
   protected readonly actions = inject(ActionsService);
-  private readonly data = inject(DataService);
+  protected readonly data = inject(DataService);
   private readonly view = inject(PharmacyView);
   private readonly router = inject(Router);
-  protected readonly cities = CITY_IDS;
   protected readonly names = CITY_NAMES;
   protected readonly dictation = inject(DictationService);
   private readonly route = inject(ActivatedRoute);
@@ -147,7 +146,7 @@ export class SearchPage {
 
   /** Les pages déjà affichées sont conservées ; « Afficher plus » ajoute 30 résultats. */
   protected readonly page = computed(() => {
-    const o = this.loc.distanceOrigin();
+    const o = this.loc.origin();
     const dist = (p: { lat: number; lon: number }): number => haversineM(o.lat, o.lon, p.lat, p.lon);
     let merged = this.data.searchIndex().search(this.query(), 0, dist);
     for (let i = 1; i < this.pages(); i++) {
@@ -160,7 +159,7 @@ export class SearchPage {
     const o = this.loc.distanceOrigin();
     return this.page().hits.map((h) => ({
       p: h.p,
-      distanceM: haversineM(o.lat, o.lon, h.p.lat, h.p.lon),
+      distanceM: o ? haversineM(o.lat, o.lon, h.p.lat, h.p.lon) : null,
       status: this.view.status(h.p) ?? { kind: 'a_confirmer' as const, reason: 'no_hours' as const },
       otherBank: false,
     }));

@@ -17,6 +17,7 @@ import { loadMaplibre } from '../../core/map/ml-loader';
 import { MapStyleProvider } from '../../core/map/map-style';
 import {
   addRouteLayers,
+  collapseAttribution,
   destinationElement,
   fitCamera,
   followZoom,
@@ -206,15 +207,16 @@ export class LpRouteMap {
     try {
       const style = await this.styles.style(dark ? 'dark' : 'light');
       this.map?.setStyle(style as never);
-      this.map?.once('style.load', () => this.addLayers());
+      this.map?.once('style.load', () => this.onStyle());
     } catch (e) {
       this.failed.emit(e instanceof Error ? e.message : 'style');
     }
   }
 
   private onStyle(): void {
-    this.addLayers();
+    if (this.map && addRouteLayers(this.map)) this.drawn = '';
     this.ready = true;
+    collapseAttribution(this.hostEl().nativeElement);
     if (this.dashed()) this.map?.setPaintProperty('route', 'line-dasharray', [2, 1.4]);
     this.drawRoutes(this.route(), this.alternatives());
     this.drawDest(this.dest());
@@ -224,10 +226,6 @@ export class LpRouteMap {
       const u = this.user();
       if (u) this.follow(u);
     }
-  }
-
-  private addLayers(): void {
-    if (this.map && addRouteLayers(this.map)) this.drawn = '';
   }
 
   /** Le tracé se dessine progressivement (400 ms), sauf en mode économie ou si l'utilisateur réduit les animations. */

@@ -5,7 +5,7 @@ on:
     branches: ['claude/**']
     paths: ['.github/workflows/data.yml', 'scripts/data/fetch-osm.mjs']
   schedule:
-    - cron: '17 3 * * 1'
+    - cron: '17 3 * * *'
 permissions:
   contents: write
 jobs:
@@ -24,6 +24,12 @@ jobs:
           node scripts/data/fetch-osm.mjs douala
           sleep 15
           node scripts/data/fetch-osm.mjs yaounde
+      - name: Collecte Overture Maps (complément ; un échec ne bloque pas la publication OSM)
+        continue-on-error: true
+        run: |
+          pip install overturemaps
+          node scripts/data/fetch-overture.mjs douala
+          node scripts/data/fetch-overture.mjs yaounde
       - run: node scripts/data/run.mjs --embed
       - run: npm run data:validate
       - uses: actions/upload-artifact@v4
@@ -35,9 +41,9 @@ jobs:
         run: |
           git config user.name "locapharm-bot"
           git config user.email "bot@users.noreply.github.com"
-          if [ -n "$(git status --porcelain data src/assets/data)" ]; then
+          if [ -n "$(git status --porcelain data src/assets/data docs/COUVERTURE.md)" ]; then
             git checkout -b "data/refresh-$(date +%Y%m%d)"
-            git add data src/assets/data
+            git add data src/assets/data docs/COUVERTURE.md
             git commit -m "chore(data): refresh pharmacy dataset"
             git push origin HEAD
           fi

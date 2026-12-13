@@ -83,3 +83,12 @@ Format : contexte, choix, conséquence, comment revenir en arrière.
 - « À confirmer » n'est plus affiché (pastille masquée, repère de carte neutre sans « ? »). Le statut reste calculé : seul l'affichage change ; la fiche garde « Horaires inconnus : appelez pour confirmer ».
 - Attribution OpenStreetMap/OpenFreeMap : réduite à l'icône ⓘ de la carte (compacte) ; les mentions complètes restent dans Réglages > Mentions légales (obligation ODbL).
 - Panneau de la carte : les écouteurs de déplacement n'étaient pas branchés (seul le bouton chevron marchait) ; corrigé. Le menu des calques passe au-dessus du panneau.
+
+## D-012 — Données et règle d'or d'affichage
+
+- Pipeline : nouveaux champs `street` (OSM `addr:street`, Overture `freeform`), `wheelchair`, `website` (URL http(s) seulement), `services` (corrections vérifiées seulement). `landmark` n'est plus jamais généré : il ne vient que des corrections de terrain (`data/overrides`). Les anciennes valeurs « repère » issues d'OSM (en fait des noms de rue) ont été migrées vers `street`.
+- Priorité des sources champ par champ : corrections > OpenStreetMap > Overture. La localité Overture n'est jamais prise pour un quartier (elle désigne en général la ville).
+- Paires à revoir : `data/review.csv`. Rapport : `docs/COUVERTURE.md` (généré). Collecte quotidienne (workflow `data`), Overture en complément sans bloquer la publication OSM.
+- Les listes vides `phones` et `aliases` restent dans le JSON publié (le schéma les exige ; l'application les traite comme absentes). Aucune clé `null` ni chaîne vide.
+- Collecte non exécutée depuis l'environnement de développement (Overpass bloqué) : les chiffres de `COUVERTURE.md` portent sur le jeu publié le 13/12/2026 (OSM, 236 fiches).
+- Affichage : `toPharmacyView` (fonction pure) décide de ce qui est visible. Distance masquée sans position connue (tri par nom, sans option « distance ») ; « À confirmer », « Non renseigné », durées à pied estimées, bandeaux « numéro non disponible » supprimés ; bouton d'appel retiré sans numéro valide ; section horaires seulement si les horaires existent ; puces et filtres seulement s'ils ont au moins une fiche dans la ville ; villes proposées = villes publiées ; écran Gardes = message unique quand aucune garde n'est active.

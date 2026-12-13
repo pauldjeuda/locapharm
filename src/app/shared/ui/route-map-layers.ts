@@ -95,3 +95,10 @@ export function fitCamera(
   if (!cam?.center) return null;
   return { center: cam.center, zoom: Math.max(1, (cam.zoom ?? 14) - (tilt > 0 ? 0.4 : 0)), pitch: tilt, bearing: 0 };
 }
+
+/** Attribution réduite à l'icône ⓘ (obligation de licence conservée, texte déplié sur appui). */
+export function collapseAttribution(host: HTMLElement): void {
+  const el = host.querySelector('.maplibregl-ctrl-attrib');
+  el?.classList.remove('maplibregl-compact-show');
+  el?.removeAttribute('open');
+}

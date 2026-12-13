@@ -42,10 +42,10 @@ export class LocationService {
     if (p && this.positionCity()) return { lat: p.lat, lon: p.lon };
     return CITY_CENTERS[this.city()];
   });
-  /** Point de départ des distances affichées : toujours ma position réelle si elle est connue, quelle que soit la ville consultée. */
+  /** Point de départ des distances affichées : ma position réelle, quelle que soit la ville consultée ; null si inconnue (distance masquée). */
   readonly distanceOrigin = computed(() => {
     const p = this.position();
-    return p ? { lat: p.lat, lon: p.lon } : this.origin();
+    return p ? { lat: p.lat, lon: p.lon } : null;
   });
   readonly usingPosition = computed(() => !this.manual() && !!this.position() && !!this.positionCity());
   readonly approximate = computed(() => this.permission() === 'approximate' && this.usingPosition());

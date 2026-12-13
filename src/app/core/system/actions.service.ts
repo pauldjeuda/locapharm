@@ -2,6 +2,8 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
 import { APP_CONFIG } from '../config/app-config';
+import { CITY_NAMES } from '../geo/geo';
+import { toPharmacyView } from '../data/to-pharmacy-view';
 import type { Pharmacy } from '../models/types';
 import { PlatformService } from './platform.service';
 import { ToastService } from './toast.service';
@@ -20,10 +22,7 @@ export class ActionsService {
 
   call(p: Pharmacy): void {
     void this.platform.impact();
-    if (p.phones.length === 0) {
-      this.toast.show(this.t.translate('pharmacy.noPhone'));
-      return;
-    }
+    if (p.phones.length === 0) return;
     if (p.phones.length === 1) this.platform.call(p.phones[0] as string);
     else this.phoneChoice.set(p);
   }
@@ -61,10 +60,12 @@ export class ActionsService {
   }
 
   async share(p: Pharmacy): Promise<void> {
-    const text = this.t.translate('pharmacy.shareText', {
+    const view = toPharmacyView(p, { status: null, distanceM: null });
+    const phone = view.phones[0];
+    const text = this.t.translate(phone ? 'pharmacy.shareText' : 'pharmacy.shareTextNoPhone', {
       name: p.name,
-      address: [p.quartier, p.landmark].filter(Boolean).join(', ') || p.city,
-      phone: p.phones[0] ?? this.t.translate('pharmacy.noPhone'),
+      address: view.addressLine || CITY_NAMES[p.city],
+      phone: phone ?? '',
     });
     await this.platform.share(p, text);
   }

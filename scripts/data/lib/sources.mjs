@@ -1,4 +1,11 @@
-import { cityOf, normalizeName, normalizePhones } from './normalize.mjs';
+import {
+  cityOf,
+  cleanText,
+  normalizeName,
+  normalizePhones,
+  normalizeWebsite,
+  normalizeWheelchair,
+} from './normalize.mjs';
 
 /** Élément Overpass (`out center tags`) → enregistrement brut commun. */
 export function fromOsm(el, retrievedAt) {
@@ -16,9 +23,11 @@ export function fromOsm(el, retrievedAt) {
     lat,
     lon,
     phones: normalizePhones([t.phone, t['contact:phone'], t['contact:mobile'], t.mobile].filter(Boolean).join(';')),
-    openingHours: t.opening_hours,
-    quartier: t['addr:suburb'] ?? t['addr:neighbourhood'] ?? t['addr:quarter'],
-    landmark: t['addr:street'] ?? t['addr:housename'],
+    openingHours: cleanText(t.opening_hours),
+    quartier: cleanText(t['addr:suburb'] ?? t['addr:neighbourhood'] ?? t['addr:quarter']),
+    street: cleanText(t['addr:street']),
+    wheelchair: normalizeWheelchair(t.wheelchair),
+    website: normalizeWebsite(t.website ?? t['contact:website']),
     closed: t['disused:amenity'] === 'pharmacy' || t['abandoned:amenity'] === 'pharmacy' || t.disused === 'yes',
     city: cityOf(lat, lon),
     retrievedAt,
@@ -47,8 +56,10 @@ export function fromOverture(f, retrievedAt, minConfidence = 0.6) {
     lon,
     phones: normalizePhones((p.phones ?? []).join(';')),
     openingHours: undefined,
-    quartier: p.addresses?.[0]?.locality ?? undefined,
-    landmark: p.addresses?.[0]?.freeform ?? undefined,
+    // `locality` d'Overture désigne en général la ville, pas le quartier : jamais utilisé comme quartier.
+    quartier: undefined,
+    street: cleanText(p.addresses?.[0]?.freeform),
+    website: normalizeWebsite(p.websites?.[0]),
     closed: p.operating_status === 'permanently_closed',
     city: cityOf(lat, lon),
     retrievedAt,

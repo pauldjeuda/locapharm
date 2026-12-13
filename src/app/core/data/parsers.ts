@@ -82,10 +82,25 @@ function parsePharmacy(v: unknown): Pharmacy {
   };
   const quartier = opt('quartier', 80);
   const landmark = opt('landmark', 160);
+  const street = opt('street', 120);
+  const website = opt('website', 200);
+  const wheelchair =
+    v['wheelchair'] === 'yes' || v['wheelchair'] === 'no' || v['wheelchair'] === 'limited'
+      ? v['wheelchair']
+      : undefined;
+  const services = Array.isArray(v['services'])
+    ? v['services']
+        .filter((s): s is string => typeof s === 'string' && s.trim() !== '')
+        .map((s) => s.trim().slice(0, 60))
+    : [];
   const openingHours = opt('openingHours', 200);
   const verifiedAt = opt('verifiedAt', 40);
   if (quartier) p.quartier = quartier;
   if (landmark) p.landmark = landmark;
+  if (street) p.street = street;
+  if (website && /^https?:\/\/\S+$/.test(website)) p.website = website;
+  if (wheelchair) p.wheelchair = wheelchair;
+  if (services.length > 0) p.services = services.slice(0, 20);
   if (openingHours) p.openingHours = openingHours;
   if (verifiedAt) p.verifiedAt = verifiedAt;
   if (bank) p.bank = bank;

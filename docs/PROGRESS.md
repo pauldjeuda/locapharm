@@ -32,3 +32,5 @@
 - [x] Sprint correctifs 3 : liste plein écran, marge barre système, faux « hors ligne » (D-009), aperçu d’itinéraire fidèle à la maquette. À valider sur appareil avec le prochain APK.
 
 - [x] Carte : bouton de filtre (badge) à côté de la recherche, micro (dictée du navigateur, repli explicite si indisponible), boutons boussole/vue 3D et calques (plan auto/clair/sombre). Pas de bouton « trafic » : aucune donnée.
+
+- [x] Données et affichage « règle d’or » : champs rue/accès fauteuil/site/services, rapport COUVERTURE.md, review.csv, collecte quotidienne, toPharmacyView + tests, captures (fiches complète/partielle/minimale vérifiées avec des fiches fictives hors dépôt). Collecte réelle à relancer via le workflow `data` (Overpass injoignable ici).

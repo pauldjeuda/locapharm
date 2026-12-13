@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { toPharmacyView } from '../../core/data/to-pharmacy-view';
 import type { ListItem } from '../../core/proximity/select';
 import { LpLongPress } from '../directives/long-press';
 import { LpDistancePipe, LpStatusShortPipe } from '../pipes/format.pipes';
@@ -25,17 +26,25 @@ import { LpStatusBadge } from './lp-status-badge';
       >
         <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span class="font-syne text-[16px] font-bold leading-[22px] lp-wrap">{{ item().p.name }}</span>
-          <lp-status-badge [status]="item().status" />
-        </span>
-        <span
-          class="tabular mt-1 block text-[18px] font-semibold leading-[22px]"
-          [attr.aria-label]="'a11y.distance' | transloco: { distance: (item().distanceM | lpDistance) }"
-        >
-          {{ item().distanceM | lpDistance }}
-          @if (item().status | lpStatusShort; as s) {
-            <span class="text-[14px] font-medium text-lp-muted">· {{ s }}</span>
+          @if (vm().badge; as b) {
+            <lp-status-badge [status]="b" />
           }
         </span>
+        @let st = item().status | lpStatusShort;
+        @if (vm().distanceM !== null || st) {
+          <span class="tabular mt-1 block text-[18px] font-semibold leading-[22px]">
+            @if (vm().distanceM !== null) {
+              <span [attr.aria-label]="'a11y.distance' | transloco: { distance: (vm().distanceM! | lpDistance) }">{{
+                vm().distanceM! | lpDistance
+              }}</span>
+            }
+            @if (st) {
+              <span class="text-[14px] font-medium text-lp-muted"
+                >{{ vm().distanceM !== null ? '· ' : '' }}{{ st }}</span
+              >
+            }
+          </span>
+        }
         @if (place()) {
           <span class="mt-0.5 block text-[12px] leading-4 text-lp-muted lp-wrap">
             {{ place() }}
@@ -46,17 +55,16 @@ import { LpStatusBadge } from './lp-status-badge';
         }
       </button>
       <div class="flex flex-none gap-2">
-        <lp-icon-button
-          icon="call"
-          [tone]="item().status.kind === 'garde' ? 'sage' : 'tonal'"
-          [label]="
-            (item().p.phones.length ? 'a11y.callPharmacy' : 'pharmacy.noPhone') | transloco: { name: item().p.name }
-          "
-          [disabled]="false"
-          lpLongPress
-          (lpLongPress)="copyPhone.emit()"
-          (pressed)="call.emit()"
-        />
+        @if (vm().canCall) {
+          <lp-icon-button
+            icon="call"
+            [tone]="item().status.kind === 'garde' ? 'sage' : 'tonal'"
+            [label]="'a11y.callPharmacy' | transloco: { name: item().p.name }"
+            lpLongPress
+            (lpLongPress)="copyPhone.emit()"
+            (pressed)="call.emit()"
+          />
+        }
         <lp-icon-button
           icon="navigate"
           tone="ink"
@@ -75,8 +83,10 @@ export class LpPharmacyRow {
   readonly copyPhone = output<void>();
   readonly directions = output<void>();
 
+  protected readonly vm = computed(() =>
+    toPharmacyView(this.item().p, { status: this.item().status, distanceM: this.item().distanceM }),
+  );
   protected place(): string {
-    const p = this.item().p;
-    return [p.quartier, p.landmark].filter(Boolean).join(', ');
+    return this.vm().addressLine;
   }
 }

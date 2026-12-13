@@ -3,7 +3,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { DataService } from '../../core/data/data.service';
 import { CITY_NAMES } from '../../core/geo/geo';
 import { LocationService } from '../../core/location/location.service';
-import { CITY_IDS, type CityId } from '../../core/models/types';
+import { type CityId } from '../../core/models/types';
 import { LpButton } from '../../shared/ui/lp-button';
 import { LpChip } from '../../shared/ui/lp-chip';
 import { LpSheet } from '../../shared/ui/lp-sheet';
@@ -17,7 +17,7 @@ import { LpSheet } from '../../shared/ui/lp-sheet';
     <lp-sheet [open]="open()" (openChange)="open.set($event)" [label]="'map.city' | transloco">
       <div class="flex flex-col gap-4 pb-2">
         <div class="flex gap-2">
-          @for (c of cities; track c) {
+          @for (c of data.cities(); track c) {
             <lp-chip [selected]="city() === c" (toggled)="pickCity(c)">{{ names[c] }}</lp-chip>
           }
         </div>
@@ -39,8 +39,7 @@ import { LpSheet } from '../../shared/ui/lp-sheet';
 export class CityPicker {
   readonly open = model(false);
   private readonly loc = inject(LocationService);
-  private readonly data = inject(DataService);
-  protected readonly cities = CITY_IDS;
+  protected readonly data = inject(DataService);
   protected readonly names = CITY_NAMES;
   protected readonly city = signal<CityId>(this.loc.city());
   protected readonly quartiers = computed(() =>

@@ -184,6 +184,11 @@
     "chooseCity": "Choose {{city}}"
   },
   "pharmacy": {
+    "services": "Services",
+    "wheelchair": "Wheelchair access",
+    "wheelchair_yes": "accessible",
+    "wheelchair_limited": "limited access",
+    "wheelchair_no": "not accessible",
     "title": "Pharmacy details",
     "distance": "{{distance}} as the crow flies",
     "hours": "Declared hours",
@@ -210,6 +215,7 @@
     "notFoundTitle": "Pharmacy not found",
     "notFoundText": "This pharmacy does not exist or is no longer in the data.",
     "removed": "This pharmacy is no longer in the published data. Call before you travel.",
+    "shareTextNoPhone": "{{name}} — {{address}}. Check before you travel.",
     "shareText": "{{name}} — {{address}} — {{phone}}. Check by phone before you travel.",
     "address": "Address and landmark",
     "noAddress": "Address not provided",
@@ -221,6 +227,8 @@
     "actions": "Actions"
   },
   "duty": {
+    "unavailable": "On-duty pharmacies are not available for this city.",
+    "toMap": "View the map",
     "title": "Duty pharmacies",
     "city": "City",
     "now": "Now",

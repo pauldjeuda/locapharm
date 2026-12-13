@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { DataService } from '../../core/data/data.service';
 import { FavoritesService } from '../../core/data/favorites.service';
+import { toPharmacyView } from '../../core/data/to-pharmacy-view';
 import { PharmacyView } from '../../core/data/pharmacy-view';
 import { haversineM } from '../../core/geo/geo';
 import { LocationService } from '../../core/location/location.service';
@@ -61,34 +62,32 @@ import { LpTopBar } from '../../shared/ui/lp-top-bar';
                     (click)="open(it.p.lpId)"
                   >
                     <span class="block font-syne text-[18px] font-bold leading-6 lp-wrap">{{ it.p.name }}</span>
-                    @if (place(it.p)) {
+                    @if (it.vm.addressLine) {
                       <span class="mt-0.5 flex items-start gap-1 text-[14px] leading-5 text-lp-muted">
                         <lp-icon name="location-outline" [size]="14" class="mt-[3px] flex-none text-brand-deep" />
-                        <span class="lp-wrap">{{ place(it.p) }}</span>
+                        <span class="lp-wrap">{{ it.vm.addressLine }}</span>
                       </span>
                     }
                   </button>
-                  <lp-status-badge class="flex-none" [status]="it.status" />
+                  @if (it.vm.badge; as b) {
+                    <lp-status-badge class="flex-none" [status]="b" />
+                  }
                 </div>
                 <div class="mt-3 flex items-center justify-between gap-3">
-                  <div class="flex items-center gap-2">
-                    <span class="tabular text-[20px] font-semibold">{{ it.distanceM | lpDistance }}</span>
-                    @if (it.distanceM < 8000) {
-                      <span class="text-lp-line" aria-hidden="true">•</span>
-                      <span class="text-[14px] text-lp-muted">{{
-                        'favorites.walk' | transloco: { min: walkMin(it.distanceM) }
-                      }}</span>
+                  @if (it.vm.distanceM !== null) {
+                    <span class="tabular text-[20px] font-semibold">{{ it.vm.distanceM | lpDistance }}</span>
+                  }
+                  <div class="ml-auto flex flex-none gap-2">
+                    @if (it.vm.canCall) {
+                      <button
+                        type="button"
+                        class="flex h-12 w-12 items-center justify-center rounded-full bg-lp-chip text-lp-fg shadow-sm active:scale-95"
+                        [attr.aria-label]="'a11y.callPharmacy' | transloco: { name: it.p.name }"
+                        (click)="actions.call(it.p)"
+                      >
+                        <lp-icon name="call" [size]="20" />
+                      </button>
                     }
-                  </div>
-                  <div class="flex flex-none gap-2">
-                    <button
-                      type="button"
-                      class="flex h-12 w-12 items-center justify-center rounded-full bg-lp-chip text-lp-fg shadow-sm active:scale-95"
-                      [attr.aria-label]="'a11y.callPharmacy' | transloco: { name: it.p.name }"
-                      (click)="actions.call(it.p)"
-                    >
-                      <lp-icon name="call" [size]="20" />
-                    </button>
                     <button
                       type="button"
                       class="flex h-12 w-12 items-center justify-center rounded-full bg-lp-ink text-lp-onink shadow-sm active:scale-95"
@@ -160,8 +159,9 @@ export class FavoritesPage {
       const status = (live && this.view.status(live)) || { kind: 'a_confirmer' as const, reason: 'no_hours' as const };
       return {
         p,
-        distanceM: haversineM(o.lat, o.lon, p.lat, p.lon),
+        distanceM: o ? haversineM(o.lat, o.lon, p.lat, p.lon) : null,
         status,
+        vm: toPharmacyView(p, { status, distanceM: o ? haversineM(o.lat, o.lon, p.lat, p.lon) : null }),
         otherBank: false,
         live: !!live,
         addedMs: f.addedMs,
@@ -169,13 +169,6 @@ export class FavoritesPage {
     });
   });
 
-  protected place(p: { quartier?: string | null; landmark?: string | null }): string {
-    return [p.quartier, p.landmark].filter(Boolean).join(', ');
-  }
-  /** Estimation à vol d'oiseau à 4,8 km/h, toujours affichée avec « ~ ». */
-  protected walkMin(distanceM: number): number {
-    return Math.max(1, Math.round(distanceM / 80));
-  }
   protected open(id: string): void {
     void this.router.navigate(['/pharmacy', id]);
   }

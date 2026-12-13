@@ -84,3 +84,30 @@ export function cityOf(lat, lon) {
     if (lon >= w && lon <= e && lat >= s && lat <= n) return id;
   return null;
 }
+
+/** Chaîne vide ou blanche → absent ; sinon texte nettoyé. */
+export function cleanText(raw) {
+  if (raw === undefined || raw === null) return undefined;
+  const s = String(raw).replace(/\s+/g, ' ').trim();
+  return s === '' ? undefined : s;
+}
+
+/** Site web : uniquement une URL http(s) lisible ; sinon absent. */
+export function normalizeWebsite(raw) {
+  const s = cleanText(raw);
+  if (!s) return undefined;
+  const withScheme = /^https?:\/\//i.test(s) ? s : /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(s) ? `https://${s}` : '';
+  try {
+    const u = new URL(withScheme);
+    return (u.protocol === 'http:' || u.protocol === 'https:') && u.hostname.includes('.')
+      ? u.href.replace(/\/$/, '')
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function normalizeWheelchair(raw) {
+  const s = cleanText(raw)?.toLowerCase();
+  return s === 'yes' || s === 'no' || s === 'limited' ? s : undefined;
+}

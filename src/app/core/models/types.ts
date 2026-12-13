@@ -11,7 +11,11 @@ export interface Pharmacy {
   phones: string[];
   city: CityId;
   quartier?: string;
+  street?: string;
   landmark?: string;
+  wheelchair?: 'yes' | 'no' | 'limited';
+  website?: string;
+  services?: string[];
   openingHours?: string;
   bank?: 'left' | 'right';
   verifiedAt?: string;

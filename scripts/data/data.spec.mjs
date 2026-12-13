@@ -1,7 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { classify, missingFromSources, reconcile } from './lib/match.mjs';
-import { isValidPhone, nameKey, normalizeName, normalizePhones, similarity } from './lib/normalize.mjs';
+import {
+  isValidPhone,
+  nameKey,
+  normalizeName,
+  normalizePhones,
+  normalizeWebsite,
+  normalizeWheelchair,
+  similarity,
+} from './lib/normalize.mjs';
+import { coverageMarkdown, reviewCsv } from './lib/coverage.mjs';
 import { applyOverrides } from './lib/overrides.mjs';
 import { buildPublication, sha256 } from './lib/publish-lib.mjs';
 import { fromOsm, fromOverture } from './lib/sources.mjs';
@@ -270,5 +279,93 @@ describe('publication', () => {
       expect(entry.sha256).toBe(sha256(f.body));
       expect(f.name).toMatch(/^[a-z]+\.[0-9a-f]{8}\.json$/);
     }
+  });
+});
+
+describe('champs facultatifs et règle d’or', () => {
+  const el = (tags) => ({
+    type: 'node',
+    id: 1,
+    lat: 4.05,
+    lon: 9.7,
+    tags: { amenity: 'pharmacy', name: 'Pharmacie Test', ...tags },
+  });
+  it('un champ vide ou blanc devient absent', () => {
+    const r = fromOsm(el({ 'addr:street': '   ', opening_hours: '', website: '', wheelchair: '' }), T);
+    for (const k of ['street', 'openingHours', 'website', 'wheelchair', 'quartier']) expect(r[k]).toBeUndefined();
+  });
+  it('la rue vient de addr:street ; le repère n’est jamais généré', () => {
+    const r = fromOsm(el({ 'addr:street': 'Rue Joss' }), T);
+    expect(r.street).toBe('Rue Joss');
+    expect(r.landmark).toBeUndefined();
+  });
+  it.each([
+    ['https://exemple.cm/page/', 'https://exemple.cm/page'],
+    ['exemple.cm', 'https://exemple.cm'],
+    ['javascript:alert(1)', undefined],
+    ['pas un site', undefined],
+    ['', undefined],
+  ])('site web %s', (i, o) => expect(normalizeWebsite(i)).toBe(o));
+  it.each([
+    ['yes', 'yes'],
+    ['Limited', 'limited'],
+    ['oui', undefined],
+  ])('accès fauteuil %s', (i, o) => expect(normalizeWheelchair(i)).toBe(o));
+  it('priorité des sources champ par champ : OSM d’abord, Overture en complément', () => {
+    const a = fromOsm(el({ 'addr:street': 'Rue Joss' }), T);
+    const b = {
+      ...fromOsm(el({}), T),
+      source: 'overture',
+      ref: 'o1',
+      street: 'Autre rue',
+      website: 'https://exemple.cm',
+    };
+    const { pharmacies } = reconcile([a, b], { entries: [] }, { mint: seqMint });
+    expect(pharmacies).toHaveLength(1);
+    expect(pharmacies[0].street).toBe('Rue Joss');
+    expect(pharmacies[0].website).toBe('https://exemple.cm');
+    expect('wheelchair' in pharmacies[0]).toBe(false);
+    expect('landmark' in pharmacies[0]).toBe(false);
+  });
+  it('Overture : la localité n’est jamais prise pour un quartier', () => {
+    const f = {
+      geometry: { coordinates: [9.7, 4.05] },
+      properties: {
+        id: 'x',
+        basic_category: 'pharmacy',
+        confidence: 0.9,
+        names: { primary: 'Pharmacie Z' },
+        addresses: [{ locality: 'Douala', freeform: 'Rue Z' }],
+      },
+    };
+    const r = fromOverture(f, T);
+    expect(r.quartier).toBeUndefined();
+    expect(r.street).toBe('Rue Z');
+  });
+  it('rapport de couverture et CSV de revue', () => {
+    const md = coverageMarkdown(
+      [
+        { city: 'douala', phones: ['+237233421588'], street: 'Rue A', sources: [{ name: 'OpenStreetMap' }] },
+        { city: 'douala', phones: [], sources: [{ name: 'OpenStreetMap' }] },
+      ],
+      { generatedAt: T },
+    );
+    expect(md).toContain('**Total : 2 fiches**');
+    expect(md).toContain('| Téléphone valide | 1 | 50 % |');
+    expect(reviewCsv([{ a: 'osm/1', b: 'o2', names: ['A "x"', 'B'] }])).toBe(
+      'ref_a,ref_b,nom_a,nom_b\n"osm/1","o2","A ""x""","B"\n',
+    );
+  });
+  it('les services ne sont acceptés que depuis une correction vérifiée', () => {
+    const p = { lpId: 'ID', name: 'X' };
+    const r = applyOverrides(
+      [p],
+      [
+        `overrides:\n  - lpId: "ID"\n    reason: appel\n    verifiedAt: "2026-12-13"\n    set:\n      services: [Garde de nuit]\n      landmark: face Marché\n`,
+      ],
+    );
+    expect(r.errors).toEqual([]);
+    expect(r.pharmacies[0].services).toEqual(['Garde de nuit']);
+    expect(r.pharmacies[0].landmark).toBe('face Marché');
   });
 });

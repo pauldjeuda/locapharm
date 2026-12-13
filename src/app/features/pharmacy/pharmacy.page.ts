@@ -3,10 +3,12 @@ import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { DataService } from '../../core/data/data.service';
 import { FavoritesService } from '../../core/data/favorites.service';
+import { toPharmacyView } from '../../core/data/to-pharmacy-view';
 import { PharmacyView } from '../../core/data/pharmacy-view';
 import { CITY_NAMES, haversineM } from '../../core/geo/geo';
 import { LocationService } from '../../core/location/location.service';
 import { ActionsService } from '../../core/system/actions.service';
+import { PlatformService } from '../../core/system/platform.service';
 import { ThemeService } from '../../core/system/theme.service';
 import { LpDatePipe, LpDistancePipe, LpStatusDetailPipe } from '../../shared/pipes/format.pipes';
 import { LpBanner } from '../../shared/ui/lp-banner';
@@ -48,6 +50,7 @@ export class PharmacyPage {
   private readonly view = inject(PharmacyView);
   private readonly loc = inject(LocationService);
   private readonly router = inject(Router);
+  private readonly platform = inject(PlatformService);
 
   protected readonly p = computed(
     () => this.data.byId(this.lpId()) ?? this.favs.list().find((f) => f.lpId === this.lpId())?.snapshot,
@@ -60,9 +63,15 @@ export class PharmacyPage {
   protected readonly distanceM = computed(() => {
     const p = this.p();
     const o = this.loc.distanceOrigin();
-    return p ? haversineM(o.lat, o.lon, p.lat, p.lon) : null;
+    return p && o ? haversineM(o.lat, o.lon, p.lat, p.lon) : null;
   });
-  protected readonly address = computed(() => [this.p()?.quartier, this.p()?.landmark].filter(Boolean).join(', '));
+  protected readonly vm = computed(() => {
+    const p = this.p();
+    return p ? toPharmacyView(p, { status: this.status(), distanceM: this.distanceM() }) : null;
+  });
+  protected readonly addressLine = computed(() =>
+    [this.vm()?.addressLine, this.cityName()].filter((s) => !!s).join(', '),
+  );
   protected readonly isFav = computed(() => this.favs.ids().has(this.lpId()));
   protected readonly miniItems = computed(() => {
     const p = this.p();
@@ -75,6 +84,13 @@ export class PharmacyPage {
   });
 
   protected readonly cityName = computed(() => CITY_NAMES[this.p()?.city ?? 'douala'] ?? '');
+
+  protected openSite(url: string): void {
+    void this.platform.openUrl(url);
+  }
+  protected siteLabel(url: string): string {
+    return url.replace(/^https?:\/\/(www\.)?/, '');
+  }
 
   protected viewOnMap(): void {
     void this.router.navigateByUrl('/tabs/map');

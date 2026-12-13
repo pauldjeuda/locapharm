@@ -2,7 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { APP_CONFIG } from '../config/app-config';
 import { AppError } from '../errors/app-error';
 import { PharmacyIndex } from '../geo/pharmacy-index';
-import type { Pharmacy } from '../models/types';
+import { CITY_IDS, type Pharmacy } from '../models/types';
 import { SearchIndex } from '../search/search';
 import { FetchHttp, sha256Hex } from '../system/fetch-http';
 import { NowService } from '../system/now.service';
@@ -39,6 +39,8 @@ export class DataService {
   readonly deviceOffline = signal(false);
 
   readonly pharmacies = computed(() => this.data().pharmacies);
+  /** Villes publiées : seulement celles qui ont au moins une fiche. */
+  readonly cities = computed(() => CITY_IDS.filter((c) => this.pharmacies().some((p) => p.city === c)));
   readonly index = computed(() => new PharmacyIndex(this.pharmacies()));
   readonly searchIndex = computed(() => new SearchIndex(this.pharmacies()));
   readonly isHoliday = computed(() => {

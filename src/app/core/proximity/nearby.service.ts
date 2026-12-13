@@ -5,7 +5,15 @@ import { OsmHoursEvaluator } from '../status/hours';
 import { NowService } from '../system/now.service';
 import { SettingsService } from '../system/settings.service';
 import { haversineM } from '../geo/geo';
-import { DEFAULT_FILTERS, selectNearby, type Filters, type ListItem, type NearbyResult } from './select';
+import { resolveStatus } from '../status/status';
+import {
+  DEFAULT_FILTERS,
+  selectNearby,
+  type Filters,
+  type ListItem,
+  type NearbyResult,
+  type StatusFilter,
+} from './select';
 
 const KEY = 'lp.filters';
 
@@ -37,6 +45,32 @@ export class NearbyService {
     ),
   );
 
+  /**
+   * Puces et filtres proposés : seulement ceux qui ont au moins une fiche dans la ville consultée
+   * (gardes actives, horaires lisibles, horaires 24/7).
+   */
+  readonly availableStatuses = computed<ReadonlySet<StatusFilter>>(() => {
+    const city = this.loc.city();
+    const now = this.now.now$();
+    const d = this.data.data();
+    const hours = this.hours();
+    const out = new Set<StatusFilter>();
+    for (const p of this.data.pharmacies()) {
+      if (p.city !== city) continue;
+      if (p.openingHours?.replace(/\s/g, '') === '24/7') out.add('h24');
+      const s = resolveStatus(p, now, d.coverages, d.duties, hours, this.data.isHoliday());
+      if (s?.kind === 'garde') out.add('garde');
+      if (s?.kind === 'ouverte' || s?.kind === 'fermee') out.add('ouverte');
+    }
+    return out;
+  });
+
+  /** Le filtre « avec téléphone » n'a de sens que si au moins une fiche de la ville a un numéro. */
+  readonly anyPhone = computed(() => {
+    const city = this.loc.city();
+    return this.data.pharmacies().some((p) => p.city === city && p.phones.length > 0);
+  });
+
   constructor() {
     effect(() => {
       try {
@@ -47,14 +81,17 @@ export class NearbyService {
     });
   }
 
-  /** La zone consultée choisit les résultats ; les distances affichées partent toujours de ma position réelle. */
+  /**
+   * La zone consultée choisit les résultats ; les distances affichées partent toujours de ma position réelle.
+   * Position inconnue : aucune distance, tri par nom.
+   */
   private fromMyPosition(r: NearbyResult): NearbyResult {
     const o = this.loc.distanceOrigin();
-    const area = this.loc.origin();
-    if (o.lat === area.lat && o.lon === area.lon) return r;
+    const byName = (a: ListItem, b: ListItem): number => a.p.name.localeCompare(b.p.name, 'fr');
     const re = (l: ListItem[]): ListItem[] => {
+      if (!o) return l.map((it) => ({ ...it, distanceM: null })).sort(byName);
       const m = l.map((it) => ({ ...it, distanceM: haversineM(o.lat, o.lon, it.p.lat, it.p.lon) }));
-      return this.filters().sort === 'distance' ? m.sort((a, b) => a.distanceM - b.distanceM) : m;
+      return this.filters().sort === 'distance' ? m.sort((a, b) => (a.distanceM ?? 0) - (b.distanceM ?? 0)) : m;
     };
     return { ...r, items: re(r.items), outOfRadius: re(r.outOfRadius) };
   }

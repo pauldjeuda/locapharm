@@ -18,6 +18,7 @@ import { MapStyleProvider } from '../../core/map/map-style';
 import { LogService } from '../../core/system/log.service';
 import type { ListItem } from '../../core/proximity/select';
 import { PIN_KINDS, drawPin } from './map-pins';
+import { collapseAttribution } from './route-map-layers';
 
 export interface MapUser {
   lat: number;
@@ -156,7 +157,10 @@ export class LpMap {
         // Style absent, ou tuiles qui échouent de façon répétée : le bandeau explique la carte vide.
         if ((err?.status !== undefined && !this.loaded) || ++errors === 4) this.failed.emit();
       });
-      this.map.on('load', () => this.onStyle());
+      this.map.on('load', () => {
+        this.onStyle();
+        collapseAttribution(this.hostEl().nativeElement);
+      });
     } catch {
       if (!this.destroyed) this.failed.emit();
     }

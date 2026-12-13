@@ -6,6 +6,7 @@ import { missingFromSources, reconcile } from './lib/match.mjs';
 import { applyOverrides } from './lib/overrides.mjs';
 import { dropGuard, validateDuty, validatePharmacies } from './lib/validate-lib.mjs';
 import { buildPublication } from './lib/publish-lib.mjs';
+import { coverageMarkdown, reviewCsv } from './lib/coverage.mjs';
 
 const read = (p, fallback) => (existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : fallback);
 const now = new Date();
@@ -86,7 +87,7 @@ if (errors.length || drops.length) {
   process.exit(1);
 }
 for (const w of v.warnings) console.warn(`avertissement : ${w}`);
-if (review.length) writeFileSync('data/raw/review.json', JSON.stringify(review, null, 2));
+writeFileSync('data/review.csv', reviewCsv(review));
 
 const holidays = read('data/holidays.json', { years: {} });
 const emergency = read('data/emergency.json', { numbers: [] });
@@ -113,5 +114,22 @@ const out = (dir) => {
 };
 out('data/published');
 if (process.argv.includes('--embed')) out('src/assets/data');
+const notes = [];
+if (!records.length)
+  notes.push(
+    "Aucune collecte dans data/raw pour cette exécution : les fiches publiées précédemment sont reprises telles quelles. La collecte (Overpass, Overture) s'exécute dans le workflow quotidien « data » ; elle n'est pas joignable depuis l'environnement de développement.",
+  );
+if (!existsSync('data/raw/overture-douala.geojson') && !existsSync('data/raw/overture-yaounde.geojson'))
+  notes.push('Overture Maps non collecté pour cette exécution.');
+mkdirSync('docs', { recursive: true });
+writeFileSync(
+  'docs/COUVERTURE.md',
+  coverageMarkdown(v.pharmacies, {
+    generatedAt: now.toISOString(),
+    coverages: duty.coverages.length,
+    review: review.length,
+    notes,
+  }),
+);
 if (records.length) writeFileSync('data/registry.json', JSON.stringify(newRegistry, null, 2) + '\n');
 console.log(`publié : ${v.pharmacies.length} fiches (${JSON.stringify(counts)}), ${duty.coverages.length} couvertures`);

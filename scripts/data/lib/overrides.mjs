@@ -10,6 +10,10 @@ const ALLOWED = new Set([
   'closedPermanently',
   'verifiedAt',
   'aliases',
+  'street',
+  'services',
+  'wheelchair',
+  'website',
 ]);
 
 /** Applique des corrections vérifiées (`data/overrides/*.yml`). Une correction doit citer sa raison et sa date. */
