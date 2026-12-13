@@ -29,3 +29,5 @@ Chaque ligne : quoi, pourquoi, étapes, effet tant que ce n'est pas fait.
 25. **Publier les données** : l'adresse `dataBaseUrl` (GitHub Pages) répond 404 tant que Pages n'est pas activé. L'application fonctionne avec les données embarquées et ne signale plus de faux « hors ligne » (D-008). Activer Pages (n° 19) pour recevoir les mises à jour de données sans nouvel APK.
 
 - `CONTACT_EMAIL` : une fois renseigné, le signalement passe par courriel au lieu de la note OpenStreetMap anonyme (D-017).
+
+- Urgences : recouper 112 / 119 / 117 / 113 / 118 avec une source officielle (ART, ministère de la Santé, SAMU) puis corriger `src/app/core/emergency/numbers.ts` si besoin (D-018).

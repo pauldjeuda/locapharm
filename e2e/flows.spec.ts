@@ -109,3 +109,25 @@ test('filtres : le filtre « 24 h/24 » ne garde que les pharmacies ouvertes en 
     expect(after).toBeLessThanOrEqual(all);
   }
 });
+
+test('urgences : numéros nationaux avec appel direct (tel:)', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForURL(/tabs\/map/);
+  await page.getByRole('button', { name: 'Ouvrir les urgences' }).first().click();
+  for (const n of ['112', '119', '117', '113', '118']) {
+    await expect(page.getByRole('button', { name: `Appeler le ${n}` })).toBeVisible();
+  }
+});
+
+test('carte sombre : le nom Locapharm passe en blanc', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForURL(/tabs\/map/);
+  const word = page.locator('lp-map-page lp-top-bar span.font-syne').first();
+  await expect(word).not.toHaveCSS('color', 'rgb(255, 255, 255)');
+  await page
+    .getByRole('button', { name: /calques|layers/i })
+    .first()
+    .click();
+  await page.getByText('Plan sombre', { exact: true }).first().click();
+  await expect(word).toHaveCSS('color', 'rgb(255, 255, 255)', { timeout: 3000 });
+});

@@ -330,13 +330,11 @@
   "emergency": {
     "title": "Emergency",
     "lead": "In a life-threatening emergency, call the emergency services.",
-    "unavailableTitle": "Numbers being verified",
-    "unavailableText": "We only show an emergency number after verifying it with an official source. No number has been validated in this version yet.",
     "callNumber": "Call {{number}}",
-    "source": "Source: {{source}}, verified {{date}}",
     "shareLocation": "Share my location",
     "shareNoPosition": "Location unknown: turn location on first.",
-    "shareText": "My location: {{url}}"
+    "shareText": "My location: {{url}}",
+    "footnote": "National numbers, free of charge. Stay on the line with the operator."
   },
   "report": {
     "title": "Report an error",

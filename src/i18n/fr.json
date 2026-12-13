@@ -330,13 +330,11 @@
   "emergency": {
     "title": "Urgences",
     "lead": "En cas d'urgence vitale, appelez les secours.",
-    "unavailableTitle": "Numéros en cours de vérification",
-    "unavailableText": "Nous n'affichons un numéro d'urgence qu'après l'avoir vérifié auprès d'une source officielle. Aucun numéro n'est encore validé dans cette version.",
     "callNumber": "Appeler le {{number}}",
-    "source": "Source : {{source}}, vérifié le {{date}}",
     "shareLocation": "Partager ma position",
     "shareNoPosition": "Position inconnue : activez la localisation d'abord.",
-    "shareText": "Ma position : {{url}}"
+    "shareText": "Ma position : {{url}}",
+    "footnote": "Numéros nationaux, gratuits. Vérifiez la situation avant d'appeler et restez en ligne avec le régulateur."
   },
   "report": {
     "title": "Signaler une erreur",

@@ -13,7 +13,7 @@
     (failed)="mapFailed.set(true)"
   />
   <div class="pointer-events-none absolute inset-x-0 top-0 z-10 mx-auto flex max-w-[560px] flex-col gap-3 pb-2">
-    <div class="pointer-events-auto"><lp-top-bar (emergencyPressed)="openEmergency()" /></div>
+    <div class="pointer-events-auto"><lp-top-bar [onDark]="mapDark()" (emergencyPressed)="openEmergency()" /></div>
     <div class="pointer-events-auto flex items-center gap-2 px-5">
       <lp-icon-button
         icon="locate"

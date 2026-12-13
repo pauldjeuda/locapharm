@@ -47,3 +47,4 @@
 - Durées : congestion selon l'heure, détour des rues en ligne droite, temps restant par tronçons, arrivée cohérente avec la durée affichée, « ~ » sur tout mode motorisé (D-015). À calibrer au test terrain.
 
 - Audit global : écrans parcourus en fr/en/sombre (e2e), parcours favoris/recherche/partage/signalement vérifiés, signalement sans e-mail rendu fonctionnel (D-017), double vibration retirée. 22 e2e, 288 tests unitaires.
+- Urgences : numéros nationaux avec appel direct ; logo en blanc en fondu sur carte sombre (D-018).

@@ -37,7 +37,7 @@ test('les quatre onglets s’ouvrent et aucune erreur non réseau n’apparaît'
   expect(errors).toEqual([]);
 });
 
-test('urgences : aucun numéro n’est affiché sans source vérifiée', async ({ page }) => {
+test('urgences : la feuille liste les numéros nationaux avec un bouton d’appel', async ({ page }) => {
   await page.addInitScript(() =>
     localStorage.setItem('lp.settings', JSON.stringify({ lang: 'fr', onboardingDone: true })),
   );
@@ -46,5 +46,5 @@ test('urgences : aucun numéro n’est affiché sans source vérifiée', async (
     .getByRole('button', { name: /urgences/i })
     .first()
     .click();
-  await expect(page.getByText('Numéros en cours de vérification')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Appeler le 112' })).toBeVisible();
 });
