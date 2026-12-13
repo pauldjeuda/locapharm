@@ -11,6 +11,8 @@ import { PlatformService } from '../../core/system/platform.service';
 import { SettingsService, type EcoMode, type ThemeMode } from '../../core/system/settings.service';
 import { ToastService } from '../../core/system/toast.service';
 import type { Lang } from '../../core/i18n/format';
+import { UpdateService } from '../../core/update/update.service';
+import { UpdateSheet } from './update-sheet';
 import { LpDatePipe } from '../../shared/pipes/format.pipes';
 import { LpButton } from '../../shared/ui/lp-button';
 import { LpIcon } from '../../shared/ui/lp-icon';
@@ -27,7 +29,7 @@ interface LinkRow {
 
 @Component({
   selector: 'lp-settings-page',
-  imports: [LpTopBar, LpSegmented, LpSlider, LpToggle, LpButton, LpIcon, LpDatePipe, TranslocoPipe],
+  imports: [LpTopBar, LpSegmented, LpSlider, LpToggle, LpButton, LpIcon, LpDatePipe, UpdateSheet, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page' },
   templateUrl: './settings.page.html',
@@ -36,6 +38,7 @@ export class SettingsPage {
   protected readonly s = inject(SettingsService);
   protected readonly data = inject(DataService);
   protected readonly cfg = inject(APP_CONFIG);
+  protected readonly update = inject(UpdateService);
   protected readonly emergency = inject(EmergencyService);
   private readonly toast = inject(ToastService);
   private readonly dialog = inject(DialogService);
@@ -52,6 +55,10 @@ export class SettingsPage {
     { key: 'settings.licenses', icon: 'information-circle-outline', url: '/legal/licenses' },
     { key: 'settings.diagnostics', icon: 'bug-outline', url: '/diagnostics' },
   ];
+
+  constructor() {
+    void this.update.loadInstalled();
+  }
 
   private label(k: string): string {
     this.s.all();

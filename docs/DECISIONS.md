@@ -40,3 +40,11 @@ Format : contexte, choix, conséquence, comment revenir en arrière.
 - **Choix** : ne pas inventer de SHA ; utiliser les étiquettes majeures (`@v4`, `@v3`).
 - **Conséquence** : épinglage par SHA à faire par un humain (outil `pinact` ou Dependabot), noté dans A_FAIRE_HUMAIN.
 - **Retour arrière** : sans objet.
+
+## D-006 Mise à jour intégrée hors boutique
+
+- **Contexte** : l'utilisateur installe l'APK depuis les releases GitHub et veut un bouton « Vérifier la mise à jour » dans Réglages.
+- **Choix** : l'application lit la liste des releases GitHub du dépôt, retient les pièces jointes nommées `locapharm-<version>-b<build>.apk` et propose la plus haute dont le numéro de construction dépasse celui installé. Le numéro de construction (versionCode) est le nombre de minutes écoulées depuis 1970, calculé par la CI : strictement croissant sans coordination entre workflows. Deux canaux : `test` (release marquée prerelease, étiquette `apk-latest`) et `stable` (étiquettes `vX.Y.Z`). Un plugin Android natif télécharge avec progression, vérifie le sha256 fourni par GitHub, puis ouvre l'installateur système (confirmation obligatoire de l'utilisateur).
+- **Garde-fous** : URL limitée aux téléchargements du dépôt, nom de fichier strict, brouillons ignorés. Hors Android, la fonction répond que la mise à jour intégrée n'est pas disponible.
+- **Limite** : exige la même clé de signature d'une version à l'autre (voir A_FAIRE_HUMAIN n° 22). La version déjà installée (build 1) a été signée avec une clé de debug non conservée : une réinstallation est nécessaire une fois.
+- **Boutique** : Google Play interdit l'auto-installation d'APK ; ce bouton ne doit pas être livré dans la version Play (à désactiver ou retirer avant publication).

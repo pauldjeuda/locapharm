@@ -22,9 +22,26 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: npm ci
+      - name: Numéro de version (nom depuis package.json, construction = minutes depuis 1970)
+        run: |
+          echo "VERSION_NAME=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$(( $(date +%s) / 60 ))" >> "$GITHUB_ENV"
+      - name: Signature stable (secrets si présents)
+        if: env.ANDROID_KEYSTORE_B64 != ''
+        run: bash scripts/ci/setup-signing.sh
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      - name: Clé de debug conservée entre les builds (repli sans secrets)
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: lp-debug-keystore-v1
       - run: npm run build
       - run: npx cap sync android
-      - run: ./gradlew assembleDebug lintDebug
+      - run: ./gradlew assembleDebug lintDebug -PlpVersionName=$VERSION_NAME -PlpVersionCode=$VERSION_CODE
         working-directory: android
       - uses: actions/upload-artifact@v4
         with:
@@ -36,10 +53,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk locapharm-debug.apk
+          NAME="locapharm-${VERSION_NAME}-b${VERSION_CODE}.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$NAME"
+          NOTES="$(git log -1 --pretty=%s)"
           if gh release view apk-latest >/dev/null 2>&1; then
-            gh release edit apk-latest --target "$GITHUB_SHA" --notes "APK de test non signé, construit depuis $GITHUB_SHA"
+            gh release edit apk-latest --target "$GITHUB_SHA" --notes "$NOTES"
           else
-            gh release create apk-latest --prerelease --target "$GITHUB_SHA" --title "APK de test (dernier build)" --notes "APK de test non signé, construit depuis $GITHUB_SHA"
+            gh release create apk-latest --prerelease --target "$GITHUB_SHA" --title "APK de test (dernier build)" --notes "$NOTES"
           fi
-          gh release upload apk-latest locapharm-debug.apk --clobber
+          gh release upload apk-latest "$NAME" --clobber
+          # Une seule pièce jointe : les anciennes versions sont retirées après l'envoi de la nouvelle.
+          gh release view apk-latest --json assets --jq '.assets[].name' | grep -v "^${NAME}$" | while read -r old; do
+            gh release delete-asset apk-latest "$old" --yes
+          done

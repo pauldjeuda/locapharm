@@ -98,6 +98,21 @@
       <p class="text-[12px] text-lp-muted">{{ 'settings.dataSources' | transloco }}</p>
     </section>
 
+    <section class="flex flex-col gap-3 rounded-[28px] bg-lp-card p-5">
+      <h2 class="font-syne text-[18px] font-bold">{{ 'update.title' | transloco }}</h2>
+      @if (update.installed(); as v) {
+      <p class="text-[14px] text-lp-muted tabular">
+        {{ 'update.checkHint' | transloco: { version: v.versionName, build: v.build } }}
+      </p>
+      } @else {
+      <p class="text-[14px] text-lp-muted tabular">{{ 'settings.version' | transloco: { version: cfg.version } }}</p>
+      }
+      <lp-button variant="primary" [loading]="update.state() === 'checking'" (pressed)="update.check()">
+        <lp-icon name="download-outline" [size]="20" />{{ 'update.check' | transloco }}
+      </lp-button>
+    </section>
+    <lp-update-sheet />
+
     <section class="flex flex-col rounded-[28px] bg-lp-card px-5 py-2">
       <h2 class="py-3 font-syne text-[18px] font-bold">{{ 'settings.about' | transloco }}</h2>
       @for (l of links; track l.url) {

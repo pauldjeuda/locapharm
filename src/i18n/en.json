@@ -418,5 +418,34 @@
       "s5": "Fonts: Syne and Inter (SIL Open Font License). Icons: Ionicons (MIT).",
       "s6": "To request removal or correction of a pharmacy, write to {{contact}}; acknowledgement within 48 h."
     }
+  },
+  "update": {
+    "title": "Update",
+    "check": "Check for updates",
+    "checkHint": "Installed version: {{version}} (build {{build}})",
+    "checking": "Looking for an update…",
+    "upToDate": "You have the latest version ({{version}}).",
+    "availableTitle": "Update available",
+    "availableText": "Version {{version}} (build {{build}}), {{size}} MB. Your favourites and settings are kept.",
+    "channelTest": "Test version",
+    "channelStable": "Stable version",
+    "notes": "What's new",
+    "download": "Download and install",
+    "downloading": "Downloading… {{percent}}%",
+    "downloadingUnknown": "Downloading…",
+    "cancel": "Cancel download",
+    "ready": "Update downloaded and verified.",
+    "install": "Install now",
+    "installHint": "Android will ask you to confirm the installation.",
+    "permTitle": "Permission required",
+    "permText": "Allow Locapharm to install apps, then come back here and try again.",
+    "openSettings": "Open permission",
+    "later": "Later",
+    "errorNetwork": "Cannot reach the update server. Check your connection.",
+    "errorIntegrity": "The downloaded file is corrupted: it was deleted. Try again.",
+    "errorStorage": "Not enough storage, or storage unavailable.",
+    "errorGeneric": "The update failed. Try again.",
+    "unsupported": "In-app updates are available on Android only.",
+    "retry": "Retry"
   }
 }

@@ -23,3 +23,4 @@ Chaque ligne : quoi, pourquoi, étapes, effet tant que ce n'est pas fait.
 19. **Activer GitHub Pages** sur la branche de publication des données ; vérifier l'URL `dataBaseUrl` (`scripts/ci/gen-env.mjs`).
 20. **Fournir des captures d'écran** réelles pour les boutiques (aucune n'est fabriquée).
 21. **Test de performance T-107** (Playwright, ralentissement CPU ×4, 2000 points) : non exécuté faute de données réelles.
+22. **Clé de signature stable pour la mise à jour intégrée** : Android refuse une mise à jour signée avec une autre clé. Ajouter les secrets `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` (voir RELEASE_CHECKLIST). Sans eux, le workflow garde une clé de debug dans le cache GitHub, qui peut être perdue (inactivité, changement de branche) ; l'application doit alors être désinstallée puis réinstallée une fois.

@@ -418,5 +418,34 @@
       "s5": "Polices : Syne et Inter (SIL Open Font License). Icônes : Ionicons (MIT).",
       "s6": "Retrait ou correction d'une pharmacie : écrivez à {{contact}}, accusé de réception sous 48 h."
     }
+  },
+  "update": {
+    "title": "Mise à jour",
+    "check": "Vérifier la mise à jour",
+    "checkHint": "Version installée : {{version}} (build {{build}})",
+    "checking": "Recherche de mise à jour…",
+    "upToDate": "Vous avez la dernière version ({{version}}).",
+    "availableTitle": "Mise à jour disponible",
+    "availableText": "Version {{version}} (build {{build}}), {{size}} Mo. Vos favoris et réglages sont conservés.",
+    "channelTest": "Version de test",
+    "channelStable": "Version stable",
+    "notes": "Nouveautés",
+    "download": "Télécharger et installer",
+    "downloading": "Téléchargement… {{percent}} %",
+    "downloadingUnknown": "Téléchargement…",
+    "cancel": "Annuler le téléchargement",
+    "ready": "Mise à jour téléchargée et vérifiée.",
+    "install": "Installer maintenant",
+    "installHint": "Android va vous demander de confirmer l'installation.",
+    "permTitle": "Autorisation nécessaire",
+    "permText": "Autorisez Locapharm à installer des applications, puis revenez ici et réessayez.",
+    "openSettings": "Ouvrir l'autorisation",
+    "later": "Plus tard",
+    "errorNetwork": "Impossible de joindre le serveur de mises à jour. Vérifiez votre connexion.",
+    "errorIntegrity": "Le fichier téléchargé est altéré : il a été supprimé. Réessayez.",
+    "errorStorage": "Espace de stockage insuffisant ou inaccessible.",
+    "errorGeneric": "La mise à jour a échoué. Réessayez.",
+    "unsupported": "La mise à jour intégrée est disponible uniquement sur Android.",
+    "retry": "Réessayer"
   }
 }

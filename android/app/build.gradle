@@ -13,8 +13,8 @@ android {
     defaultConfig {
         applicationId "cm.locapharm.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode (project.findProperty("lpVersionCode") ?: "1").toInteger()
+        versionName (project.findProperty("lpVersionName") ?: "1.0.0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -36,6 +36,12 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // Mêmes clés que la version finale quand elles sont fournies : la mise à jour intégrée exige une signature stable.
+            if (rootProject.file('keystore.properties').exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
         release {
             if (rootProject.file('keystore.properties').exists()) {
                 signingConfig signingConfigs.release
