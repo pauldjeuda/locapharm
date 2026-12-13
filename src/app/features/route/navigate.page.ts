@@ -113,7 +113,7 @@ import { LpRouteMap, type RouteUser } from '../../shared/ui/lp-route-map';
       </div>
 
       <div
-        class="absolute bottom-[max(env(safe-area-inset-bottom),16px)] left-4 flex h-16 w-16 flex-col items-center justify-center rounded-full bg-lp-card shadow-md"
+        class="absolute bottom-[calc(240px+env(safe-area-inset-bottom))] left-4 flex h-16 w-16 flex-col items-center justify-center rounded-full bg-lp-card shadow-md"
         aria-hidden="true"
       >
         <span class="text-[20px] font-bold leading-5">{{ speedKmh() }}</span>
@@ -121,7 +121,7 @@ import { LpRouteMap, type RouteUser } from '../../shared/ui/lp-route-map';
       </div>
 
       <section
-        class="absolute inset-x-0 bottom-0 rounded-t-3xl bg-lp-card px-5 pb-[max(env(safe-area-inset-bottom),16px)] pt-4 pl-24 shadow-[0_-8px_24px_rgba(0,0,0,.18)]"
+        class="absolute inset-x-0 bottom-0 rounded-t-3xl bg-lp-card px-5 pb-[max(env(safe-area-inset-bottom),16px)] pt-4 shadow-[0_-8px_24px_rgba(0,0,0,.18)]"
       >
         <div
           class="mb-3 h-1.5 overflow-hidden rounded-full bg-lp-chip"

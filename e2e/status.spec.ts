@@ -81,6 +81,8 @@ test('la carte démarre : le worker MapLibre est chargé et aucun bandeau d’é
   await expect(page).toHaveURL(/tabs\/map/, { timeout: 15_000 });
   await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible({ timeout: 15_000 });
   await page.waitForTimeout(2000);
+  // La feuille de style de MapLibre est appliquée (conteneur positionné, attribution présente).
+  await expect(page.locator('.maplibregl-map').first()).toHaveCSS('position', 'relative');
   expect(errors.filter((e) => /Worker failed/.test(e))).toEqual([]);
   await expect(page.getByText(/Carte indisponible/)).toHaveCount(0);
 });

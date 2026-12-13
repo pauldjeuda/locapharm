@@ -27,3 +27,4 @@
 - Fiche pharmacie refaite d'après la maquette (titre et statut, adresse, distance, carte, horaires, téléphone, barre d'action) avec des données réelles uniquement ; services, « officine certifiée » et mentions de l'Ordre non repris : aucune source.
 - Écart volontaire : durées « min à pied » et carte SAMU de la maquette non reprises (durée non calculée sans itinéraire, numéros non vérifiés).
 - État hors ligne compact, date absente gérée.
+- Le CSS de MapLibre n'était pas inclus (marqueurs et conteneur cassés) : chargé avec la carte. Build Android : 3 essais Gradle en cas de panne réseau Maven.

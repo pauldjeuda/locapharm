@@ -41,7 +41,13 @@ jobs:
           key: lp-debug-keystore-v1
       - run: npm run build
       - run: npx cap sync android
-      - run: ./gradlew assembleDebug lintDebug -PlpVersionName=$VERSION_NAME -PlpVersionCode=$VERSION_CODE
+      # Trois essais : les dépôts Maven refusent parfois des connexions depuis les runners.
+      - run: |
+          for i in 1 2 3; do
+            ./gradlew assembleDebug lintDebug -PlpVersionName=$VERSION_NAME -PlpVersionCode=$VERSION_CODE && exit 0
+            echo "Échec Gradle (essai $i), nouvel essai dans 20 s"; sleep 20
+          done
+          exit 1
         working-directory: android
       - uses: actions/upload-artifact@v4
         with:

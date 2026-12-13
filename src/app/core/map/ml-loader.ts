@@ -8,6 +8,14 @@ let loaded: Promise<Maplibre> | undefined;
  * Les fichiers sont copiés dans `assets/maplibre/` par angular.json (même origine, aucun réseau).
  */
 export function loadMaplibre(): Promise<Maplibre> {
+  // Feuille de style de la carte (marqueurs, attribution, conteneur) : chargée avec la carte, pas au démarrage.
+  if (!document.querySelector('link[data-maplibre-css]')) {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = new URL('maplibre-gl.css', document.baseURI).href;
+    link.dataset['maplibreCss'] = '';
+    document.head.appendChild(link);
+  }
   loaded ??= import('maplibre-gl').then((ml) => {
     ml.setWorkerUrl(new URL('assets/maplibre/maplibre-gl-worker.mjs', document.baseURI).href);
     return ml;
