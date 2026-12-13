@@ -120,3 +120,7 @@ Audit de la page Réglages (retour utilisateur). Corrigé :
 - **Contact et Signaler un bug** : lignes affichées seulement si `CONTACT_EMAIL` est configuré (sinon un message d'erreur seul). Même règle dans la politique de confidentialité : éditeur et contact n'apparaissent que s'ils existent, et la section « Vos droits » (qui cite le contact) est masquée sans contact. Elle affichait aussi un paramètre vide même avec un contact.
 - **Mise à jour** : la carte « Vérifier la mise à jour » n'est affichée que sur Android (installation d'APK).
 - **Version des données** : ligne masquée quand elle est inconnue (plus de « - »).
+
+## D-017 — Signalement sans adresse de contact : note OpenStreetMap anonyme
+
+Sans `CONTACT_EMAIL`, le bouton « Envoyer » du signalement était inerte. Désormais : le texte est copié dans le presse-papiers et la page publique « nouvelle note » d'OpenStreetMap s'ouvre sur les coordonnées de la fiche (note anonyme, sans compte). Avec `CONTACT_EMAIL`, le courriel reste utilisé. Ajout de `e2e/audit.spec.ts` (15 écrans × fr/en/sombre : aucune clé brute, aucun `undefined/NaN`) et `e2e/flows.spec.ts` (favoris, recherche, partage, signalement, filtre). Constat : un rechargement direct d'une URL profonde sur le web saute l'écran de démarrage (données non chargées) ; sans effet sur mobile (démarrage toujours par `/`), les tests repartent donc de `/`.

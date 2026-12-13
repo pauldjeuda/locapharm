@@ -27,3 +27,5 @@ Chaque ligne : quoi, pourquoi, étapes, effet tant que ce n'est pas fait.
 23. **Worker d'itinéraire** (PLAN § 10) : créer le compte Cloudflare, la clé OpenRouteService, déployer le Worker, puis régler `routingEndpoints` dans `app-config.ts`. Le service FOSSGIS actuel est réservé aux tests (D-007).
 24. **Recette terrain du guidage** : parcours à pied et à moto à Douala et Yaoundé (sortie de tracé, tunnels, GPS faible, arrivée, voix). Le moteur est testé en simulation, jamais sur le terrain.
 25. **Publier les données** : l'adresse `dataBaseUrl` (GitHub Pages) répond 404 tant que Pages n'est pas activé. L'application fonctionne avec les données embarquées et ne signale plus de faux « hors ligne » (D-008). Activer Pages (n° 19) pour recevoir les mises à jour de données sans nouvel APK.
+
+- `CONTACT_EMAIL` : une fois renseigné, le signalement passe par courriel au lieu de la note OpenStreetMap anonyme (D-017).

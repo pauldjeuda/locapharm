@@ -353,9 +353,11 @@
     "subject": "Locapharm : signalement",
     "body": "Pharmacie : {{name}} ({{id}})\nMotif : {{reason}}\nPrécisions : {{details}}\n\n— envoyé depuis Locapharm {{version}}",
     "missingBody": "Pharmacie manquante\nNom : {{details}}\n\n— envoyé depuis Locapharm {{version}}",
-    "noContact": "L'adresse de contact n'est pas encore configurée dans cette version.",
     "bugSubject": "Locapharm : bug",
-    "bugBody": "Décrivez le problème :\n\n\n— Locapharm {{version}}"
+    "bugBody": "Décrivez le problème :\n\n\n— Locapharm {{version}}",
+    "introNote": "Dites-nous ce qui est inexact. Aucun compte n'est nécessaire : votre signalement devient une note sur OpenStreetMap, d'où viennent les données. Elle est publique : n'y mettez pas d'information personnelle.",
+    "sendNote": "Signaler sur OpenStreetMap",
+    "noteCopied": "Texte copié : collez-le dans la note OpenStreetMap."
   },
   "system": {
     "offlineTitle": "Vous êtes hors ligne",

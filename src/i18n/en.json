@@ -353,9 +353,11 @@
     "subject": "Locapharm: report",
     "body": "Pharmacy: {{name}} ({{id}})\nReason: {{reason}}\nDetails: {{details}}\n\n— sent from Locapharm {{version}}",
     "missingBody": "Missing pharmacy\nName: {{details}}\n\n— sent from Locapharm {{version}}",
-    "noContact": "The contact address is not configured in this version yet.",
     "bugSubject": "Locapharm: bug",
-    "bugBody": "Describe the problem:\n\n\n— Locapharm {{version}}"
+    "bugBody": "Describe the problem:\n\n\n— Locapharm {{version}}",
+    "introNote": "Tell us what is wrong. No account needed: your report becomes a note on OpenStreetMap, where the data comes from. It is public: do not include personal information.",
+    "sendNote": "Report on OpenStreetMap",
+    "noteCopied": "Text copied: paste it into the OpenStreetMap note."
   },
   "system": {
     "offlineTitle": "You are offline",

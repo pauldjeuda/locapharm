@@ -21,7 +21,6 @@ export class ActionsService {
   readonly directionsChoice = signal<Pharmacy | null>(null);
 
   call(p: Pharmacy): void {
-    void this.platform.impact();
     if (p.phones.length === 0) return;
     if (p.phones.length === 1) this.platform.call(p.phones[0] as string);
     else this.phoneChoice.set(p);
@@ -44,7 +43,6 @@ export class ActionsService {
   }
 
   directions(p: Pharmacy): void {
-    void this.platform.impact();
     // Interface dédiée : tracé réel depuis la position, guidage en direct (l'application externe n'est qu'un repli).
     if (this.cfg.flags.route) {
       void this.router.navigate(['/route', p.lpId]);
