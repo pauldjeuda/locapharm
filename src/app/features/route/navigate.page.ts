@@ -20,6 +20,7 @@ import { NavigationService } from '../../core/nav/navigation.service';
 import { VoiceService } from '../../core/nav/voice.service';
 import { ActionsService } from '../../core/system/actions.service';
 import { NowService } from '../../core/system/now.service';
+import { EcoService } from '../../core/system/eco.service';
 import { SettingsService } from '../../core/system/settings.service';
 import { ThemeService } from '../../core/system/theme.service';
 import { LpBanner } from '../../shared/ui/lp-banner';
@@ -43,6 +44,7 @@ import { LpRouteMap, type RouteUser } from '../../shared/ui/lp-route-map';
         [dark]="theme.dark()"
         [mode]="overview() ? 'fit' : 'follow'"
         [speedMps]="speed()"
+        [eco]="eco()"
         [padding]="{ top: 190, bottom: 260 }"
         (followChange)="following.set($event)"
         (failed)="mapFailed.set(true)"
@@ -202,6 +204,7 @@ export class NavigatePage {
       headingDeg: s ? s.headingDeg : (p.headingDeg ?? null),
     };
   });
+  protected readonly eco = inject(EcoService).active;
   protected readonly speed = computed(() => this.loc.position()?.speedMps ?? 0);
   protected readonly speedKmh = computed(() => Math.round(this.speed() * 3.6));
   protected readonly step = computed(() => {

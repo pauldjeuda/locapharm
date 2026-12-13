@@ -5,6 +5,7 @@ import { TranslocoService } from '@jsverse/transloco';
 import { Router } from '@angular/router';
 import { LayerService } from './core/system/layer.service';
 import { PlatformService } from './core/system/platform.service';
+import { isHapticTarget } from './core/system/haptics';
 import { SettingsService } from './core/system/settings.service';
 import { ThemeService } from './core/system/theme.service';
 import { EmergencySheet } from './features/emergency/emergency-sheet';
@@ -55,6 +56,10 @@ export class App {
       if (e.key === 'Escape') this.layers.closeTop();
     };
     document.addEventListener('keydown', onKey);
+    const onTap = (e: Event): void => {
+      if (isHapticTarget(e.target)) void this.platform.impact();
+    };
+    document.addEventListener('click', onTap, true);
     let removeBack: (() => void) | undefined;
     void CapApp.addListener('backButton', ({ canGoBack }) => {
       if (this.layers.closeTop()) return;
@@ -68,6 +73,7 @@ export class App {
       else void this.router.navigateByUrl('/tabs/map');
     }).then((h) => (removeBack = () => void h.remove()));
     inject(DestroyRef).onDestroy(() => {
+      document.removeEventListener('click', onTap, true);
       mq.removeEventListener('change', onScheme);
       document.removeEventListener('keydown', onKey);
       removeBack?.();

@@ -1,4 +1,4 @@
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DataService } from '../data/data.service';
 import { LocationService } from '../location/location.service';
 import { OsmHoursEvaluator } from '../status/hours';
@@ -72,6 +72,16 @@ export class NearbyService {
   });
 
   constructor() {
+    // Le rayon choisi dans Réglages s'applique tout de suite à la carte (le premier passage ne fait que lire).
+    let first = true;
+    effect(() => {
+      const r = this.settings.all().radiusKm;
+      if (first) {
+        first = false;
+        return;
+      }
+      untracked(() => this.patch({ radiusKm: r }));
+    });
     effect(() => {
       try {
         localStorage.setItem(KEY, JSON.stringify(this.filters()));

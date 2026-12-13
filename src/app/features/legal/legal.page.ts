@@ -23,11 +23,11 @@ const SECTIONS: Record<string, number> = { privacy: 9, terms: 8, disclaimerDoc: 
       />
       <article class="mx-auto flex max-w-[560px] flex-col gap-4 px-5 text-[16px] leading-6">
         @if (known()) {
-          @if (doc() === 'privacy') {
+          @if (doc() === 'privacy' && intro()) {
             <p class="lp-wrap">{{ intro() }}</p>
           }
           @for (k of keys(); track k) {
-            <p class="lp-wrap">{{ k | transloco }}</p>
+            <p class="lp-wrap">{{ k | transloco: { contact: cfg.contactEmail } }}</p>
           }
         } @else {
           <lp-empty-state icon="document-text-outline" [title]="'legalNav.notFound' | transloco" />
@@ -38,18 +38,26 @@ const SECTIONS: Record<string, number> = { privacy: 9, terms: 8, disclaimerDoc: 
 })
 export class LegalPage {
   readonly doc = input.required<string>();
-  private readonly cfg = inject(APP_CONFIG);
+  protected readonly cfg = inject(APP_CONFIG);
   private readonly t = inject(TranslocoService);
   private readonly router = inject(Router);
   protected readonly known = computed(() => this.doc() in SECTIONS);
+  /** Les sections qui citent le contact (droits des personnes) ne s'affichent que si un contact est configuré. */
   protected readonly keys = computed(() =>
-    Array.from({ length: SECTIONS[this.doc()] ?? 0 }, (_, i) => `legal.${this.doc()}.s${i + 1}`),
+    Array.from({ length: SECTIONS[this.doc()] ?? 0 }, (_, i) => `legal.${this.doc()}.s${i + 1}`).filter(
+      (k) => this.cfg.contactEmail || k !== 'legal.privacy.s7',
+    ),
   );
+  /** Éditeur et contact : seulement ceux qui sont configurés (jamais de texte de remplacement). */
   protected readonly intro = computed(() =>
-    this.t.translate('legal.privacy.intro', {
-      publisher: this.cfg.publisherName || this.t.translate('settings.contactMissing'),
-      contact: this.cfg.contactEmail || this.t.translate('settings.contactMissing'),
-    }),
+    [
+      this.cfg.publisherName
+        ? this.t.translate('legal.privacy.introPublisher', { publisher: this.cfg.publisherName })
+        : '',
+      this.cfg.contactEmail ? this.t.translate('legal.privacy.introContact', { contact: this.cfg.contactEmail }) : '',
+    ]
+      .filter((x) => !!x)
+      .join(' '),
   );
 
   protected back(): void {

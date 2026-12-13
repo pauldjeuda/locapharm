@@ -108,3 +108,15 @@ D-014 (suite) : sur la fiche, le bouton vert de la barre du haut (numéros d'urg
 ## D-015 — Estimation des durées (src/app/core/nav/estimate.ts)
 
 Le service de routage public donne des durées « route libre ». À Douala et Yaoundé, les trajets motorisés sont nettement plus longs : on applique un coefficient moyen selon l'heure locale (UTC+1) : pointes 6 h 30–9 h 30 et 16 h–19 h 30 ×1,7 ; journée ×1,35 ; nuit 21 h–5 h ×1,05. Moto = 0,85 × la voiture à vide, et elle ne subit que 40 % de la congestion. La marche n'est jamais corrigée (profil piéton OSRM ≈ 5 km/h). Ce sont des ordres de grandeur, pas des mesures : toute durée motorisée est affichée avec « ~ » et « estimée » ; à affiner avec les mesures du test terrain (A_FAIRE n°24). Sans itinéraire joignable, la ligne droite est allongée du détour moyen des rues (×1,35) avant d'appliquer vitesse et circulation. Pendant le guidage, le temps restant est la somme des durées des tronçons restants (plutôt qu'un simple prorata de la distance), et l'heure d'arrivée utilise le même arrondi que la durée affichée.
+
+## D-016 — Réglages : tout ce qui est annoncé fonctionne
+
+Audit de la page Réglages (retour utilisateur). Corrigé :
+
+- **Retour haptique** : le réglage n'était branché à rien. Un écouteur global (`core/system/haptics.ts`) déclenche une légère vibration native à chaque toucher d'un élément interactif actif (bouton, onglet, interrupteur, choix). Sans effet sur le web.
+- **Mode économie** : seul « Activé » agissait, et seulement sur la carte principale. `EcoService` : « Automatique » = animations réduites demandées par l'appareil, économiseur de données, ou batterie à 20 % ou moins hors charge ; appliqué à la carte, à l'aperçu d'itinéraire et au guidage. Réglages indique l'état courant en mode automatique.
+- **Rayon par défaut** : le filtre mémorisé de la carte l'écrasait. Le réglage s'applique désormais tout de suite aux filtres.
+- **Ville par défaut** : ignorée si une ville avait été choisie à la main. Elle change maintenant la ville de la carte ; « Auto » revient à la position réelle.
+- **Contact et Signaler un bug** : lignes affichées seulement si `CONTACT_EMAIL` est configuré (sinon un message d'erreur seul). Même règle dans la politique de confidentialité : éditeur et contact n'apparaissent que s'ils existent, et la section « Vos droits » (qui cite le contact) est masquée sans contact. Elle affichait aussi un paramètre vide même avec un contact.
+- **Mise à jour** : la carte « Vérifier la mise à jour » n'est affichée que sur Android (installation d'APK).
+- **Version des données** : ligne masquée quand elle est inconnue (plus de « - »).

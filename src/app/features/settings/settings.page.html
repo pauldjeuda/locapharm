@@ -76,6 +76,11 @@
           [value]="s.all().eco"
           (valueChange)="s.set('eco', $event)"
         />
+        @if (s.all().eco === 'auto') {
+        <p class="mt-2 text-[12px] font-semibold text-lp-muted">
+          {{ 'settings.ecoNow' | transloco: { state: ecoState() } }}
+        </p>
+        }
       </div>
     </section>
 
@@ -88,9 +93,9 @@
           }</span
         >
       </p>
-      <p class="text-[14px]">
-        {{ 'settings.dataVersion' | transloco }} : <span class="tabular">{{ data.version() ?? '-' }}</span>
-      </p>
+      @if (data.version(); as dv) {
+      <p class="text-[14px]">{{ 'settings.dataVersion' | transloco }} : <span class="tabular">{{ dv }}</span></p>
+      }
       <lp-button variant="outline" [loading]="data.syncing()" (pressed)="sync()"
         >{{ (data.syncing() ? 'settings.syncing' : 'settings.sync') | transloco }}</lp-button
       >
@@ -98,6 +103,7 @@
       <p class="text-[12px] text-lp-muted">{{ 'settings.dataSources' | transloco }}</p>
     </section>
 
+    @if (update.supported) {
     <section class="flex flex-col gap-3 rounded-[28px] bg-lp-card p-5">
       <h2 class="font-syne text-[18px] font-bold">{{ 'update.title' | transloco }}</h2>
       @if (update.installed(); as v) {
@@ -112,6 +118,7 @@
       </lp-button>
     </section>
     <lp-update-sheet />
+    }
 
     <section class="flex flex-col rounded-[28px] bg-lp-card px-5 py-2">
       <h2 class="py-3 font-syne text-[18px] font-bold">{{ 'settings.about' | transloco }}</h2>
@@ -124,7 +131,7 @@
         <span class="flex items-center gap-3"><lp-icon [name]="l.icon" [size]="20" />{{ l.key | transloco }}</span>
         <lp-icon name="chevron-forward" [size]="18" />
       </button>
-      }
+      } @if (cfg.contactEmail) {
       <button
         type="button"
         class="flex min-h-14 items-center gap-3 text-left text-[14px] font-semibold"
@@ -139,6 +146,7 @@
       >
         <lp-icon name="bug-outline" [size]="20" />{{ 'settings.reportBug' | transloco }}
       </button>
+      }
     </section>
     <p class="pb-4 text-center text-[12px] text-lp-muted tabular">
       {{ 'settings.version' | transloco: { version: cfg.version } }}

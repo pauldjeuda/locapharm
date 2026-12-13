@@ -296,7 +296,7 @@
     "haptics": "Retour haptique",
     "hapticsHint": "Légère vibration lors des sélections",
     "eco": "Mode économie",
-    "ecoHint": "Réduit les animations de la carte",
+    "ecoHint": "Réduit les animations de la carte. En mode automatique : actif quand la batterie est faible (20 % ou moins, hors charge) ou que l'appareil demande moins d'animations.",
     "ecoAuto": "Automatique",
     "ecoOn": "Activé",
     "ecoOff": "Désactivé",
@@ -322,8 +322,10 @@
     "reportBug": "Signaler un bug",
     "diagnostics": "Diagnostic",
     "version": "Version {{version}}",
-    "contactMissing": "Adresse de contact non configurée",
-    "dataSources": "Données de pharmacies : © contributeurs OpenStreetMap (ODbL), Overture Maps (CDLA Permissive 2.0). Carte : OpenFreeMap."
+    "dataSources": "Données de pharmacies : © contributeurs OpenStreetMap (ODbL), Overture Maps (CDLA Permissive 2.0). Carte : OpenFreeMap.",
+    "ecoNow": "Actuellement : {{state}}",
+    "ecoStateOn": "activé",
+    "ecoStateOff": "désactivé"
   },
   "emergency": {
     "title": "Urgences",
@@ -430,7 +432,6 @@
   "legal": {
     "privacy": {
       "title": "Politique de confidentialité",
-      "intro": "Responsable : {{publisher}}, {{contact}}.",
       "s1": "Sans compte. Locapharm ne demande ni inscription ni identité.",
       "s2": "Position. Si vous l'autorisez, votre position sert à classer les pharmacies. Elle est traitée sur votre téléphone et l'application ne l'envoie pas à son éditeur. Vous pouvez refuser et choisir une ville.",
       "s3": "Données sur votre téléphone. Favoris, réglages, recherches récentes et copie des données de pharmacies. Vous pouvez les effacer dans Réglages ou en désinstallant l'application.",
@@ -439,7 +440,9 @@
       "s6": "Pas de publicité ni de pistage.",
       "s7": "Vos droits. Vous pouvez demander l'accès, la rectification ou la suppression des informations que vous nous avez envoyées par message, à {{contact}}.",
       "s8": "Enfants. Service d'information générale, sans collecte visant les enfants.",
-      "s9": "Modifications. Toute évolution est publiée ici avant d'être appliquée."
+      "s9": "Modifications. Toute évolution est publiée ici avant d'être appliquée.",
+      "introPublisher": "Responsable : {{publisher}}.",
+      "introContact": "Contact : {{contact}}."
     },
     "terms": {
       "title": "Conditions d'utilisation",

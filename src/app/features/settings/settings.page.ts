@@ -4,7 +4,9 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { DataService } from '../../core/data/data.service';
 import { CITY_NAMES } from '../../core/geo/geo';
 import { APP_CONFIG } from '../../core/config/app-config';
-import { CITY_IDS, type Units } from '../../core/models/types';
+import { LocationService } from '../../core/location/location.service';
+import { CITY_IDS, type CityId, type Units } from '../../core/models/types';
+import { EcoService } from '../../core/system/eco.service';
 import { DialogService } from '../../core/system/dialog.service';
 import { EmergencyService } from '../../core/system/emergency.service';
 import { PlatformService } from '../../core/system/platform.service';
@@ -40,6 +42,8 @@ export class SettingsPage {
   protected readonly cfg = inject(APP_CONFIG);
   protected readonly update = inject(UpdateService);
   protected readonly emergency = inject(EmergencyService);
+  protected readonly eco = inject(EcoService);
+  private readonly loc = inject(LocationService);
   private readonly toast = inject(ToastService);
   private readonly dialog = inject(DialogService);
   private readonly platform = inject(PlatformService);
@@ -90,8 +94,14 @@ export class SettingsPage {
   protected go(url: string): void {
     void this.router.navigateByUrl(url);
   }
+  /** Ville par défaut : s'applique tout de suite à la carte ; « Auto » revient à la position réelle. */
   protected setCity(v: string): void {
-    this.s.set('defaultCity', v === 'none' ? null : (v as (typeof CITY_IDS)[number]));
+    if (v === 'none') {
+      this.loc.manual.set(null);
+      this.s.set('defaultCity', null);
+      return;
+    }
+    this.loc.chooseCity(v as CityId);
   }
   protected async sync(): Promise<void> {
     const ok = await this.data.refresh(true);
@@ -109,12 +119,14 @@ export class SettingsPage {
     this.toast.show(this.t.translate('settings.cacheCleared'));
   }
   protected contact(bug: boolean): void {
-    if (!this.cfg.contactEmail) {
-      this.toast.show(this.t.translate('settings.contactMissing'));
-      return;
-    }
+    // Les lignes ne s'affichent que si l'adresse est configurée (gabarit) : rien à faire sans elle.
+    if (!this.cfg.contactEmail) return;
     const subject = this.t.translate(bug ? 'report.bugSubject' : 'report.subject');
     const body = bug ? this.t.translate('report.bugBody', { version: this.cfg.version }) : '';
     this.platform.mailto(this.cfg.contactEmail, subject, body);
+  }
+  protected ecoState(): string {
+    this.s.all();
+    return this.t.translate(this.eco.auto() ? 'settings.ecoStateOn' : 'settings.ecoStateOff');
   }
 }

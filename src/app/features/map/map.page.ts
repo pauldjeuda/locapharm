@@ -9,6 +9,7 @@ import { NearbyService } from '../../core/proximity/nearby.service';
 import { filterCount } from '../../core/proximity/select';
 import { ActionsService } from '../../core/system/actions.service';
 import { EmergencyService } from '../../core/system/emergency.service';
+import { EcoService } from '../../core/system/eco.service';
 import { SettingsService } from '../../core/system/settings.service';
 import { ThemeService } from '../../core/system/theme.service';
 import { LpDatePipe } from '../../shared/pipes/format.pipes';
@@ -93,7 +94,7 @@ export class MapPage {
   protected readonly mapFailed = signal(false);
   protected readonly result = this.nearby.result;
   protected readonly count = computed(() => filterCount(this.nearby.filters()));
-  protected readonly eco = computed(() => this.settings.all().eco === 'on');
+  protected readonly eco = inject(EcoService).active;
   private readonly allChips = [
     { id: 'garde', key: 'map.chipDuty' },
     { id: 'ouverte', key: 'map.chipOpen' },

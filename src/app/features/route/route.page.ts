@@ -24,6 +24,7 @@ import { ActionsService } from '../../core/system/actions.service';
 import { DialogService } from '../../core/system/dialog.service';
 import { NowService } from '../../core/system/now.service';
 import { PlatformService } from '../../core/system/platform.service';
+import { EcoService } from '../../core/system/eco.service';
 import { SettingsService } from '../../core/system/settings.service';
 import { ThemeService } from '../../core/system/theme.service';
 import { LpBanner } from '../../shared/ui/lp-banner';
@@ -59,6 +60,7 @@ export class RoutePage {
   private readonly t = inject(TranslocoService);
 
   protected readonly modes = MODES;
+  protected readonly eco = inject(EcoService).active;
   protected readonly mapFailed = signal(false);
   /** Hauteur réelle de la feuille : le tracé est cadré dans la zone de carte restée visible. */
   protected readonly sheetH = signal(360);

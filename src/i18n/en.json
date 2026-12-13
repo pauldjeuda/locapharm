@@ -296,7 +296,7 @@
     "haptics": "Haptic feedback",
     "hapticsHint": "Light vibration on selections",
     "eco": "Battery saver",
-    "ecoHint": "Reduces map animations",
+    "ecoHint": "Reduces map animations. In automatic mode: on when the battery is low (20% or less, not charging) or the device asks for less motion.",
     "ecoAuto": "Automatic",
     "ecoOn": "On",
     "ecoOff": "Off",
@@ -322,8 +322,10 @@
     "reportBug": "Report a bug",
     "diagnostics": "Diagnostics",
     "version": "Version {{version}}",
-    "contactMissing": "Contact address not configured",
-    "dataSources": "Pharmacy data: © OpenStreetMap contributors (ODbL), Overture Maps (CDLA Permissive 2.0). Map: OpenFreeMap."
+    "dataSources": "Pharmacy data: © OpenStreetMap contributors (ODbL), Overture Maps (CDLA Permissive 2.0). Map: OpenFreeMap.",
+    "ecoNow": "Currently: {{state}}",
+    "ecoStateOn": "on",
+    "ecoStateOff": "off"
   },
   "emergency": {
     "title": "Emergency",
@@ -430,7 +432,6 @@
   "legal": {
     "privacy": {
       "title": "Privacy policy",
-      "intro": "Controller: {{publisher}}, {{contact}}.",
       "s1": "No account. Locapharm asks for no registration and no identity.",
       "s2": "Location. If you allow it, your location is used to sort pharmacies. It is processed on your phone and the app does not send it to its publisher. You may refuse and choose a city.",
       "s3": "Data on your phone. Favorites, settings, recent searches and a copy of the pharmacy data. You can erase them in Settings or by uninstalling the app.",
@@ -439,7 +440,9 @@
       "s6": "No advertising and no tracking.",
       "s7": "Your rights. You may request access, correction or deletion of information you sent us by message, at {{contact}}.",
       "s8": "Children. A general information service, with no collection aimed at children.",
-      "s9": "Changes. Any change is published here before it applies."
+      "s9": "Changes. Any change is published here before it applies.",
+      "introPublisher": "Publisher: {{publisher}}.",
+      "introContact": "Contact: {{contact}}."
     },
     "terms": {
       "title": "Terms of use",
