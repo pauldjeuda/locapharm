@@ -26,3 +26,17 @@ Format : contexte, choix, conséquence, comment revenir en arrière.
 - **Jours fériés** : dates fixes, Vendredi saint et Ascension, `complete:false` ; les fêtes islamiques sont à ajouter par un humain.
 - **Ionic 9** : `@ionic/angular` exporte directement les composants autonomes (pas de sous-chemin `/standalone`).
 - **Réglages de l'application (Android)** : aucun plugin n'est embarqué ; l'écran de permission refusée affiche les instructions.
+
+## D-004 Versions natives imposées par Capacitor 9
+
+- **Contexte** : le gabarit Capacitor 9 fixe `targetSdkVersion = 37` et un déploiement iOS minimal de 16.0, au-dessus des 36 et 15 demandés.
+- **Choix** : conserver les valeurs du gabarit (plus strictes, donc conformes aux exigences des boutiques).
+- **Conséquence** : les iPhone sous iOS 15 ne sont pas pris en charge ; à rappeler dans la fiche boutique.
+- **Sécurité native** : `allowBackup=false`, `usesCleartextTraffic=false`, règles d'extraction vides, localisation approximative et précise déclarées, `queries` limitées à tel, geo, https et mailto.
+
+## D-005 Actions GitHub référencées par étiquette majeure
+
+- **Contexte** : l'accès aux dépôts `actions/*` est refusé depuis l'environnement d'exécution (portée limitée au dépôt Locapharm) ; les SHA ne peuvent pas être vérifiés.
+- **Choix** : ne pas inventer de SHA ; utiliser les étiquettes majeures (`@v4`, `@v3`).
+- **Conséquence** : épinglage par SHA à faire par un humain (outil `pinact` ou Dependabot), noté dans A_FAIRE_HUMAIN.
+- **Retour arrière** : sans objet.

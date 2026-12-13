@@ -50,7 +50,9 @@
     "icons": "node scripts/assets/build-sprite.mjs",
     "verify": "npm run format:check && npm run lint && npm run typecheck && npm run check:i18n && npm run check:forbidden && npm run test && npm run test:scripts && npm run data:validate && npm run build && npm run check:budgets",
     "check:budgets": "node scripts/ci/check-budgets.mjs",
-    "test:scripts": "vitest run --config vitest.scripts.config.mjs"
+    "test:scripts": "vitest run --config vitest.scripts.config.mjs",
+    "e2e": "playwright test",
+    "assets:native": "node scripts/assets/build-store-art.mjs && capacitor-assets generate --android --ios --iconBackgroundColor \"#3F5A36\" --splashBackgroundColor \"#3F5A36\""
   },
   "devDependencies": {
     "@angular/build": "^22.3.1",
@@ -73,6 +75,7 @@
     "angular-eslint": "^22.8.0",
     "autoprefixer": "^10.7.1",
     "eslint": "^9.39.5",
+    "http-server": "^14.1.1",
     "husky": "^9.1.7",
     "jsdom": "^31.0.0",
     "knip": "^6.55.0",

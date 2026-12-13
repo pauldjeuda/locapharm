@@ -18,3 +18,8 @@ Chaque ligne : quoi, pourquoi, étapes, effet tant que ce n'est pas fait.
 14. **Premier import des pharmacies** : lancer le workflow `data` (Overpass est bloqué depuis l'environnement d'exécution), puis relire `data/review-queue`.
 15. **Lien « réglages de l'application » sur Android** : nécessite un plugin natif ; repli actuel : message d'instructions.
 16. **Validation sur appareil** de l'adaptateur SQLite natif (`CapacitorSqlDb`) et de la carte (style `positron`, tuiles OpenFreeMap non joignables depuis l'environnement d'exécution).
+17. **Épingler les actions GitHub par SHA** (`npx pinact run`) : impossible de vérifier les SHA depuis l'environnement d'exécution.
+18. **Variables et secrets du dépôt** : `PUBLISHER_NAME`, `CONTACT_EMAIL` (variables) ; secrets de signature Android listés dans RELEASE_CHECKLIST.
+19. **Activer GitHub Pages** sur la branche de publication des données ; vérifier l'URL `dataBaseUrl` (`scripts/ci/gen-env.mjs`).
+20. **Fournir des captures d'écran** réelles pour les boutiques (aucune n'est fabriquée).
+21. **Test de performance T-107** (Playwright, ralentissement CPU ×4, 2000 points) : non exécuté faute de données réelles.

@@ -1,0 +1,31 @@
+name: data
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 1'
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: node scripts/data/fetch-osm.mjs
+      - run: node scripts/data/run.mjs --embed
+      - run: npm run data:validate
+      - name: Ouvrir une branche de revue si le jeu change
+        run: |
+          git config user.name "locapharm-bot"
+          git config user.email "bot@users.noreply.github.com"
+          if [ -n "$(git status --porcelain data src/assets/data)" ]; then
+            git checkout -b "data/refresh-$(date +%Y%m%d)"
+            git add data src/assets/data
+            git commit -m "chore(data): refresh pharmacy dataset"
+            git push origin HEAD
+          fi
