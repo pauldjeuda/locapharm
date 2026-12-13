@@ -222,7 +222,8 @@ export class NavigatePage {
   protected readonly remainingDist = computed(() => this.dist(this.nav.state()?.remainingM ?? 0));
   protected readonly remainingTime = computed(() => {
     const { h, m } = splitDuration(this.nav.state()?.remainingS ?? 0);
-    return h > 0 ? this.t.translate('nav.hours', { h, m }) : this.t.translate('nav.minutes', { n: m });
+    const txt = h > 0 ? this.t.translate('nav.hours', { h, m }) : this.t.translate('nav.minutes', { n: m });
+    return (this.nav.route()?.estimated ? '~' : '') + txt;
   });
   protected readonly eta = computed(() => etaClock(this.now.now(), this.nav.state()?.remainingS ?? 0));
   protected readonly progress = computed(() => {

@@ -1,4 +1,5 @@
 import { bearingDeg, distM, lerpAngle, projectOnSegment } from './geom';
+import { remainingSeconds } from './estimate';
 import type { LngLat, Route, TravelMode } from './route';
 
 /**
@@ -245,7 +246,7 @@ export class NavigationEngine {
       snapped,
       alongM: along,
       remainingM,
-      remainingS: r.distanceM > 0 ? (r.durationS * remainingM) / r.distanceM : 0,
+      remainingS: remainingSeconds(r, along),
       nextStep: next,
       distToNextM: nextStep ? Math.max(0, nextStep.startAlongM - along) : 0,
       offsetM: offset,

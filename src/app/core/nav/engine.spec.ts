@@ -58,6 +58,10 @@ const run = (route: Route, fixes: readonly Fix[], compass?: number): NavState[] 
 };
 const last = <T>(a: readonly T[]): T => a[a.length - 1] as T;
 
+/** 12:00 et 08:00 à Douala (UTC+1) */
+const NOON = Date.UTC(2026, 0, 14, 11, 0);
+const RUSH = Date.UTC(2026, 0, 14, 7, 0);
+
 describe('parseOsrmRoutes', () => {
   const ok = {
     code: 'Ok',
@@ -95,17 +99,27 @@ describe('parseOsrmRoutes', () => {
     ],
   };
   it('lit tracé, manœuvres et voie principale', () => {
-    const [r] = parseOsrmRoutes(ok, 'car');
+    const [r] = parseOsrmRoutes(ok, 'foot');
     expect(r?.coords).toHaveLength(3);
     expect(r?.steps.map((s) => s.kind)).toEqual(['depart', 'turn', 'arrive']);
     expect(r?.steps[1]?.startIndex).toBe(1);
     expect(r?.via).toBe('Rue A');
     expect(r?.estimated).toBe(false);
   });
-  it('moto : durée estimée marquée', () => {
-    const [r] = parseOsrmRoutes(ok, 'moto');
-    expect(r?.estimated).toBe(true);
-    expect(r?.durationS).toBeLessThan(120);
+  it('moto : durée estimée marquée, plus courte que la voiture', () => {
+    const [m] = parseOsrmRoutes(ok, 'moto', 'r', NOON);
+    const [c] = parseOsrmRoutes(ok, 'car', 'r', NOON);
+    expect(m?.estimated).toBe(true);
+    expect(m?.durationS).toBeLessThan(c?.durationS ?? 0);
+  });
+  it("voiture : la circulation allonge la durée « route libre » et c'est annoncé comme estimé", () => {
+    const [c] = parseOsrmRoutes(ok, 'car', 'r', NOON);
+    expect(c?.estimated).toBe(true);
+    expect(c?.durationS).toBeGreaterThan(120);
+    expect(c?.steps[0]?.durationS).toBeGreaterThan(60);
+  });
+  it('à pied : durée du service, jamais corrigée', () => {
+    expect(parseOsrmRoutes(ok, 'foot', 'r', RUSH)[0]?.durationS).toBe(120);
   });
   it.each([
     null,

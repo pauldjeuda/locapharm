@@ -99,7 +99,7 @@ export class RoutePage {
   protected chip(m: TravelMode): string {
     const r = this.nav.plan()[m]?.[0];
     if (!r) return '–';
-    return (m === 'moto' ? '~' : '') + this.duration(r);
+    return (r.estimated ? '~' : '') + this.duration(r);
   }
 
   protected duration(r: Route): string {

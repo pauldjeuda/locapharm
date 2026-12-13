@@ -1,5 +1,6 @@
 import { AppError } from '../errors/app-error';
 import { distM } from './geom';
+import { durationFactor, straightDurationS } from './estimate';
 
 export type LngLat = [number, number];
 export type TravelMode = 'foot' | 'moto' | 'car';
@@ -36,7 +37,7 @@ export interface Route {
   steps: RouteStep[];
   /** Voie principale (la plus longue), pour distinguer les alternatives */
   via: string;
-  /** Durée estimée plutôt que calculée (moto) */
+  /** Durée estimée (circulation moyenne) plutôt que mesurée : tout mode motorisé, ou ligne droite. */
   estimated: boolean;
 }
 
@@ -58,9 +59,6 @@ interface OsrmRoute {
   geometry?: { coordinates?: number[][] };
   legs?: { steps?: OsrmStep[] }[];
 }
-
-/** Rapport moto / voiture pour la durée estimée (aucun profil moto fiable n'existe : estimation marquée « ~ »). */
-export const MOTO_FACTOR = 0.85;
 
 export function cumulative(coords: readonly LngLat[]): number[] {
   const cum = [0];
@@ -113,7 +111,7 @@ function isCoord(c: unknown): c is LngLat {
 }
 
 /** Analyse stricte d'une réponse de routage OSRM (format partagé par les services compatibles). */
-export function parseOsrmRoutes(json: unknown, mode: TravelMode, idPrefix = 'r'): Route[] {
+export function parseOsrmRoutes(json: unknown, mode: TravelMode, idPrefix = 'r', nowMs = Date.now()): Route[] {
   const j = json as { code?: string; routes?: OsrmRoute[] } | null;
   if (!j || j.code !== 'Ok' || !Array.isArray(j.routes) || j.routes.length === 0) throw new AppError('INVALID_DATA');
   return j.routes.map((r, n) => {
@@ -122,7 +120,7 @@ export function parseOsrmRoutes(json: unknown, mode: TravelMode, idPrefix = 'r')
     const coords = raw.map((c) => [c[0], c[1]] as LngLat);
     const cum = cumulative(coords);
     const total = cum[cum.length - 1] as number;
-    const factor = mode === 'moto' ? MOTO_FACTOR : 1;
+    const factor = durationFactor(mode, nowMs);
     const steps: RouteStep[] = [];
     let from = 0;
     const byName = new Map<string, number>();
@@ -182,29 +180,29 @@ export function parseOsrmRoutes(json: unknown, mode: TravelMode, idPrefix = 'r')
       durationS: Math.max(1, (r.duration ?? 0) * factor),
       steps,
       via,
-      estimated: mode === 'moto',
+      estimated: mode !== 'foot',
     };
   });
 }
 
 /** Ligne droite annoncée comme telle quand aucun service n'est joignable (jamais présentée comme un itinéraire). */
-export function straightLine(from: LngLat, to: LngLat, mode: TravelMode): Route {
+export function straightLine(from: LngLat, to: LngLat, mode: TravelMode, nowMs = Date.now()): Route {
   const d = distM(from, to);
-  const speed = mode === 'foot' ? 1.3 : mode === 'moto' ? 8 : 6;
+  const durationS = straightDurationS(d, mode, nowMs);
   return {
     id: 'straight',
     mode,
     coords: [from, to],
     cum: [0, d],
     distanceM: d,
-    durationS: Math.max(1, d / speed),
+    durationS,
     steps: [
       {
         kind: 'depart',
         side: 'straight',
         name: '',
         distanceM: d,
-        durationS: d / speed,
+        durationS,
         at: from,
         startIndex: 0,
         startAlongM: 0,
