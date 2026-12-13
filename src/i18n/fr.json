@@ -328,7 +328,11 @@
     "loadingTitle": "Chargement des pharmacies…",
     "genericError": "Une erreur est survenue.",
     "notice": "Information",
-    "corrupt": "Données réparées depuis la copie embarquée."
+    "corrupt": "Données réparées depuis la copie embarquée.",
+    "firstTitle": "Configuration initiale",
+    "firstText": "Une première synchronisation est nécessaire pour charger les pharmacies de votre ville. Connectez-vous une fois : ensuite, l'application fonctionne sans Internet.",
+    "firstRetry": "Réessayer la connexion",
+    "emergencyDirectory": "Consulter l'annuaire d'urgence"
   },
   "errors": {
     "network": "Pas de connexion. Réessayez quand le réseau est revenu.",

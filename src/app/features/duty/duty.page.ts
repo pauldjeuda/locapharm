@@ -10,6 +10,7 @@ import { ActionsService } from '../../core/system/actions.service';
 import { EmergencyService } from '../../core/system/emergency.service';
 import { NowService } from '../../core/system/now.service';
 import { LpDatePipe } from '../../shared/pipes/format.pipes';
+import { LpDataStatus } from '../../shared/ui/lp-data-status';
 import { LpBanner } from '../../shared/ui/lp-banner';
 import { LpChip } from '../../shared/ui/lp-chip';
 import { LpEmptyState } from '../../shared/ui/lp-empty-state';
@@ -22,13 +23,14 @@ import { LpTopBar } from '../../shared/ui/lp-top-bar';
  */
 @Component({
   selector: 'lp-duty-page',
-  imports: [LpTopBar, LpChip, LpBanner, LpEmptyState, LpPharmacyRow, LpDatePipe, TranslocoPipe],
+  imports: [LpDataStatus, LpTopBar, LpChip, LpBanner, LpEmptyState, LpPharmacyRow, LpDatePipe, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page' },
   template: `
     <div class="lp-scroll lp-scroll-pad">
       <lp-top-bar [title]="'duty.title' | transloco" (emergencyPressed)="emergency.open.set(true)" />
       <div class="mx-auto max-w-[560px] px-5">
+        <lp-data-status class="mb-4 block" />
         <div class="mb-4 flex gap-2" role="group" [attr.aria-label]="'duty.city' | transloco">
           @for (c of cities; track c) {
             <lp-chip [selected]="city() === c" (toggled)="city.set(c)">{{ names[c] }}</lp-chip>

@@ -328,7 +328,11 @@
     "loadingTitle": "Loading pharmacies…",
     "genericError": "Something went wrong.",
     "notice": "Notice",
-    "corrupt": "Data repaired from the bundled copy."
+    "corrupt": "Data repaired from the bundled copy.",
+    "firstTitle": "Initial setup",
+    "firstText": "A first sync is needed to load the pharmacies of your city. Connect once: the app then works without internet.",
+    "firstRetry": "Retry connection",
+    "emergencyDirectory": "Open the emergency directory"
   },
   "errors": {
     "network": "No connection. Try again when the network is back.",

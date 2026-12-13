@@ -83,6 +83,8 @@
     <div class="px-5">
       @if (!data.ready()) {
       <lp-skeleton [label]="'system.loadingTitle' | transloco" />
+      } @else if (noData() && (data.lastError() || false)) {
+      <lp-data-status />
       } @else if (noData()) {
       <lp-empty-state
         icon="cloud-offline-outline"
@@ -92,7 +94,7 @@
       <div class="mt-4">
         <lp-button variant="outline" (pressed)="retry()">{{ 'common.retry' | transloco }}</lp-button>
       </div>
-      } @else { @if (isDutyEmpty()) {
+      } @else { <lp-data-status class="mb-3 block" /> @if (isDutyEmpty()) {
       <lp-banner tone="info">{{ 'map.dutyOutOfRadius' | transloco: { km: nearby.filters().radiusKm } }}</lp-banner>
       } @for (it of items(); track it.p.lpId) {
       <lp-pharmacy-row
