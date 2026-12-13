@@ -172,7 +172,7 @@ export class LpRouteMap {
         center: c as [number, number],
         zoom: 14,
         pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
-        attributionControl: { compact: false, customAttribution: '© OpenFreeMap' },
+        attributionControl: { compact: true, customAttribution: '© OpenFreeMap' },
         dragRotate: false,
         pitchWithRotate: false,
         touchPitch: false,

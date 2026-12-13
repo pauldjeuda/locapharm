@@ -76,3 +76,10 @@ Format : contexte, choix, conséquence, comment revenir en arrière.
 - Cause : l'APK de test était un build debug non réduit (≈ 26 Mo, 38 Mo de code) téléchargé en une seule connexion.
 - Correctifs : build release réduit (R8 + ressources), signé avec la clé de debug quand aucune clé n'est fournie (la mise à jour par-dessus l'installation existante reste possible) ; ABI limitées à arm64-v8a et armeabi-v7a ; téléchargement en 3 à 6 connexions parallèles par plages d'octets, avec reprise d'une plage en cas de coupure et repli sur une seule connexion si le serveur n'accepte pas les plages ; empreinte vérifiée sur le fichier final.
 - Non vérifié sans SDK Android ici : le comportement de la version réduite sur appareil (règles de conservation ajoutées pour Capacitor et SQLCipher).
+
+## D-011 — Retours de test sur appareil (distances, repères, panneau)
+
+- Distances affichées (liste, favoris, fiche, gardes, recherche) : toujours depuis la position GPS réelle quand elle est connue (`LocationService.distanceOrigin`), quelle que soit la ville consultée. La ville choisie ne sert qu'à choisir la zone ; choisir la ville où l'on se trouve revient à la position réelle. Sans GPS : centre de la zone choisie.
+- « À confirmer » n'est plus affiché (pastille masquée, repère de carte neutre sans « ? »). Le statut reste calculé : seul l'affichage change ; la fiche garde « Horaires inconnus : appelez pour confirmer ».
+- Attribution OpenStreetMap/OpenFreeMap : réduite à l'icône ⓘ de la carte (compacte) ; les mentions complètes restent dans Réglages > Mentions légales (obligation ODbL).
+- Panneau de la carte : les écouteurs de déplacement n'étaient pas branchés (seul le bouton chevron marchait) ; corrigé. Le menu des calques passe au-dessus du panneau.

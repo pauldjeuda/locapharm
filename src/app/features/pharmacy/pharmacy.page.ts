@@ -59,12 +59,11 @@ export class PharmacyPage {
   });
   protected readonly distanceM = computed(() => {
     const p = this.p();
-    const o = this.loc.origin();
+    const o = this.loc.distanceOrigin();
     return p ? haversineM(o.lat, o.lon, p.lat, p.lon) : null;
   });
   protected readonly address = computed(() => [this.p()?.quartier, this.p()?.landmark].filter(Boolean).join(', '));
   protected readonly isFav = computed(() => this.favs.ids().has(this.lpId()));
-  protected readonly sourceDate = computed(() => this.p()?.sources[0]?.retrievedAt);
   protected readonly miniItems = computed(() => {
     const p = this.p();
     const s = this.status();

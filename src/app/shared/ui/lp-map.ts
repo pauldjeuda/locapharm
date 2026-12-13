@@ -138,7 +138,7 @@ export class LpMap {
         center: [c.lon, c.lat],
         zoom: 14,
         pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
-        attributionControl: { compact: false, customAttribution: '© OpenFreeMap' },
+        attributionControl: { compact: true, customAttribution: '© OpenFreeMap' },
         interactive: this.interactive(),
         dragRotate: false,
         pitchWithRotate: false,

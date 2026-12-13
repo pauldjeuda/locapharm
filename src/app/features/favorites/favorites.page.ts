@@ -73,10 +73,12 @@ import { LpTopBar } from '../../shared/ui/lp-top-bar';
                 <div class="mt-3 flex items-center justify-between gap-3">
                   <div class="flex items-center gap-2">
                     <span class="tabular text-[20px] font-semibold">{{ it.distanceM | lpDistance }}</span>
-                    <span class="text-lp-line" aria-hidden="true">•</span>
-                    <span class="text-[14px] text-lp-muted">{{
-                      'favorites.walk' | transloco: { min: walkMin(it.distanceM) }
-                    }}</span>
+                    @if (it.distanceM < 8000) {
+                      <span class="text-lp-line" aria-hidden="true">•</span>
+                      <span class="text-[14px] text-lp-muted">{{
+                        'favorites.walk' | transloco: { min: walkMin(it.distanceM) }
+                      }}</span>
+                    }
                   </div>
                   <div class="flex flex-none gap-2">
                     <button
@@ -151,7 +153,7 @@ export class FavoritesPage {
 
   /** Fiche à jour si elle existe encore dans les données, sinon copie enregistrée (statut « à confirmer »). */
   protected readonly items = computed(() => {
-    const o = this.loc.origin();
+    const o = this.loc.distanceOrigin();
     return this.favs.list().map((f) => {
       const live = this.data.byId(f.lpId);
       const p = live ?? f.snapshot;

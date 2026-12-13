@@ -42,6 +42,11 @@ export class LocationService {
     if (p && this.positionCity()) return { lat: p.lat, lon: p.lon };
     return CITY_CENTERS[this.city()];
   });
+  /** Point de départ des distances affichées : toujours ma position réelle si elle est connue, quelle que soit la ville consultée. */
+  readonly distanceOrigin = computed(() => {
+    const p = this.position();
+    return p ? { lat: p.lat, lon: p.lon } : this.origin();
+  });
   readonly usingPosition = computed(() => !this.manual() && !!this.position() && !!this.positionCity());
   readonly approximate = computed(() => this.permission() === 'approximate' && this.usingPosition());
   readonly lowAccuracy = computed(() => (this.position()?.accuracyM ?? 0) > 500);
@@ -153,6 +158,12 @@ export class LocationService {
   }
 
   chooseCity(city: CityId): void {
+    // La ville où je me trouve : retour à ma position réelle, pas au centre-ville.
+    if (this.position() && this.positionCity() === city) {
+      this.manual.set(null);
+      this.settings.set('defaultCity', city);
+      return;
+    }
     this.manual.set({ city, ...CITY_CENTERS[city] });
     this.settings.set('defaultCity', city);
   }

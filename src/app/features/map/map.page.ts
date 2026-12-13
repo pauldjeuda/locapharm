@@ -69,6 +69,7 @@ export class MapPage {
     this.settings.all();
     const m = this.loc.manual();
     if (!m) return this.tr.translate('map.birdFlight');
+    if (this.loc.position()) return `${CITY_NAMES[m.city]} · ${this.tr.translate('map.birdFlight')}`;
     return m.quartier
       ? this.tr.translate('map.usingPlace', { place: m.quartier })
       : this.tr.translate('map.usingCity', { city: CITY_NAMES[m.city] });

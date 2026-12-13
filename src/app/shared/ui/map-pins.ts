@@ -4,7 +4,7 @@ const COLORS: Record<PinKind, { fill: string; cross: string; stroke: string }> =
   garde: { fill: '#3F5A36', cross: '#FFFFFF', stroke: '#FFFFFF' },
   ouverte: { fill: '#0F1110', cross: '#C8F000', stroke: '#FFFFFF' },
   fermee: { fill: '#CFD3D7', cross: '#5E656B', stroke: '#FFFFFF' },
-  a_confirmer: { fill: '#FFFFFF', cross: '#5E656B', stroke: '#5E656B' },
+  a_confirmer: { fill: '#6F7F68', cross: '#FFFFFF', stroke: '#FFFFFF' },
 };
 
 /** Dessine un repère (goutte + croix) sur un canvas : la forme et le symbole portent le statut, pas seulement la couleur. */
@@ -28,19 +28,10 @@ export function drawPin(kind: PinKind, scale = 1, selected = false): ImageData {
   g.fill();
   g.lineWidth = selected ? 4 : 2.5;
   g.strokeStyle = selected ? '#C8F000' : col.stroke;
-  if (kind === 'a_confirmer') g.setLineDash([4, 3]);
   g.stroke();
-  g.setLineDash([]);
   g.fillStyle = col.cross;
-  if (kind === 'a_confirmer') {
-    g.font = 'bold 22px Inter, sans-serif';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText('?', 24, 23);
-  } else {
-    g.fillRect(21, 12, 6, 20);
-    g.fillRect(14, 19, 20, 6);
-  }
+  g.fillRect(21, 12, 6, 20);
+  g.fillRect(14, 19, 20, 6);
   return g.getImageData(0, 0, c.width, c.height);
 }
 

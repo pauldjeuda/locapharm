@@ -32,7 +32,6 @@ export class HelpStatusPage {
     { key: 'garde', status: { kind: 'garde', until: 0, source: '', retrievedAt: '' } },
     { key: 'ouverte', status: { kind: 'ouverte', basis: 'horaires' } },
     { key: 'fermee', status: { kind: 'fermee', basis: 'horaires' } },
-    { key: 'aConfirmer', status: { kind: 'a_confirmer', reason: 'no_hours' } },
   ];
 
   protected back(): void {

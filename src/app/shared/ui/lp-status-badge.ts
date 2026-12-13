@@ -10,10 +10,12 @@ import { LpIcon } from './lp-icon';
   imports: [LpIcon, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <span [class]="classes()" [attr.aria-label]="'a11y.status' | transloco: { status: label() | transloco }">
-      <lp-icon [name]="icon()" [size]="12" />
-      <span>{{ label() | transloco }}</span>
-    </span>
+    @if (status().kind !== 'a_confirmer') {
+      <span [class]="classes()" [attr.aria-label]="'a11y.status' | transloco: { status: label() | transloco }">
+        <lp-icon [name]="icon()" [size]="12" />
+        <span>{{ label() | transloco }}</span>
+      </span>
+    }
   `,
 })
 export class LpStatusBadge {

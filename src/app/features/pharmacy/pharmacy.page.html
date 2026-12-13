@@ -51,8 +51,7 @@
       }
       <p class="mt-2 lp-wrap tabular">{{ ph.openingHours || ('pharmacy.hoursUnknown' | transloco) }}</p>
       <p class="mt-3 text-[12px] text-lp-muted lp-wrap">
-        @if (sourceDate(); as d) { {{ 'pharmacy.sourceOsm' | transloco: { date: (d | lpDate) } }} } @if (ph.verifiedAt)
-        { · {{ 'pharmacy.updated' | transloco: { date: (ph.verifiedAt | lpDate) } }} }
+        @if (ph.verifiedAt) { {{ 'pharmacy.updated' | transloco: { date: (ph.verifiedAt | lpDate) } }} }
       </p>
     </section>
     @if (ph.phones.length > 0) {

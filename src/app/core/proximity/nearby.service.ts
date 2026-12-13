@@ -4,7 +4,8 @@ import { LocationService } from '../location/location.service';
 import { OsmHoursEvaluator } from '../status/hours';
 import { NowService } from '../system/now.service';
 import { SettingsService } from '../system/settings.service';
-import { DEFAULT_FILTERS, selectNearby, type Filters } from './select';
+import { haversineM } from '../geo/geo';
+import { DEFAULT_FILTERS, selectNearby, type Filters, type ListItem, type NearbyResult } from './select';
 
 const KEY = 'lp.filters';
 
@@ -20,17 +21,19 @@ export class NearbyService {
   readonly hours = computed(() => new OsmHoursEvaluator(this.data.isHoliday()));
 
   readonly result = computed(() =>
-    selectNearby(
-      this.data.index(),
-      this.loc.origin(),
-      this.now.now$(),
-      {
-        coverages: this.data.data().coverages,
-        duties: this.data.data().duties,
-        hours: this.hours(),
-        isHoliday: this.data.isHoliday(),
-      },
-      this.filters(),
+    this.fromMyPosition(
+      selectNearby(
+        this.data.index(),
+        this.loc.origin(),
+        this.now.now$(),
+        {
+          coverages: this.data.data().coverages,
+          duties: this.data.data().duties,
+          hours: this.hours(),
+          isHoliday: this.data.isHoliday(),
+        },
+        this.filters(),
+      ),
     ),
   );
 
@@ -42,6 +45,18 @@ export class NearbyService {
         /* sans importance */
       }
     });
+  }
+
+  /** La zone consultée choisit les résultats ; les distances affichées partent toujours de ma position réelle. */
+  private fromMyPosition(r: NearbyResult): NearbyResult {
+    const o = this.loc.distanceOrigin();
+    const area = this.loc.origin();
+    if (o.lat === area.lat && o.lon === area.lon) return r;
+    const re = (l: ListItem[]): ListItem[] => {
+      const m = l.map((it) => ({ ...it, distanceM: haversineM(o.lat, o.lon, it.p.lat, it.p.lon) }));
+      return this.filters().sort === 'distance' ? m.sort((a, b) => a.distanceM - b.distanceM) : m;
+    };
+    return { ...r, items: re(r.items), outOfRadius: re(r.outOfRadius) };
   }
 
   private read(): Filters {

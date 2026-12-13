@@ -147,7 +147,7 @@ export class SearchPage {
 
   /** Les pages déjà affichées sont conservées ; « Afficher plus » ajoute 30 résultats. */
   protected readonly page = computed(() => {
-    const o = this.loc.origin();
+    const o = this.loc.distanceOrigin();
     const dist = (p: { lat: number; lon: number }): number => haversineM(o.lat, o.lon, p.lat, p.lon);
     let merged = this.data.searchIndex().search(this.query(), 0, dist);
     for (let i = 1; i < this.pages(); i++) {
@@ -157,7 +157,7 @@ export class SearchPage {
     return merged;
   });
   protected readonly items = computed(() => {
-    const o = this.loc.origin();
+    const o = this.loc.distanceOrigin();
     return this.page().hits.map((h) => ({
       p: h.p,
       distanceM: haversineM(o.lat, o.lon, h.p.lat, h.p.lon),

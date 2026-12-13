@@ -38,6 +38,9 @@ const PEEK_VISIBLE_PX = 300;
   host: {
     class: 'absolute inset-x-0 bottom-0 z-20 mx-auto block h-full w-full max-w-[560px]',
     style: 'will-change: transform',
+    '(pointermove)': 'move($event)',
+    '(pointerup)': 'up()',
+    '(pointercancel)': 'up()',
   },
   template: `
     <section
@@ -152,7 +155,7 @@ export class LpSnapPanel {
     this.samples = [];
   }
 
-  protected move(e: PointerEvent): void {
+  move(e: PointerEvent): void {
     if (this.pending && !this.dragging) {
       if (Math.abs(e.clientY - this.pending.y0) < DRAG_THRESHOLD_PX) return;
       this.dragging = true;
@@ -166,7 +169,7 @@ export class LpSnapPanel {
     this.raf = requestAnimationFrame(() => (this.host.nativeElement.style.transform = `translate3d(0,${this.y}px,0)`));
   }
 
-  protected up(): void {
+  up(): void {
     this.pending = undefined;
     if (!this.dragging) return;
     this.dragging = false;

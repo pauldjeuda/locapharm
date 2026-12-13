@@ -104,7 +104,7 @@ export class DutyPage {
   protected readonly items = computed(() => {
     const cov = this.active();
     if (!cov) return [];
-    const o = this.loc.origin();
+    const o = this.loc.distanceOrigin();
     const ids = new Set(
       this.data
         .data()
