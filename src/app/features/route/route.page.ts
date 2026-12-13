@@ -2,12 +2,15 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  afterNextRender,
   computed,
   effect,
   inject,
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -27,10 +30,10 @@ import { LpBanner } from '../../shared/ui/lp-banner';
 import { LpIcon } from '../../shared/ui/lp-icon';
 import { LpRouteMap, type RouteUser } from '../../shared/ui/lp-route-map';
 
-const MODES: readonly { id: TravelMode; key: string }[] = [
-  { id: 'foot', key: 'nav.modeFoot' },
-  { id: 'moto', key: 'nav.modeMoto' },
-  { id: 'car', key: 'nav.modeCar' },
+const MODES: readonly { id: TravelMode; key: string; icon: string }[] = [
+  { id: 'foot', key: 'nav.modeFoot', icon: 'walk' },
+  { id: 'moto', key: 'nav.modeMoto', icon: 'moto' },
+  { id: 'car', key: 'nav.modeCar', icon: 'car' },
 ];
 
 /** Aperçu de l'itinéraire : tracé réel depuis la position de l'utilisateur, modes, durées, alternatives. */
@@ -39,161 +42,7 @@ const MODES: readonly { id: TravelMode; key: string }[] = [
   imports: [LpRouteMap, LpIcon, LpBanner, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page' },
-  template: `
-    <div class="relative h-full w-full overflow-hidden bg-lp-bg text-lp-fg">
-      <lp-route-map
-        class="absolute inset-0"
-        [route]="nav.route()"
-        [alternatives]="nav.routes()"
-        [dest]="dest()"
-        [user]="user()"
-        [dark]="theme.dark()"
-        [padding]="{ top: 110, bottom: 380 }"
-        mode="fit"
-        (failed)="mapFailed.set(true)"
-      />
-      <div class="absolute inset-x-0 top-0 flex items-center gap-2 px-4 pt-[max(env(safe-area-inset-top),16px)]">
-        <button
-          type="button"
-          class="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-lp-card shadow-md"
-          [attr.aria-label]="'nav.back' | transloco"
-          (click)="back()"
-        >
-          <lp-icon name="arrow-back" [size]="22" />
-        </button>
-        <div class="min-w-0 flex-1 truncate rounded-full bg-lp-card px-4 py-3 text-[14px] font-semibold shadow-md">
-          {{ 'nav.myPosition' | transloco }} → {{ dest()?.name }}
-        </div>
-      </div>
-
-      <section
-        class="absolute inset-x-0 bottom-0 max-h-[70%] overflow-y-auto rounded-t-3xl bg-lp-card px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-4 shadow-[0_-8px_24px_rgba(0,0,0,.18)]"
-        [attr.aria-label]="'nav.previewTitle' | transloco"
-      >
-        <div class="mb-3 flex gap-2" role="tablist">
-          @for (m of modes; track m.id) {
-            <button
-              type="button"
-              role="tab"
-              class="flex-1 rounded-2xl px-3 py-2 text-center text-[13px] font-semibold"
-              [class]="nav.mode() === m.id ? 'bg-lp-ink text-lp-onink' : 'bg-lp-chip text-lp-fg'"
-              [attr.aria-selected]="nav.mode() === m.id"
-              [disabled]="!nav.plan()[m.id]"
-              (click)="nav.setMode(m.id)"
-            >
-              <span class="block">{{ m.key | transloco }}</span>
-              <span class="block text-[12px] opacity-80">{{ chip(m.id) }}</span>
-            </button>
-          }
-        </div>
-
-        @if (nav.phase() === 'planning') {
-          <p class="py-6 text-center text-[15px]" role="status">
-            {{ (hasPosition() ? 'nav.calculating' : 'nav.locating') | transloco }}
-          </p>
-        } @else if (route(); as r) {
-          <div class="flex items-end justify-between gap-3">
-            <div>
-              <div class="text-[32px] font-bold leading-9">{{ duration(r) }}</div>
-              <div class="text-[14px] text-lp-muted">
-                {{ distance(r.distanceM) }} ·
-                {{ 'nav.arrivalAt' | transloco: { time: eta(r) } }}
-              </div>
-              @if (r.estimated) {
-                <div class="text-[12px] text-lp-muted">{{ 'nav.estimated' | transloco }}</div>
-              }
-            </div>
-          </div>
-          @if (nav.routes().length > 1) {
-            <ul class="mt-3 space-y-2" role="listbox">
-              @for (a of nav.routes(); track a.id; let i = $index) {
-                <li>
-                  <button
-                    type="button"
-                    role="option"
-                    class="flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-left"
-                    [class]="nav.alt() === i ? 'border-lp-ink bg-lp-chip' : 'border-lp-line'"
-                    [attr.aria-selected]="nav.alt() === i"
-                    (click)="nav.alt.set(i)"
-                  >
-                    <span class="min-w-0 truncate text-[14px] font-semibold">
-                      {{ a.via ? ('nav.via' | transloco: { via: a.via }) : ('nav.viaUnknown' | transloco) }}
-                    </span>
-                    <span class="ml-2 flex-none text-[13px] text-lp-muted">
-                      @if (i === 0) {
-                        <b class="mr-2 rounded-full bg-lp-accent px-2 py-0.5 text-[11px] text-lp-ink">{{
-                          'nav.fastest' | transloco
-                        }}</b>
-                      }
-                      {{ duration(a) }} · {{ distance(a.distanceM) }}
-                    </span>
-                  </button>
-                </li>
-              }
-            </ul>
-          }
-        }
-
-        @if (nav.errorKey(); as e) {
-          <div class="mt-3">
-            <lp-banner [tone]="nav.straight() ? 'warning' : 'error'">{{ e | transloco }}</lp-banner>
-          </div>
-        }
-        @if (mapFailed()) {
-          <div class="mt-3">
-            <lp-banner tone="warning">{{ 'map.tilesFailed' | transloco }}</lp-banner>
-          </div>
-        }
-        <div class="mt-3">
-          <lp-banner>{{ 'nav.callFirst' | transloco }}</lp-banner>
-        </div>
-
-        <div class="mt-4 flex gap-3">
-          <button
-            type="button"
-            class="flex h-14 w-14 flex-none items-center justify-center rounded-full border-2 border-lp-ink"
-            [attr.aria-label]="'nav.callPharmacy' | transloco"
-            (click)="call()"
-          >
-            <lp-icon name="call" [size]="22" />
-          </button>
-          @if (needsConsent()) {
-            <button
-              type="button"
-              class="flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-full bg-lp-ink px-6 text-[14px] font-semibold text-lp-onink disabled:opacity-50"
-              (click)="askConsent()"
-            >
-              {{ 'nav.consentOk' | transloco }}
-            </button>
-          } @else if (nav.straight() || !hasPosition()) {
-            <button
-              type="button"
-              class="flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-full bg-lp-ink px-6 text-[14px] font-semibold text-lp-onink disabled:opacity-50"
-              (click)="retry()"
-            >
-              {{ 'nav.retry' | transloco }}
-            </button>
-          } @else {
-            <button
-              type="button"
-              class="flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-full bg-lp-ink px-6 text-[14px] font-semibold text-lp-onink disabled:opacity-50"
-              [disabled]="!route()"
-              (click)="start()"
-            >
-              <lp-icon name="navigate" [size]="20" /> {{ 'nav.startRoute' | transloco }}
-            </button>
-          }
-        </div>
-        <button
-          type="button"
-          class="mt-3 w-full py-2 text-center text-[14px] font-semibold text-lp-muted underline"
-          (click)="external()"
-        >
-          {{ 'nav.openExternal' | transloco }}
-        </button>
-      </section>
-    </div>
-  `,
+  templateUrl: './route.page.html',
 })
 export class RoutePage {
   readonly lpId = input.required<string>();
@@ -211,6 +60,9 @@ export class RoutePage {
 
   protected readonly modes = MODES;
   protected readonly mapFailed = signal(false);
+  /** Hauteur réelle de la feuille : le tracé est cadré dans la zone de carte restée visible. */
+  protected readonly sheetH = signal(360);
+  private readonly sheet = viewChild<ElementRef<HTMLElement>>('sheet');
   protected readonly pharmacy = computed(() => this.data.byId(this.lpId()));
   protected readonly dest = computed(() => this.pharmacy() ?? null);
   protected readonly route = this.nav.route;
@@ -232,6 +84,14 @@ export class RoutePage {
         this.asked = true;
         untracked(() => void this.askConsent());
       }
+    });
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const el = this.sheet()?.nativeElement;
+      if (!el) return;
+      const ro = new ResizeObserver(() => this.sheetH.set(Math.round(el.getBoundingClientRect().height)));
+      ro.observe(el);
+      destroyRef.onDestroy(() => ro.disconnect());
     });
     inject(DestroyRef).onDestroy(() => this.nav.leave());
   }
@@ -281,6 +141,19 @@ export class RoutePage {
   protected call(): void {
     const p = this.pharmacy();
     if (p) this.actions.call(p);
+  }
+
+  /** Écart de durée par rapport à l'itinéraire le plus rapide. */
+  protected extra(r: Route): string {
+    const best = this.nav.routes()[0];
+    if (!best) return '';
+    const d = Math.max(0, Math.round((r.durationS - best.durationS) / 60));
+    return d > 0 ? `+${d} min` : '';
+  }
+
+  protected share(): void {
+    const p = this.pharmacy();
+    if (p) void this.actions.share(p);
   }
 
   protected external(): void {

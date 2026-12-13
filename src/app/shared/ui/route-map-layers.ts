@@ -1,4 +1,4 @@
-import type { Map as MlMap } from 'maplibre-gl';
+import type { LngLatBoundsLike, Map as MlMap } from 'maplibre-gl';
 import type { LngLat } from '../../core/nav/route';
 
 export const lineCollection = (c: readonly LngLat[]): GeoJSON.FeatureCollection => ({
@@ -22,18 +22,25 @@ export function addRouteLayers(map: MlMap): boolean {
     paint: { 'fill-color': '#C8F000', 'fill-opacity': 0.18 },
   });
   map.addLayer({
+    id: 'alts-casing',
+    type: 'line',
+    source: 'alts',
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': '#B9C1C4', 'line-width': 9, 'line-opacity': 0.8 },
+  });
+  map.addLayer({
     id: 'alts',
     type: 'line',
     source: 'alts',
     layout: { 'line-cap': 'round', 'line-join': 'round' },
-    paint: { 'line-color': '#FFFFFF', 'line-width': 6, 'line-opacity': 0.9 },
+    paint: { 'line-color': '#FFFFFF', 'line-width': 5.5 },
   });
   map.addLayer({
     id: 'route-casing',
     type: 'line',
     source: 'route',
     layout: { 'line-cap': 'round', 'line-join': 'round' },
-    paint: { 'line-color': '#FFFFFF', 'line-width': 12 },
+    paint: { 'line-color': '#FFFFFF', 'line-width': 13 },
   });
   map.addLayer({
     id: 'route',
@@ -62,4 +69,29 @@ export function userElement(): HTMLElement {
   el.innerHTML =
     '<div data-cone style="position:absolute;left:12px;top:-14px;width:40px;height:44px;background:linear-gradient(to top,rgba(200,240,0,.55),rgba(200,240,0,0));clip-path:polygon(50% 100%,0 0,100% 0);transform-origin:50% 100%"></div><div style="position:absolute;left:22px;top:22px;width:20px;height:20px;border-radius:9999px;background:#C8F000;border:4px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25),inset 0 0 0 3px #0F1110"></div>';
   return el;
+}
+
+export const followZoom = (speedMps: number): number =>
+  speedMps > 14 ? 15.5 : speedMps > 6 ? 16.3 : speedMps > 2 ? 17 : 17.5;
+
+/** Cône de cap : en mode suivi la carte tourne avec le cap, le cône pointe donc vers le haut de l'écran. */
+export function updateCone(cone: HTMLElement | undefined, headingDeg: number | null, follow: boolean): void {
+  if (!cone) return;
+  cone.style.display = headingDeg === null ? 'none' : 'block';
+  cone.style.transform = `rotate(${follow ? 0 : (headingDeg ?? 0)}deg)`;
+}
+
+/** Cadrage à plat puis inclinaison : fitBounds avec un pitch décale le tracé hors de la zone visible. */
+export function fitCamera(
+  map: MlMap,
+  ml: typeof import('maplibre-gl'),
+  pts: readonly LngLat[],
+  padding: { top: number; bottom: number; left: number; right: number },
+  tilt: number,
+) {
+  const first = pts[0] as LngLat;
+  const b = pts.reduce((bb, p) => bb.extend(p), new ml.LngLatBounds(first, first));
+  const cam = map.cameraForBounds(b as LngLatBoundsLike, { padding, maxZoom: 17, bearing: 0 });
+  if (!cam?.center) return null;
+  return { center: cam.center, zoom: Math.max(1, (cam.zoom ?? 14) - (tilt > 0 ? 0.4 : 0)), pitch: tilt, bearing: 0 };
 }

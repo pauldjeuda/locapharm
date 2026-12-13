@@ -5,7 +5,7 @@ import { EmergencyService } from '../../core/system/emergency.service';
 import { LpDatePipe } from '../pipes/format.pipes';
 import { LpIcon } from './lp-icon';
 
-type Kind = 'first' | 'offline' | 'server' | 'serverCached' | null;
+type Kind = 'first' | 'offline' | 'server' | null;
 
 /**
  * États système de la maquette « États système / réseau » : premier lancement sans données, hors ligne avec données
@@ -16,11 +16,11 @@ type Kind = 'first' | 'offline' | 'server' | 'serverCached' | null;
   imports: [LpIcon, LpDatePipe, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (kind() === 'offline' || kind() === 'serverCached') {
+    @if (kind() === 'offline') {
       <div class="flex items-center gap-3 rounded-full bg-lp-chip py-2 pl-4 pr-2" role="status">
-        <lp-icon [name]="kind() === 'offline' ? 'cloud-offline-outline' : 'alert-circle-outline'" [size]="20" />
+        <lp-icon name="cloud-offline-outline" [size]="20" />
         <p class="min-w-0 flex-1 text-[13px] font-semibold leading-4 lp-wrap">
-          {{ (kind() === 'offline' ? 'system.offlineCompact' : 'system.serverCompact') | transloco }}
+          {{ 'system.offlineCompact' | transloco }}
           @if (data.lastCheck()) {
             · {{ data.lastCheck() | lpDate }}
           }
@@ -83,7 +83,9 @@ export class LpDataStatus {
     const err = this.data.lastError();
     if (this.data.pharmacies().length === 0) return err ? (err.code === 'NETWORK' ? 'first' : 'server') : null;
     if (!err) return null;
-    return err.code === 'NETWORK' ? 'offline' : err.code === 'SERVER' || err.code === 'TIMEOUT' ? 'serverCached' : null;
+    // Données déjà présentes : un échec de mise à jour en arrière-plan n'est pas montré (aucune conséquence pour l'utilisateur),
+    // sauf si le système confirme que l'appareil est réellement hors ligne.
+    return err.code === 'NETWORK' && this.data.deviceOffline() ? 'offline' : null;
   });
 
   protected retry(): void {

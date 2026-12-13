@@ -63,3 +63,9 @@ Format : contexte, choix, conséquence, comment revenir en arrière.
 - **Contexte** : l'utilisateur était connecté mais l'application affichait « hors ligne ». L'adresse des données (GitHub Pages) répondait 404 (Pages non activé) et toute réponse HTTP non 200 était rangée sous `NETWORK`.
 - **Choix** : seul un échec de connexion (fetch rejeté, ou réseau coupé selon le système) est « hors ligne ». 404 sur le manifeste = rien de publié : silencieux, données embarquées conservées. Autre réponse HTTP = `SERVER` (bandeau compact « Mise à jour indisponible »).
 - **Retour arrière** : sans objet.
+
+## D-009 — « Hors ligne » seulement si le système le confirme ; liste plein écran ; marge système
+- Le bandeau « Hors ligne » (données présentes) n'apparaît que si l'erreur est NETWORK **et** que l'appareil se déclare hors ligne (`DataService.deviceOffline`). Un serveur injoignable ou une URL de données absente ne s'affiche plus comme une coupure.
+- Le panneau liste fait 100 % de la hauteur du conteneur : le cran « plein » couvre l'écran (en-tête sous la barre d'état).
+- `SystemBars.insetsHandling = 'css'` expose `--safe-area-inset-*` ; la barre d'onglets est relevée de `20px + --lp-safe-bottom` pour ne plus coller aux boutons Android. À vérifier sur appareil.
+- Aperçu d'itinéraire refait d'après la maquette : feuille compacte (≤ 56 %), chips de mode avec icônes, alternatives, ligne en pointillés lime à liseré blanc, vue inclinée (40°), cadrage à plat puis inclinaison tenant compte de la hauteur mesurée de la feuille.

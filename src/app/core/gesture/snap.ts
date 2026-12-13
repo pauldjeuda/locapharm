@@ -31,7 +31,8 @@ export type Detent = 'peek' | 'half' | 'full';
 
 /** Positions (translateY depuis le haut du panneau) des trois crans pour un conteneur de hauteur `H`. */
 export function detentPositions(containerH: number, peekPx = 300): Record<Detent, number> {
-  const panelH = Math.round(containerH * 0.85);
+  // Le panneau fait toute la hauteur : au cran « plein », il remplit l'écran (maquette).
+  const panelH = containerH;
   return { full: 0, half: Math.max(0, panelH - Math.round(containerH * 0.5)), peek: Math.max(0, panelH - peekPx) };
 }
 

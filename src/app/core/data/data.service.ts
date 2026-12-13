@@ -35,6 +35,8 @@ export class DataService {
   readonly updateRequired = signal(false);
   readonly notice = signal<{ fr: string; en: string } | null>(null);
   readonly disabled = signal<readonly string[]>([]);
+  /** État réseau déclaré par le système. « Hors ligne » n'est affiché que si une synchro échoue ET que le système confirme. */
+  readonly deviceOffline = signal(false);
 
   readonly pharmacies = computed(() => this.data().pharmacies);
   readonly index = computed(() => new PharmacyIndex(this.pharmacies()));
@@ -56,6 +58,8 @@ export class DataService {
     }
     await this.reload();
     this.ready.set(true);
+    void this.platform.online().then((o) => this.deviceOffline.set(!o));
+    this.platform.onOnlineChange((o) => this.deviceOffline.set(!o));
   }
 
   private wire(): void {

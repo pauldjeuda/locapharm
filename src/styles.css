@@ -40,8 +40,9 @@
   --ion-font-family: 'Inter', system-ui, sans-serif;
   --ion-background-color: rgb(var(--lp-bg));
   --ion-text-color: rgb(var(--lp-fg));
-  --lp-safe-top: env(safe-area-inset-top, 0px);
-  --lp-safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* Capacitor injecte --safe-area-inset-* sur Android : env() y vaut souvent 0 (barre de navigation du téléphone). */
+  --lp-safe-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --lp-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
   --lp-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   color-scheme: light;
 }
@@ -168,14 +169,14 @@ a {
   color: rgb(var(--lp-fg));
 }
 .lp-scroll-pad {
-  padding-bottom: calc(112px + var(--lp-safe-bottom));
+  padding-bottom: calc(124px + var(--lp-safe-bottom));
 }
 ion-tab-bar.lp-tabbar {
   --background: #12161a;
   position: absolute;
   left: 16px;
   right: 16px;
-  bottom: calc(12px + var(--lp-safe-bottom));
+  bottom: calc(20px + var(--lp-safe-bottom));
   width: auto;
   max-width: 420px;
   margin: 0 auto;

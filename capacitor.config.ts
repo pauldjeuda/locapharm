@@ -10,6 +10,8 @@ const config: CapacitorConfig = {
   plugins: {
     SplashScreen: { launchShowDuration: 0, backgroundColor: '#3F5A36', showSpinner: false },
     Keyboard: { resize: 'native' },
+    // Marges système (barre de navigation Android) exposées en CSS : --safe-area-inset-*.
+    SystemBars: { insetsHandling: 'css' },
   },
 };
 

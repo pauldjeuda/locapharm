@@ -11,11 +11,19 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import type { GeoJSONSource, LngLatBoundsLike, Map as MlMap, Marker } from 'maplibre-gl';
+import type { GeoJSONSource, Map as MlMap, Marker } from 'maplibre-gl';
 import { circlePolygon } from '../../core/map/map-geo';
 import { loadMaplibre } from '../../core/map/ml-loader';
 import { MapStyleProvider } from '../../core/map/map-style';
-import { addRouteLayers, destinationElement, lineCollection, userElement } from './route-map-layers';
+import {
+  addRouteLayers,
+  destinationElement,
+  fitCamera,
+  followZoom,
+  lineCollection,
+  updateCone,
+  userElement,
+} from './route-map-layers';
 import type { LngLat, Route } from '../../core/nav/route';
 import { LogService } from '../../core/system/log.service';
 
@@ -58,6 +66,10 @@ export class LpRouteMap {
   readonly speedMps = input(0);
   readonly padding = input<{ top: number; bottom: number }>({ top: 120, bottom: 300 });
   readonly eco = input(false);
+  /** Tracé pointillé (aperçu) ou plein (guidage). */
+  readonly dashed = input(false);
+  /** Inclinaison de la vue d'ensemble, en degrés (aperçu 3D). */
+  readonly tilt = input(0);
   readonly followChange = output<boolean>();
   readonly failed = output<string>();
 
@@ -112,6 +124,10 @@ export class LpRouteMap {
       }
     });
     effect(() => {
+      const dashed = this.dashed();
+      if (this.ready) this.map?.setPaintProperty('route', 'line-dasharray', dashed ? [2, 1.4] : [1, 0]);
+    });
+    effect(() => {
       const dark = this.dark();
       if (this.ready) void this.applyStyle(dark);
     });
@@ -129,21 +145,17 @@ export class LpRouteMap {
     const map = this.map;
     const r = this.route();
     if (!map || !this.ml) return;
-    const pts: LngLat[] = r ? [...r.coords] : [];
     const u = this.user();
-    if (u) pts.push([u.lon, u.lat]);
     const d = this.dest();
-    if (d) pts.push([d.lon, d.lat]);
+    const pts: LngLat[] = [
+      ...(r?.coords ?? []),
+      ...(u ? [[u.lon, u.lat] as LngLat] : []),
+      ...(d ? [[d.lon, d.lat] as LngLat] : []),
+    ];
     if (pts.length === 0) return;
-    const b = pts.reduce((bb, p) => bb.extend(p), new this.ml.LngLatBounds(pts[0] as LngLat, pts[0] as LngLat));
-    const pad = this.padding();
-    map.fitBounds(b as LngLatBoundsLike, {
-      padding: { top: pad.top, bottom: pad.bottom, left: 48, right: 48 },
-      duration: this.eco() ? 0 : 600,
-      maxZoom: 17,
-      pitch: 0,
-      bearing: 0,
-    });
+    const { top, bottom } = this.padding();
+    const opts = fitCamera(map, this.ml, pts, { top, bottom, left: 48, right: 48 }, this.tilt());
+    if (opts) map.easeTo({ ...opts, duration: this.eco() ? 0 : 600 });
   }
 
   private async init(): Promise<void> {
@@ -203,6 +215,7 @@ export class LpRouteMap {
   private onStyle(): void {
     this.addLayers();
     this.ready = true;
+    if (this.dashed()) this.map?.setPaintProperty('route', 'line-dasharray', [2, 1.4]);
     this.drawRoutes(this.route(), this.alternatives());
     this.drawDest(this.dest());
     this.drawUser(this.user());
@@ -221,14 +234,11 @@ export class LpRouteMap {
   private drawRoutes(r: Route | null, alts: readonly Route[]): void {
     const map = this.map;
     if (!map) return;
-    (map.getSource('alts') as GeoJSONSource | undefined)?.setData(
-      alts.length > 1
-        ? {
-            type: 'FeatureCollection',
-            features: alts.filter((a) => a.id !== r?.id).flatMap((a) => line(a.coords).features),
-          }
-        : line([]),
-    );
+    const others = alts.length > 1 ? alts.filter((a) => a.id !== r?.id) : [];
+    (map.getSource('alts') as GeoJSONSource | undefined)?.setData({
+      type: 'FeatureCollection',
+      features: others.flatMap((a) => line(a.coords).features),
+    });
     const src = map.getSource('route') as GeoJSONSource | undefined;
     if (!src) return;
     const key = r ? `${r.id}:${r.coords.length}:${r.distanceM}` : '';
@@ -258,12 +268,11 @@ export class LpRouteMap {
     if (!d) {
       this.destMarker?.remove();
       this.destMarker = undefined;
-      return;
+    } else if (this.destMarker) this.destMarker.setLngLat([d.lon, d.lat]);
+    else {
+      const m = new this.ml.Marker({ element: destinationElement(), anchor: 'bottom' });
+      this.destMarker = m.setLngLat([d.lon, d.lat]).addTo(this.map);
     }
-    if (!this.destMarker) {
-      const el = destinationElement();
-      this.destMarker = new this.ml.Marker({ element: el, anchor: 'bottom' }).setLngLat([d.lon, d.lat]).addTo(this.map);
-    } else this.destMarker.setLngLat([d.lon, d.lat]);
   }
 
   private drawUser(u: RouteUser | null): void {
@@ -281,31 +290,25 @@ export class LpRouteMap {
     if (!this.userMarker) {
       const el = userElement();
       this.cone = el.querySelector<HTMLElement>('[data-cone]') ?? undefined;
-      this.userMarker = new this.ml.Marker({ element: el, rotationAlignment: 'map' })
-        .setLngLat([u.lon, u.lat])
-        .addTo(map);
+      const m = new this.ml.Marker({ element: el, rotationAlignment: 'map' });
+      this.userMarker = m.setLngLat([u.lon, u.lat]).addTo(map);
     } else this.userMarker.setLngLat([u.lon, u.lat]);
-    if (this.cone) {
-      this.cone.style.display = u.headingDeg === null ? 'none' : 'block';
-      // En mode suivi la carte tourne avec le cap : le cône pointe vers le haut de l'écran.
-      this.cone.style.transform = `rotate(${this.mode() === 'follow' ? 0 : (u.headingDeg ?? 0)}deg)`;
-    }
+    updateCone(this.cone, u.headingDeg, this.mode() === 'follow');
   }
 
   private follow(u: RouteUser): void {
     const map = this.map;
     if (!map) return;
     const v = this.speedMps();
-    const zoom = v > 14 ? 15.5 : v > 6 ? 16.3 : v > 2 ? 17 : 17.5;
     const pad = this.padding();
     map.easeTo({
       center: [u.lon, u.lat],
-      zoom,
+      zoom: followZoom(v),
       bearing: u.headingDeg ?? map.getBearing(),
       pitch: 50,
       // Utilisateur à 65 % de la hauteur : la marge du haut pousse le centre vers le bas.
       padding: {
-        top: Math.max(0, pad.top + (window.innerHeight - pad.top - pad.bottom) * 0.3),
+        top: Math.max(0, pad.top + (innerHeight - pad.top - pad.bottom) * 0.3),
         bottom: pad.bottom * 0.4,
         left: 0,
         right: 0,

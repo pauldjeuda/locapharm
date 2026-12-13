@@ -1,0 +1,187 @@
+<div class="relative h-full w-full overflow-hidden bg-lp-bg text-lp-fg">
+  <lp-route-map
+    class="absolute inset-0"
+    [route]="nav.route()"
+    [alternatives]="nav.routes()"
+    [dest]="dest()"
+    [user]="user()"
+    [dark]="theme.dark()"
+    [padding]="{ top: 150, bottom: sheetH() + 16 }"
+    [tilt]="40"
+    [dashed]="true"
+    mode="fit"
+    (failed)="mapFailed.set(true)"
+  />
+  <header
+    class="absolute inset-x-0 top-0 flex items-center justify-between bg-lp-bg/95 px-4 pb-3 pt-[max(var(--lp-safe-top),12px)] backdrop-blur"
+  >
+    <button
+      type="button"
+      class="flex h-12 w-12 items-center justify-center rounded-full bg-lp-chip"
+      [attr.aria-label]="'nav.back' | transloco"
+      (click)="back()"
+    >
+      <lp-icon name="arrow-back" [size]="22" />
+    </button>
+    <h1 class="font-syne text-[18px] font-bold">{{ 'nav.previewTitle' | transloco }}</h1>
+    <button
+      type="button"
+      class="flex h-12 w-12 items-center justify-center rounded-full bg-lp-chip"
+      [attr.aria-label]="'common.share' | transloco"
+      (click)="share()"
+    >
+      <lp-icon name="share-social-outline" [size]="22" />
+    </button>
+  </header>
+  <div
+    class="absolute inset-x-4 top-[calc(max(var(--lp-safe-top),12px)+72px)] flex items-center gap-3 rounded-full bg-lp-card px-4 py-3 shadow-md"
+  >
+    <span class="h-3 w-3 flex-none rounded-full bg-brand-lime ring-2 ring-lp-ink"></span>
+    <span class="min-w-0 truncate text-[14px] font-semibold">{{ 'nav.myPosition' | transloco }}</span>
+    <lp-icon name="arrow-forward" [size]="16" />
+    <span class="min-w-0 flex-1 truncate text-[14px] font-bold text-brand-deep dark:text-lp-sage"
+      >{{ dest()?.name }}</span
+    >
+    @if (route(); as r) {
+    <span class="flex-none rounded-full bg-lp-chip px-3 py-1 text-[12px] font-semibold">{{ duration(r) }}</span>
+    }
+  </div>
+
+  <section
+    #sheet
+    class="absolute inset-x-0 bottom-0 max-h-[56%] overflow-y-auto rounded-t-[32px] bg-lp-card px-5 pb-[max(var(--lp-safe-bottom),20px)] pt-3 shadow-[0_-8px_24px_rgba(0,0,0,.18)]"
+    [attr.aria-label]="'nav.previewTitle' | transloco"
+  >
+    <div class="mx-auto mb-3 h-1.5 w-12 rounded-full bg-lp-line" aria-hidden="true"></div>
+    <div class="mb-2 flex gap-2 overflow-x-auto" role="tablist">
+      @for (m of modes; track m.id) {
+      <button
+        type="button"
+        role="tab"
+        class="flex flex-none items-center gap-2 rounded-full px-4 py-2 text-[14px] font-semibold disabled:opacity-40"
+        [class]="nav.mode() === m.id ? 'bg-lp-ink text-lp-onink' : 'bg-lp-chip text-lp-fg'"
+        [attr.aria-selected]="nav.mode() === m.id"
+        [disabled]="!nav.plan()[m.id]"
+        (click)="nav.setMode(m.id)"
+      >
+        <lp-icon [name]="m.icon" [size]="20" />
+        {{ m.key | transloco }} · {{ chip(m.id) }}
+      </button>
+      }
+    </div>
+
+    @if (nav.phase() === 'planning') {
+    <p class="py-6 text-center text-[15px]" role="status">
+      {{ (hasPosition() ? 'nav.calculating' : 'nav.locating') | transloco }}
+    </p>
+    } @else if (route(); as r) {
+    <div class="flex items-end gap-3">
+      <div class="font-syne text-[34px] font-extrabold leading-[36px]">{{ duration(r) }}</div>
+      <div class="pb-1 text-[15px] text-lp-muted">· {{ distance(r.distanceM) }}</div>
+    </div>
+    <p class="mt-1 text-[13px] text-lp-muted">
+      {{ 'nav.arrivalAt' | transloco: { time: eta(r) } }} @if (dest()?.quartier) { · {{ dest()?.quartier }} } @if
+      (r.estimated) { · {{ 'nav.estimated' | transloco }} }
+    </p>
+    @if (nav.routes().length > 1) {
+    <ul class="mt-2 space-y-1.5" role="listbox">
+      @for (a of nav.routes(); track a.id; let i = $index) {
+      <li>
+        <button
+          type="button"
+          role="option"
+          class="flex w-full items-center justify-between rounded-3xl px-4 py-2 text-left"
+          [class]="nav.alt() === i ? 'bg-lp-ink text-lp-onink' : 'bg-lp-chip'"
+          [attr.aria-selected]="nav.alt() === i"
+          (click)="nav.alt.set(i)"
+        >
+          <span class="min-w-0">
+            <span class="flex items-center gap-2">
+              @if (i === 0) {
+              <b class="rounded-full bg-brand-lime px-2 py-0.5 text-[11px] text-brand-ink"
+                >{{ 'nav.fastest' | transloco }}</b
+              >
+              }
+              <span class="truncate text-[15px] font-bold">
+                {{ a.via ? ('nav.via' | transloco: { via: a.via }) : ('nav.viaUnknown' | transloco) }}
+              </span>
+              @if (i > 0) {
+              <span class="flex-none text-[12px] opacity-70">{{ extra(a) }}</span>
+              }
+            </span>
+            <span class="text-[13px] opacity-80">{{ duration(a) }} · {{ distance(a.distanceM) }}</span>
+          </span>
+          @if (nav.alt() === i) {
+          <span class="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-brand-lime text-brand-ink">
+            <lp-icon name="checkmark" [size]="20" />
+          </span>
+          }
+        </button>
+      </li>
+      }
+    </ul>
+    } } @if (nav.errorKey(); as e) {
+    <div class="mt-3">
+      <lp-banner [tone]="nav.straight() ? 'warning' : 'error'">{{ e | transloco }}</lp-banner>
+    </div>
+    } @if (mapFailed()) {
+    <div class="mt-3">
+      <lp-banner tone="warning">{{ 'map.tilesFailed' | transloco }}</lp-banner>
+    </div>
+    }
+    <p
+      class="mt-2 flex items-start gap-3 rounded-2xl bg-[#FDECEC] px-3 py-2 text-[12px] leading-4 text-[#5B1A1A] dark:bg-[#3A2222] dark:text-lp-fg"
+    >
+      <lp-icon name="warning" [size]="22" />
+      <span><b>{{ 'disclaimer.title' | transloco }} :</b> {{ 'nav.callFirst' | transloco }}</span>
+    </p>
+
+    <div class="mt-3 flex items-center gap-3">
+      <button
+        type="button"
+        class="flex h-14 w-14 flex-none items-center justify-center rounded-full bg-lp-chip"
+        [attr.aria-label]="'nav.callPharmacy' | transloco"
+        (click)="call()"
+      >
+        <lp-icon name="call" [size]="24" />
+      </button>
+      @if (needsConsent()) {
+      <button
+        type="button"
+        class="flex min-h-14 flex-1 items-center justify-center rounded-full bg-lp-ink px-6 text-[15px] font-semibold text-lp-onink"
+        (click)="askConsent()"
+      >
+        {{ 'nav.consentOk' | transloco }}
+      </button>
+      } @else if (nav.straight() || !hasPosition()) {
+      <button
+        type="button"
+        class="flex min-h-14 flex-1 items-center justify-center rounded-full bg-lp-ink px-6 text-[15px] font-semibold text-lp-onink"
+        (click)="retry()"
+      >
+        {{ 'nav.retry' | transloco }}
+      </button>
+      } @else {
+      <button
+        type="button"
+        class="flex min-h-14 flex-1 items-center gap-3 rounded-full bg-lp-ink py-2 pl-2 pr-6 text-[16px] font-semibold text-lp-onink disabled:opacity-50"
+        [disabled]="!route()"
+        (click)="start()"
+      >
+        <span class="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-brand-lime text-brand-ink"
+          ><lp-icon name="navigate" [size]="22"
+        /></span>
+        <span class="flex-1 text-left">{{ 'nav.startRoute' | transloco }}</span>
+        <lp-icon name="arrow-forward" [size]="20" class="-rotate-45" />
+      </button>
+      }
+    </div>
+    <button
+      type="button"
+      class="min-h-12 w-full text-center text-[14px] font-semibold text-lp-muted underline"
+      (click)="external()"
+    >
+      {{ 'nav.openExternal' | transloco }}
+    </button>
+  </section>
+</div>

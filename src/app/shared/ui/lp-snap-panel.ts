@@ -23,7 +23,7 @@ import {
 import { LpIcon } from './lp-icon';
 
 /**
- * Panneau du bas à 3 crans (aperçu, moitié, 85 %). Seul `transform` est animé ; le geste est interrompable
+ * Panneau du bas à 3 crans (aperçu, moitié, plein écran). Seul `transform` est animé ; le geste est interrompable
  * sans saut (commitStyles) ; boutons agrandir/réduire pour l'accès sans geste.
  */
 /** Distance de glissement avant de saisir le pointeur (px). */
@@ -36,7 +36,7 @@ const PEEK_VISIBLE_PX = 300;
   imports: [LpIcon, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'absolute inset-x-0 bottom-0 z-20 mx-auto block h-[85%] w-full max-w-[560px]',
+    class: 'absolute inset-x-0 bottom-0 z-20 mx-auto block h-full w-full max-w-[560px]',
     style: 'will-change: transform',
   },
   template: `
@@ -45,7 +45,11 @@ const PEEK_VISIBLE_PX = 300;
       role="region"
       [attr.aria-label]="'map.sheet' | transloco"
     >
-      <div class="flex touch-none flex-col" (pointerdown)="down($event)">
+      <div
+        class="flex touch-none flex-col"
+        [class.pt-[var(--lp-safe-top)]]="detent() === 'full'"
+        (pointerdown)="down($event)"
+      >
         <div class="flex items-center justify-between px-3 pt-2">
           <span class="w-12"></span>
           <span class="h-1.5 w-12 rounded-full bg-lp-line" aria-hidden="true"></span>
@@ -61,7 +65,7 @@ const PEEK_VISIBLE_PX = 300;
         <ng-content select="[header]" />
       </div>
       <div
-        class="min-h-0 flex-1 pb-28"
+        class="min-h-0 flex-1 pb-[calc(124px+var(--lp-safe-bottom))]"
         [class]="detent() === 'full' ? 'overflow-y-auto' : 'overflow-hidden touch-none'"
         (pointerdown)="bodyDown($event)"
       >
@@ -123,7 +127,7 @@ export class LpSnapPanel {
     }
     this.y = target;
     if (this.detent() !== d) this.detent.set(d);
-    this.visibleHeight.emit(el.parentElement ? el.parentElement.clientHeight * 0.85 - target : 0);
+    this.visibleHeight.emit(el.parentElement ? el.parentElement.clientHeight - target : 0);
   }
 
   protected step(): void {
