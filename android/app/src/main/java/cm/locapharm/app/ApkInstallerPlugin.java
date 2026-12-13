@@ -11,11 +11,14 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.RandomAccessFile;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.MessageDigest;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
 
 /**
@@ -70,42 +73,110 @@ public class ApkInstallerPlugin extends Plugin {
         new Thread(() -> {
             File target = new File(dir(), fileName);
             File part = new File(dir(), fileName + ".part");
-            HttpURLConnection c = null;
             try {
                 for (File old : dir().listFiles()) if (!old.getName().equals(fileName)) old.delete();
-                c = (HttpURLConnection) new URL(url).openConnection();
-                c.setInstanceFollowRedirects(true);
-                c.setConnectTimeout(15000);
-                c.setReadTimeout(30000);
-                if (c.getResponseCode() != 200) {
-                    call.reject("HTTP_" + c.getResponseCode());
+                part.delete();
+                // Sonde : taille totale, URL finale après redirection, support des plages d'octets.
+                HttpURLConnection probe = open(url, 0, 0);
+                int code = probe.getResponseCode();
+                long total = -1;
+                URL finalUrl = probe.getURL();
+                if (code == 206) {
+                    String cr = probe.getHeaderField("Content-Range");
+                    if (cr != null && cr.contains("/")) total = Long.parseLong(cr.substring(cr.indexOf('/') + 1).trim());
+                } else if (code == 200) {
+                    total = probe.getContentLengthLong();
+                } else {
+                    probe.disconnect();
+                    call.reject("HTTP_" + code);
                     return;
                 }
-                long total = c.getContentLengthLong();
-                MessageDigest md = MessageDigest.getInstance("SHA-256");
-                long received = 0;
-                long lastEmit = 0;
-                try (InputStream in = c.getInputStream(); FileOutputStream out = new FileOutputStream(part)) {
-                    byte[] buf = new byte[32768];
-                    int n;
-                    while ((n = in.read(buf)) > 0) {
-                        if (cancelled) {
-                            part.delete();
-                            call.reject("CANCELLED");
-                            return;
-                        }
-                        out.write(buf, 0, n);
-                        md.update(buf, 0, n);
-                        received += n;
+                probe.disconnect();
+                final AtomicLong received = new AtomicLong(0);
+                final long size = total;
+                if (code == 206 && total > 1_000_000) {
+                    int parts = total > 8_000_000 ? 6 : 3;
+                    try (RandomAccessFile raf = new RandomAccessFile(part, "rw")) {
+                        raf.setLength(total);
+                    }
+                    long chunk = (total + parts - 1) / parts;
+                    final Exception[] failure = new Exception[1];
+                    Thread[] ts = new Thread[parts];
+                    for (int k = 0; k < parts; k++) {
+                        final long from = k * chunk;
+                        final long to = Math.min(total - 1, from + chunk - 1);
+                        ts[k] = new Thread(() -> {
+                            try {
+                                fetchRange(finalUrl.toString(), from, to, part, received);
+                            } catch (Exception e) {
+                                synchronized (failure) {
+                                    if (failure[0] == null) failure[0] = e;
+                                }
+                                cancelled = true;
+                            }
+                        });
+                        ts[k].start();
+                    }
+                    long lastEmit = 0;
+                    boolean alive = true;
+                    while (alive) {
+                        alive = false;
+                        for (Thread t : ts) if (t.isAlive()) alive = true;
                         long now = System.currentTimeMillis();
                         if (now - lastEmit > 150) {
                             lastEmit = now;
-                            JSObject p = new JSObject();
-                            p.put("received", received);
-                            p.put("total", total);
-                            notifyListeners("progress", p);
+                            emit(received.get(), size);
                         }
+                        Thread.sleep(50);
                     }
+                    if (failure[0] != null) {
+                        part.delete();
+                        call.reject(failure[0] instanceof CancelledException ? "CANCELLED" : "NETWORK");
+                        return;
+                    }
+                } else {
+                    HttpURLConnection c = open(finalUrl.toString(), -1, -1);
+                    if (c.getResponseCode() != 200) {
+                        call.reject("HTTP_" + c.getResponseCode());
+                        return;
+                    }
+                    try (InputStream in = c.getInputStream(); FileOutputStream out = new FileOutputStream(part)) {
+                        byte[] buf = new byte[262144];
+                        int n;
+                        long lastEmit = 0;
+                        while ((n = in.read(buf)) > 0) {
+                            if (cancelled) {
+                                part.delete();
+                                call.reject("CANCELLED");
+                                return;
+                            }
+                            out.write(buf, 0, n);
+                            long r = received.addAndGet(n);
+                            long now = System.currentTimeMillis();
+                            if (now - lastEmit > 150) {
+                                lastEmit = now;
+                                emit(r, size);
+                            }
+                        }
+                    } finally {
+                        c.disconnect();
+                    }
+                }
+                if (cancelled) {
+                    part.delete();
+                    call.reject("CANCELLED");
+                    return;
+                }
+                if (total > 0 && part.length() != total) {
+                    part.delete();
+                    call.reject("NETWORK");
+                    return;
+                }
+                MessageDigest md = MessageDigest.getInstance("SHA-256");
+                try (InputStream in = new FileInputStream(part)) {
+                    byte[] buf = new byte[262144];
+                    int n;
+                    while ((n = in.read(buf)) > 0) md.update(buf, 0, n);
                 }
                 StringBuilder hex = new StringBuilder();
                 for (byte b : md.digest()) hex.append(String.format("%02x", b));
@@ -119,20 +190,67 @@ public class ApkInstallerPlugin extends Plugin {
                     call.reject("STORAGE");
                     return;
                 }
-                JSObject p = new JSObject();
-                p.put("received", received);
-                p.put("total", received);
-                notifyListeners("progress", p);
+                emit(part.exists() ? part.length() : target.length(), target.length());
                 JSObject r = new JSObject();
                 r.put("sha256", hex.toString());
                 call.resolve(r);
             } catch (Exception e) {
                 part.delete();
                 call.reject("NETWORK");
+            }
+        }).start();
+    }
+
+    private static class CancelledException extends Exception {}
+
+    private void emit(long received, long total) {
+        JSObject p = new JSObject();
+        p.put("received", received);
+        p.put("total", total);
+        notifyListeners("progress", p);
+    }
+
+    /** Ouvre une connexion ; from/to >= 0 demande une plage d'octets. Pas de compression : un APK est déjà compressé. */
+    private HttpURLConnection open(String url, long from, long to) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setInstanceFollowRedirects(true);
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(30000);
+        c.setRequestProperty("Accept-Encoding", "identity");
+        if (from >= 0) c.setRequestProperty("Range", "bytes=" + from + "-" + to);
+        return c;
+    }
+
+    private void fetchRange(String url, long from, long to, File part, AtomicLong received) throws Exception {
+        for (int attempt = 0; attempt < 3; attempt++) {
+            long pos = from;
+            HttpURLConnection c = null;
+            try {
+                c = open(url, pos, to);
+                if (c.getResponseCode() != 206) throw new Exception("HTTP_" + c.getResponseCode());
+                try (InputStream in = c.getInputStream(); RandomAccessFile raf = new RandomAccessFile(part, "rw")) {
+                    raf.seek(pos);
+                    byte[] buf = new byte[131072];
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        if (cancelled) throw new CancelledException();
+                        raf.write(buf, 0, n);
+                        pos += n;
+                        received.addAndGet(n);
+                    }
+                }
+                if (pos > to) return;
+                throw new Exception("SHORT");
+            } catch (CancelledException e) {
+                throw e;
+            } catch (Exception e) {
+                // Reprend là où la plage s'est arrêtée au lieu de tout recommencer.
+                if (attempt == 2) throw e;
+                from = pos;
             } finally {
                 if (c != null) c.disconnect();
             }
-        }).start();
+        }
     }
 
     @PluginMethod

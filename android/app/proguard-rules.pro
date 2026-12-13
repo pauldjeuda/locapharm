@@ -19,3 +19,12 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Plugins Capacitor et SQLCipher : appelés par réflexion / JNI, ne pas renommer ni retirer.
+-keep class com.getcapacitor.** { *; }
+-keep class cm.locapharm.app.** { *; }
+-keep class com.getcapacitor.community.database.sqlite.** { *; }
+-keep class net.zetetic.** { *; }
+-keep class net.sqlcipher.** { *; }
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+-dontwarn net.zetetic.**

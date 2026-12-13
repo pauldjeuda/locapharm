@@ -70,3 +70,9 @@ Format : contexte, choix, conséquence, comment revenir en arrière.
 - Le panneau liste fait 100 % de la hauteur du conteneur : le cran « plein » couvre l'écran (en-tête sous la barre d'état).
 - `SystemBars.insetsHandling = 'css'` expose `--safe-area-inset-*` ; la barre d'onglets est relevée de `20px + --lp-safe-bottom` pour ne plus coller aux boutons Android. À vérifier sur appareil.
 - Aperçu d'itinéraire refait d'après la maquette : feuille compacte (≤ 56 %), chips de mode avec icônes, alternatives, ligne en pointillés lime à liseré blanc, vue inclinée (40°), cadrage à plat puis inclinaison tenant compte de la hauteur mesurée de la feuille.
+
+## D-010 — Téléchargement de mise à jour plus rapide
+
+- Cause : l'APK de test était un build debug non réduit (≈ 26 Mo, 38 Mo de code) téléchargé en une seule connexion.
+- Correctifs : build release réduit (R8 + ressources), signé avec la clé de debug quand aucune clé n'est fournie (la mise à jour par-dessus l'installation existante reste possible) ; ABI limitées à arm64-v8a et armeabi-v7a ; téléchargement en 3 à 6 connexions parallèles par plages d'octets, avec reprise d'une plage en cas de coupure et repli sur une seule connexion si le serveur n'accepte pas les plages ; empreinte vérifiée sur le fichier final.
+- Non vérifié sans SDK Android ici : le comportement de la version réduite sur appareil (règles de conservation ajoutées pour Capacitor et SQLCipher).

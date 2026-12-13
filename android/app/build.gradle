@@ -15,6 +15,8 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode Integer.parseInt((project.findProperty("lpVersionCode") ?: "1").toString())
         versionName "${project.findProperty('lpVersionName') ?: '1.0.0'}"
+        // Téléphones uniquement (ARM) : retire les bibliothèques x86 d'émulateur, ~4 Mo en moins.
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -43,9 +45,8 @@ android {
             }
         }
         release {
-            if (rootProject.file('keystore.properties').exists()) {
-                signingConfig signingConfigs.release
-            }
+            // Sans clés fournies : même clé de debug que les versions de test, pour que la mise à jour intégrée reste possible.
+            signingConfig rootProject.file('keystore.properties').exists() ? signingConfigs.release : signingConfigs.debug
             shrinkResources true
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
