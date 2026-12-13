@@ -1,0 +1,32 @@
+{
+  "retrievedAt": "2026-12-13T08:00:00Z",
+  "elements": [
+    {
+      "type": "node",
+      "id": 1001,
+      "lat": 4.05,
+      "lon": 9.7,
+      "tags": {
+        "amenity": "pharmacy",
+        "name": "PHARMACIE TEST ALPHA",
+        "phone": "+237 233 42 15 88; 6 71 23 45 67",
+        "opening_hours": "Mo-Sa 08:00-20:00",
+        "addr:suburb": "Quartier Test"
+      }
+    },
+    {
+      "type": "way",
+      "id": 2002,
+      "center": { "lat": 4.06, "lon": 9.71 },
+      "tags": { "amenity": "pharmacy", "name": "Ph. Bêta Test", "contact:phone": "233421588" }
+    },
+    { "type": "node", "id": 3003, "lat": 4.07, "lon": 9.72, "tags": { "amenity": "pharmacy" } },
+    {
+      "type": "node",
+      "id": 4004,
+      "lat": 48.85,
+      "lon": 2.35,
+      "tags": { "amenity": "pharmacy", "name": "Pharmacie Hors Zone" }
+    }
+  ]
+}

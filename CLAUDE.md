@@ -1,4 +1,5 @@
 # Locapharm
+
 - Spécification : docs/PLAN.md. Avancement : docs/PROGRESS.md.
 - Ne pose pas de question : décide, consigne (docs/DECISIONS.md), continue.
 - Vérifier avant chaque commit : npm run verify

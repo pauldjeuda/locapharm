@@ -9,4 +9,5 @@ Application mobile gratuite (Android, iOS) pour trouver une pharmacie à Douala 
 - Licence du code : MIT. Données dérivées d'OpenStreetMap : ODbL (© contributeurs OpenStreetMap).
 
 ## Développement
+
 Node 24 requis (`.nvmrc`). `npm ci`, `npm start`, `npm run verify`.

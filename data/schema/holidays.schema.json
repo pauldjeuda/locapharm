@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "holidays.schema.json",
+  "type": "object",
+  "required": ["years"],
+  "additionalProperties": false,
+  "properties": {
+    "years": {
+      "type": "object",
+      "patternProperties": {
+        "^\\d{4}$": {
+          "type": "object",
+          "required": ["complete", "dates"],
+          "additionalProperties": false,
+          "properties": {
+            "complete": { "type": "boolean" },
+            "note": { "type": "string" },
+            "dates": { "type": "array", "items": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" } }
+          }
+        }
+      }
+    }
+  }
+}

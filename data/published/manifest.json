@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "version": "202612131015",
+  "generatedAt": "2026-12-13T10:15:56.063Z",
+  "files": [
+    {
+      "path": "douala.8a0d7f52.json",
+      "sha256": "8a0d7f52f77b3ebbbe1987e3de79e982e42636dc709a4e9bc28f8c31f5fb8adf",
+      "bytes": 33
+    },
+    {
+      "path": "yaounde.f72e3d6d.json",
+      "sha256": "f72e3d6db43876ed03e21bc412b744f8a66bb43ef1d050d38f6e59a23e594341",
+      "bytes": 34
+    },
+    {
+      "path": "duty.6f4651b2.json",
+      "sha256": "6f4651b2820b722dcdc9a8da2d0a57620098eaa789db4891bcdc5a5857ba7944",
+      "bytes": 28
+    },
+    {
+      "path": "holidays.18895efb.json",
+      "sha256": "18895efb78bcd7a41baf76adb8dca242c5588fe9ff052ea9eb3f91129d8eaa8a",
+      "bytes": 1316
+    },
+    {
+      "path": "emergency.c3ed5a09.json",
+      "sha256": "c3ed5a099ccca7944f5dd5a646b73a1440340d620a4fa9b28863f53fa09b16e0",
+      "bytes": 14
+    }
+  ],
+  "app": {
+    "minSupported": "1.0.0",
+    "latest": "1.0.0",
+    "disabled": []
+  }
+}

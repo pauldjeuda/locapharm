@@ -1,0 +1,40 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "ov-1",
+      "geometry": { "type": "Point", "coordinates": [9.70005, 4.05003] },
+      "properties": {
+        "id": "ov-1",
+        "confidence": 0.9,
+        "names": { "primary": "Pharmacie Test Alpha" },
+        "phones": ["+237699887766"],
+        "basic_category": "pharmacy",
+        "addresses": [{ "locality": "Quartier Test", "freeform": "Rue Test" }]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "ov-2",
+      "geometry": { "type": "Point", "coordinates": [9.73, 4.08] },
+      "properties": {
+        "id": "ov-2",
+        "confidence": 0.3,
+        "names": { "primary": "Pharmacie Faible Confiance" },
+        "basic_category": "pharmacy"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "ov-3",
+      "geometry": { "type": "Point", "coordinates": [9.74, 4.09] },
+      "properties": {
+        "id": "ov-3",
+        "confidence": 0.9,
+        "names": { "primary": "Boulangerie Test" },
+        "basic_category": "bakery"
+      }
+    }
+  ]
+}

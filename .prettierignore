@@ -1,0 +1,12 @@
+dist
+.angular
+coverage
+android
+ios
+design
+node_modules
+package-lock.json
+public
+docs/PLAN.md
+data/published
+data/raw

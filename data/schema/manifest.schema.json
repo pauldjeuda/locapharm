@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "manifest.schema.json",
+  "type": "object",
+  "required": ["schema", "version", "generatedAt", "files", "app"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": 1 },
+    "version": { "type": "string", "minLength": 1 },
+    "generatedAt": { "type": "string" },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "sha256", "bytes"],
+        "additionalProperties": false,
+        "properties": {
+          "path": { "type": "string", "pattern": "^[A-Za-z0-9._-]+\\.json$" },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "bytes": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "app": {
+      "type": "object",
+      "required": ["minSupported", "latest", "disabled"],
+      "additionalProperties": false,
+      "properties": {
+        "minSupported": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+        "latest": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+        "disabled": { "type": "array", "items": { "type": "string" } },
+        "notice": {
+          "type": "object",
+          "required": ["fr", "en"],
+          "additionalProperties": false,
+          "properties": { "fr": { "type": "string" }, "en": { "type": "string" } }
+        }
+      }
+    }
+  }
+}
