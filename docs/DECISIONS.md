@@ -22,7 +22,7 @@ Format : contexte, choix, conséquence, comment revenir en arrière.
 - **Autre rive (Douala)** : déduite du champ `bank` de la pharmacie connue la plus proche ; aucune géométrie du Wouri n'est inventée.
 - **Réglages** : `localStorage` (`lp.settings`, `lp.theme`, `lp.filters`, `lp.recent`) pour une lecture synchrone sans flash de thème.
 - **Numéros d'urgence** : `emergency.json` est vide faute de source vérifiable ; l'écran affiche « numéros en cours de vérification ».
-- **Données embarquées** : 0 pharmacie, car Overpass est bloqué depuis l'environnement d'exécution. Les fiches viendront du workflow `data` (voir A_FAIRE_HUMAIN).
+- **Données embarquées** : 0 pharmacie, car Overpass est bloqué depuis l'environnement d'exécution. Les fiches viendront du workflow `data` (voir A_FAIRE_HUMAIN). _Mise à jour 2026-12-13 : le workflow `data` a tourné ; 267 fiches sont embarquées (voir D-012 et `docs/COUVERTURE.md`)._
 - **Jours fériés** : dates fixes, Vendredi saint et Ascension, `complete:false` ; les fêtes islamiques sont à ajouter par un humain.
 - **Ionic 9** : `@ionic/angular` exporte directement les composants autonomes (pas de sous-chemin `/standalone`).
 - **Réglages de l'application (Android)** : aucun plugin n'est embarqué ; l'écran de permission refusée affiche les instructions.
