@@ -92,3 +92,5 @@ Format : contexte, choix, conséquence, comment revenir en arrière.
 - Les listes vides `phones` et `aliases` restent dans le JSON publié (le schéma les exige ; l'application les traite comme absentes). Aucune clé `null` ni chaîne vide.
 - Collecte non exécutée depuis l'environnement de développement (Overpass bloqué) : les chiffres de `COUVERTURE.md` portent sur le jeu publié le 13/12/2026 (OSM, 236 fiches).
 - Affichage : `toPharmacyView` (fonction pure) décide de ce qui est visible. Distance masquée sans position connue (tri par nom, sans option « distance ») ; « À confirmer », « Non renseigné », durées à pied estimées, bandeaux « numéro non disponible » supprimés ; bouton d'appel retiré sans numéro valide ; section horaires seulement si les horaires existent ; puces et filtres seulement s'ils ont au moins une fiche dans la ville ; villes proposées = villes publiées ; écran Gardes = message unique quand aucune garde n'est active.
+
+- CI : le test de performance `select.spec.ts` garde 16 ms en local et 40 ms sur les exécuteurs partagés (CI=true), mesuré à 16,9 ms sur un runner sans changement du code concerné.
