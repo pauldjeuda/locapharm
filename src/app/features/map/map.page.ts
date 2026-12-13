@@ -13,6 +13,7 @@ import { SettingsService } from '../../core/system/settings.service';
 import { ThemeService } from '../../core/system/theme.service';
 import { LpDatePipe } from '../../shared/pipes/format.pipes';
 import { LpDataStatus } from '../../shared/ui/lp-data-status';
+import { LpIcon } from '../../shared/ui/lp-icon';
 import { LpBanner } from '../../shared/ui/lp-banner';
 import { LpButton } from '../../shared/ui/lp-button';
 import { LpChip } from '../../shared/ui/lp-chip';
@@ -40,6 +41,7 @@ import { FiltersSheet } from './filters-sheet';
     LpButton,
     LpEmptyState,
     LpDataStatus,
+    LpIcon,
     LpSkeleton,
     FiltersSheet,
     CityPicker,

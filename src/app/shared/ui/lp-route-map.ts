@@ -13,6 +13,7 @@ import {
 import { TranslocoPipe } from '@jsverse/transloco';
 import type { GeoJSONSource, LngLatBoundsLike, Map as MlMap, Marker } from 'maplibre-gl';
 import { circlePolygon } from '../../core/map/map-geo';
+import { loadMaplibre } from '../../core/map/ml-loader';
 import { MapStyleProvider } from '../../core/map/map-style';
 import { addRouteLayers, destinationElement, lineCollection, userElement } from './route-map-layers';
 import type { LngLat, Route } from '../../core/nav/route';
@@ -147,7 +148,7 @@ export class LpRouteMap {
 
   private async init(): Promise<void> {
     try {
-      const [ml, style] = await Promise.all([import('maplibre-gl'), this.styles.style(this.dark() ? 'dark' : 'light')]);
+      const [ml, style] = await Promise.all([loadMaplibre(), this.styles.style(this.dark() ? 'dark' : 'light')]);
       if (this.destroyed) return;
       this.ml = ml;
       const u = this.user();

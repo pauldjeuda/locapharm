@@ -16,27 +16,37 @@ type Kind = 'first' | 'offline' | 'server' | null;
   imports: [LpIcon, LpDatePipe, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (kind(); as k) {
+    @if (kind() === 'offline') {
+      <div class="flex items-center gap-3 rounded-full bg-lp-chip py-2 pl-4 pr-2" role="status">
+        <lp-icon name="cloud-offline-outline" [size]="20" />
+        <p class="min-w-0 flex-1 text-[13px] font-semibold leading-4 lp-wrap">
+          {{ 'system.offlineCompact' | transloco }}
+          @if (data.lastCheck()) {
+            · {{ data.lastCheck() | lpDate }}
+          }
+        </p>
+        <button
+          type="button"
+          class="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-lp-ink text-lp-onink disabled:opacity-50"
+          [attr.aria-label]="'common.retry' | transloco"
+          [disabled]="data.syncing()"
+          (click)="retry()"
+        >
+          <lp-icon name="refresh" [size]="18" />
+        </button>
+      </div>
+    } @else if (kind(); as k) {
       <section class="rounded-[28px] bg-lp-card p-5 shadow-sm" [attr.role]="k === 'server' ? 'alert' : 'status'">
         <div class="flex items-start gap-3">
           <span class="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-lp-chip">
-            <lp-icon
-              [name]="
-                k === 'server' ? 'alert-circle-outline' : k === 'first' ? 'download-outline' : 'cloud-offline-outline'
-              "
-              [size]="24"
-            />
+            <lp-icon [name]="k === 'server' ? 'alert-circle-outline' : 'download-outline'" [size]="24" />
           </span>
           <div class="min-w-0 flex-1">
             <h2 class="font-syne text-[18px] font-bold leading-6 lp-wrap">
               {{ 'system.' + k + 'Title' | transloco }}
             </h2>
             <p class="mt-1 text-[14px] leading-5 text-lp-muted lp-wrap">
-              @if (k === 'offline') {
-                {{ 'system.offlineText' | transloco: { date: (data.lastCheck() | lpDate) } }}
-              } @else {
-                {{ 'system.' + k + 'Text' | transloco }}
-              }
+              {{ 'system.' + k + 'Text' | transloco }}
             </p>
           </div>
         </div>
@@ -50,7 +60,7 @@ type Kind = 'first' | 'offline' | 'server' | null;
             <lp-icon name="refresh" [size]="18" />
             {{ (k === 'first' ? 'system.firstRetry' : 'common.retry') | transloco }}
           </button>
-          @if (k !== 'offline') {
+          @if (k) {
             <button
               type="button"
               class="min-h-[48px] w-full rounded-full border-2 border-lp-ink text-[14px] font-semibold"

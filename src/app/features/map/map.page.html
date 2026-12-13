@@ -94,7 +94,15 @@
       <div class="mt-4">
         <lp-button variant="outline" (pressed)="retry()">{{ 'common.retry' | transloco }}</lp-button>
       </div>
-      } @else { <lp-data-status class="mb-3 block" /> @if (isDutyEmpty()) {
+      } @else { <lp-data-status class="mb-3 block" />
+      <p
+        class="mb-3 flex items-center gap-2 rounded-xl bg-[#E8F5DC] px-3 py-2 text-[13px] leading-4 text-[#1F3318] dark:bg-[#2B3A26] dark:text-lp-fg"
+      >
+        <lp-icon name="warning" [size]="16" /><span
+          ><b>{{ 'disclaimer.title' | transloco }}</b> {{ 'disclaimer.callFirst' | transloco }}</span
+        >
+      </p>
+      @if (isDutyEmpty()) {
       <lp-banner tone="info">{{ 'map.dutyOutOfRadius' | transloco: { km: nearby.filters().radiusKm } }}</lp-banner>
       } @for (it of items(); track it.p.lpId) {
       <lp-pharmacy-row

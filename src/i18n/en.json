@@ -203,7 +203,11 @@
     "address": "Address and landmark",
     "noAddress": "Address not provided",
     "miniMap": "Pharmacy location",
-    "callAnyway": "Call before you travel."
+    "callAnyway": "Call before you travel.",
+    "birdFlight": "as the crow flies",
+    "viewOnMap": "View on map",
+    "callShort": "Call",
+    "actions": "Actions"
   },
   "duty": {
     "title": "Duty pharmacies",
@@ -332,7 +336,9 @@
     "firstTitle": "Initial setup",
     "firstText": "A first sync is needed to load the pharmacies of your city. Connect once: the app then works without internet.",
     "firstRetry": "Retry connection",
-    "emergencyDirectory": "Open the emergency directory"
+    "emergencyDirectory": "Open the emergency directory",
+    "offlineTextNoDate": "The list saved on your phone remains usable.",
+    "offlineCompact": "Offline: list saved on your phone"
   },
   "errors": {
     "network": "No connection. Try again when the network is back.",

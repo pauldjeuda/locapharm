@@ -4,7 +4,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { DataService } from '../../core/data/data.service';
 import { FavoritesService } from '../../core/data/favorites.service';
 import { PharmacyView } from '../../core/data/pharmacy-view';
-import { haversineM } from '../../core/geo/geo';
+import { CITY_NAMES, haversineM } from '../../core/geo/geo';
 import { LocationService } from '../../core/location/location.service';
 import { ActionsService } from '../../core/system/actions.service';
 import { ThemeService } from '../../core/system/theme.service';
@@ -74,6 +74,12 @@ export class PharmacyPage {
     const p = this.p();
     return p ? { lat: p.lat, lon: p.lon } : this.loc.origin();
   });
+
+  protected readonly cityName = computed(() => CITY_NAMES[this.p()?.city ?? 'douala'] ?? '');
+
+  protected viewOnMap(): void {
+    void this.router.navigateByUrl('/tabs/map');
+  }
 
   protected back(): void {
     if (history.length > 1) history.back();

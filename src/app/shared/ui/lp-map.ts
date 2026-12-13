@@ -13,6 +13,7 @@ import {
 import { TranslocoPipe } from '@jsverse/transloco';
 import type { GeoJSONSource, Map as MlMap, Marker } from 'maplibre-gl';
 import { circlePolygon, pharmaciesGeoJson } from '../../core/map/map-geo';
+import { loadMaplibre } from '../../core/map/ml-loader';
 import { MapStyleProvider } from '../../core/map/map-style';
 import { LogService } from '../../core/system/log.service';
 import type { ListItem } from '../../core/proximity/select';
@@ -108,6 +109,10 @@ export class LpMap {
         });
       }
     });
+    effect(() => {
+      const bottom = this.bottomPadding();
+      if (this.map && this.loaded) this.map.setPadding({ top: 0, left: 0, right: 0, bottom });
+    });
     effect(() => this.drawUser(this.user()));
     effect(() => {
       const dark = this.dark();
@@ -117,7 +122,7 @@ export class LpMap {
 
   private async init(): Promise<void> {
     try {
-      const [ml, style] = await Promise.all([import('maplibre-gl'), this.styles.style(this.dark() ? 'dark' : 'light')]);
+      const [ml, style] = await Promise.all([loadMaplibre(), this.styles.style(this.dark() ? 'dark' : 'light')]);
       if (this.destroyed) return;
       this.ml = ml;
       const c = this.center();
@@ -134,6 +139,8 @@ export class LpMap {
         touchPitch: false,
         fadeDuration: this.eco() ? 0 : 150,
       });
+      // Le centre de la carte est la zone visible au-dessus de la liste, pas l'écran entier.
+      this.map.setPadding({ top: 0, left: 0, right: 0, bottom: this.bottomPadding() });
       this.map.touchZoomRotate.disableRotation();
       this.map.on('dragstart', () => this.gesture.emit());
       let errors = 0;

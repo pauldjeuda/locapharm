@@ -19,3 +19,11 @@
 - Suivi de position continu (carte et guidage), arrêté en arrière-plan.
 - Correction du panneau : les boutons de la liste et le chevron reçoivent de nouveau les clics.
 - Preuve : `npm run verify`, tests unitaires du moteur (simulation), e2e `route.spec.ts` (position simulée qui avance, restant qui diminue). Non prouvé : rendu des tuiles et recette terrain (A_FAIRE_HUMAIN n° 16, 23, 24).
+
+## Audit des écrans (carte vide, maquettes)
+
+- **Cause de la carte vide** : MapLibre 6 charge son worker (`maplibre-gl-worker.mjs`) à côté du bundle ; le fichier n'était pas copié, le worker échouait (« Worker failed to load »). Les fichiers sont copiés dans `assets/maplibre/` et l'URL est fournie par `core/map/ml-loader.ts`. Prouvé par e2e (worker chargé, canevas visible). Les tuiles distantes restent non vérifiables depuis l'environnement (A_FAIRE_HUMAIN n° 16).
+- Carte : le centre tient compte de la liste (zone visible au-dessus du panneau).
+- Fiche pharmacie refaite d'après la maquette (titre et statut, adresse, distance, carte, horaires, téléphone, barre d'action) avec des données réelles uniquement ; services, « officine certifiée » et mentions de l'Ordre non repris : aucune source.
+- Écart volontaire : durées « min à pied » et carte SAMU de la maquette non reprises (durée non calculée sans itinéraire, numéros non vérifiés).
+- État hors ligne compact, date absente gérée.
