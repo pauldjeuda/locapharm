@@ -227,6 +227,13 @@
     "count": "{{count}} de garde"
   },
   "favorites": {
+    "chip": "{{count}} officines",
+    "chip1": "1 officine",
+    "offlineTitle": "Disponibilité hors-ligne",
+    "offlineText": "Ces {{count}} officines restent joignables par appel direct sans connexion internet.",
+    "offlineText1": "Cette officine reste joignable par appel direct sans connexion internet.",
+    "swipeLabel": "Glisser pour supprimer",
+    "walk": "~{{min}} min",
     "title": "Favoris",
     "kicker": "Carnet d'urgence",
     "count": "{{count}} pharmacies",

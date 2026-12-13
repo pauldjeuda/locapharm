@@ -227,6 +227,13 @@
     "count": "{{count}} on duty"
   },
   "favorites": {
+    "chip": "{{count}} pharmacies",
+    "chip1": "1 pharmacy",
+    "offlineTitle": "Available offline",
+    "offlineText": "These {{count}} pharmacies can still be called directly without an internet connection.",
+    "offlineText1": "This pharmacy can still be called directly without an internet connection.",
+    "swipeLabel": "Swipe to remove",
+    "walk": "~{{min}} min",
     "title": "Favorites",
     "kicker": "Emergency notebook",
     "count": "{{count}} pharmacies",
