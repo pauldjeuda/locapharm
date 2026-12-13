@@ -19,9 +19,18 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: node scripts/data/fetch-osm.mjs
+      - name: Collecte OSM (une requête par ville)
+        run: |
+          node scripts/data/fetch-osm.mjs douala
+          sleep 15
+          node scripts/data/fetch-osm.mjs yaounde
       - run: node scripts/data/run.mjs --embed
       - run: npm run data:validate
+      - uses: actions/upload-artifact@v4
+        with:
+          name: data-raw
+          path: data/raw
+          retention-days: 14
       - name: Ouvrir une branche de revue si le jeu change
         run: |
           git config user.name "locapharm-bot"
