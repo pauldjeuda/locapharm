@@ -1,9 +1,9 @@
 # Couverture des données
 
-Généré le 2026-12-13T19:44:17.389Z par `scripts/data/run.mjs`. Ne pas modifier à la main.
+Généré le 2026-12-15T23:23:15.094Z par `scripts/data/run.mjs`. Ne pas modifier à la main.
 
 **Total : 267 fiches** (douala 96, yaounde 171).
-Couvertures de gardes publiées : 0. Paires à revoir (`data/review.csv`) : 3.
+Couvertures de gardes publiées : 0. Paires à revoir (`data/review.csv`) : 0.
 
 | Champ | douala (n) | yaounde (n) | douala (%) | yaounde (%) |
 |---|---:|---:|---:|---:|
