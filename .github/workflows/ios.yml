@@ -1,17 +1,21 @@
 name: ios
 on:
   workflow_dispatch:
+  push:
+    branches: ['fix/**']
+    paths: ['ios/**', 'capacitor.config.ts', 'package*.json', '.github/workflows/ios.yml']
   pull_request:
     paths: ['ios/**', 'src/**', 'capacitor.config.ts', 'package*.json']
 permissions:
   contents: read
 jobs:
   simulator-build:
-    runs-on: macos-15
+    # Capacitor 9 exige Xcode 26 ; les Mac arm64 de GitHub sont souvent saturés (tâche annulée après 15 min).
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -19,4 +23,4 @@ jobs:
       - run: npm run build
       - run: npx cap sync ios
       - name: Build simulateur (sans signature)
-        run: xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
+        run: xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -configuration Debug CODE_SIGNING_ALLOWED=NO build

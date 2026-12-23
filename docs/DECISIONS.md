@@ -136,3 +136,11 @@ Les consignes système imposent de ne développer que sur la branche `claude/com
 ## D-020 — Détection de l'arrivée
 
 L'écran « Vous êtes arrivé » ne s'affichait pas. Cause principale probable sur Android : `interval` n'était pas fourni au plugin de localisation, qui reprend alors `timeout` (une position toutes les 15 s), alors que l'arrivée exige deux positions à 30 m ou moins. Désormais : une position par seconde pendant le guidage, toutes les 5 s ailleurs (batterie). L'arrivée est aussi reconnue quand le récepteur se tait 4 s après une position dans la zone, quand l'utilisateur est devant la pharmacie par un autre chemin que le tracé, et quand la longueur annoncée par le service diffère de celle du tracé. Le rayon reste de 30 m (50 m si précision faible, PLAN § 10.2). À moins de 150 m, le bouton « Je suis arrivé » permet de confirmer soi-même. Le retour du téléphone arrête le guidage. Au cap (réseau perdu), un recalcul est retenté toutes les 30 s. À valider sur téléphone.
+
+## D-021 — IPA non signé pour tester sur iPhone sans Mac
+
+Le propriétaire n'a ni Mac ni Xcode. Le workflow `ios-ipa` compile sur un Mac de GitHub (`macos-26-intel`, Capacitor 9 exige Xcode 26) et produit un IPA **non signé**, téléchargeable dans l'onglet Actions. La signature se fait sur le PC du testeur avec son propre identifiant Apple (Sideloadly) : aucun secret Apple dans le dépôt. Limites d'un compte gratuit : 7 jours, puis réinstallation. Pour l'App Store ou TestFlight, le compte Apple Developer reste nécessaire.
+
+## D-022 — Pipelines fiables
+
+Causes des échecs et corrections : (1) les Mac arm64 de GitHub étaient saturés, tâches annulées : passage à `macos-26-intel` ; (2) le contrôle des messages de commit échouait sur toute PR, faute d'historique : `fetch-depth: 0` ; (3) la collecte OpenStreetMap dépendait d'un serveur souvent en 502 et d'un secours qui renvoyait toujours du XML : trois serveurs, contrôle de complétude et de fraîcheur. Une panne passagère des serveurs publics donne un avertissement ; l'échec est réservé à plus de 7 jours sans collecte. Les actions GitHub sont passées aux versions Node 24. Les branches `fix/**` sont compilées, sans publier d'APK ni de données.
