@@ -2,8 +2,8 @@ name: data
 on:
   workflow_dispatch:
   push:
-    branches: ['claude/**']
-    paths: ['.github/workflows/data.yml', 'scripts/data/fetch-osm.mjs']
+    branches: ['claude/**', 'fix/**']
+    paths: ['.github/workflows/data.yml', 'scripts/data/fetch-osm.mjs', 'scripts/data/lib/overpass.mjs']
   schedule:
     - cron: '17 3 * * *'
 permissions:
@@ -11,33 +11,47 @@ permissions:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - name: Collecte OSM (une requête par ville)
+        id: osm
         run: |
-          node scripts/data/fetch-osm.mjs douala
-          sleep 15
-          node scripts/data/fetch-osm.mjs yaounde
+          rc=0
+          { node scripts/data/fetch-osm.mjs douala && sleep 15 && node scripts/data/fetch-osm.mjs yaounde; } || rc=$?
+          if [ "$rc" -eq 0 ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          [ "$rc" -eq 75 ] || exit "$rc"
+          # Services publics en panne : les données en place restent valables. Échec seulement si cela dure plus de 7 jours.
+          echo "ok=false" >> "$GITHUB_OUTPUT"
+          last="$(git ls-remote --heads origin 'data/refresh-*' | grep -oE 'refresh-[0-9]{8}' | cut -c9- | sort | tail -1)"
+          if [ -n "$last" ] && [ "$(( ( $(date +%s) - $(date -d "$last" +%s) ) / 86400 ))" -gt 7 ]; then
+            echo "::error::OpenStreetMap injoignable et dernière collecte réussie le $last (plus de 7 jours)."
+            exit 1
+          fi
+          echo "::warning::OpenStreetMap injoignable aujourd'hui : aucune mise à jour, nouvel essai demain. Dernière collecte : ${last:-inconnue}."
       - name: Collecte Overture Maps (complément ; un échec ne bloque pas la publication OSM)
+        if: steps.osm.outputs.ok == 'true'
         continue-on-error: true
         run: |
           pip install overturemaps
           node scripts/data/fetch-overture.mjs douala
           node scripts/data/fetch-overture.mjs yaounde
       - run: node scripts/data/run.mjs --embed
+        if: steps.osm.outputs.ok == 'true'
       - run: npm run data:validate
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
+        if: steps.osm.outputs.ok == 'true'
         with:
           name: data-raw
           path: data/raw
           retention-days: 14
       - name: Ouvrir une branche de revue si le jeu change
+        if: steps.osm.outputs.ok == 'true' && !startsWith(github.ref_name, 'fix/')
         env:
           BASE: ${{ github.event.repository.default_branch }}
         run: |

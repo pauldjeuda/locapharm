@@ -1,0 +1,59 @@
+name: ios-ipa
+# IPA non signé pour un iPhone réel, sans Mac ni compte payant : la signature se fait sur le PC du testeur (Sideloadly).
+# Aucun certificat ni identifiant Apple ici.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['fix/**']
+    paths: ['ios/**', 'capacitor.config.ts', '.github/workflows/ios-ipa.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ipa:
+    # Capacitor 9 exige Xcode 26 ; les Mac arm64 de GitHub sont souvent saturés (tâche annulée après 15 min).
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync ios
+      - name: Compiler pour iPhone (sans signature)
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          VERSION="$(node -p "require('./package.json').version")"
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/ios \
+            MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee xcodebuild.log | grep -E "error:|warning: .*deploy|BUILD|Resolved|Compiling" || { grep -n "error" xcodebuild.log | head -40; exit 1; }
+      - name: Assembler et contrôler l'IPA
+        run: |
+          APP=build/ios/Build/Products/Release-iphoneos/App.app
+          test -f "$APP/public/index.html"
+          lipo -archs "$APP/App" | grep -w arm64
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' -c 'Print :CFBundleShortVersionString' -c 'Print :MinimumOSVersion' "$APP/Info.plist"
+          mkdir -p out/Payload
+          cp -R "$APP" out/Payload/
+          (cd out && zip -qry Locapharm-iPhone.ipa Payload && rm -rf Payload)
+          ls -lh out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Locapharm-iPhone
+          path: out/Locapharm-iPhone.ipa
+          if-no-files-found: error
+          retention-days: 30
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: journal-xcodebuild
+          path: xcodebuild.log
+          retention-days: 7

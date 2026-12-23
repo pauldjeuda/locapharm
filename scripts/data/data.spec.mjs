@@ -13,6 +13,7 @@ import {
 import { coverageMarkdown, reviewCsv } from './lib/coverage.mjs';
 import { applyOverrides } from './lib/overrides.mjs';
 import { buildPublication, sha256 } from './lib/publish-lib.mjs';
+import { ENDPOINTS, parseOverpass, queryOverpass } from './lib/overpass.mjs';
 import { fromOsm, fromOverture } from './lib/sources.mjs';
 import { checkHolidays, dropGuard, validateDuty, validatePharmacies } from './lib/validate-lib.mjs';
 import { ulid } from './lib/ulid.mjs';
@@ -368,4 +369,40 @@ describe('champs facultatifs et règle d’or', () => {
     expect(r.pharmacies[0].services).toEqual(['Garde de nuit']);
     expect(r.pharmacies[0].landmark).toBe('face Marché');
   });
+});
+
+describe('Overpass : serveurs publics instables', () => {
+  const good = JSON.stringify({ osm3s: { timestamp_osm_base: '2026-12-22T00:00:00Z' }, elements: [{ id: 1 }] });
+  const now = () => Date.parse('2026-12-23T00:00:00Z');
+  const quiet = { sleep: async () => undefined, log: () => undefined, now };
+
+  it('passe au serveur suivant après une erreur 502 puis une page XML', async () => {
+    const answers = [new Response('', { status: 502 }), new Response('<?xml version="1.0"?>'), new Response(good)];
+    const seen = [];
+    const json = await queryOverpass('q', { ...quiet, fetchFn: async (u) => (seen.push(u), answers.shift()) });
+    expect(json.elements).toHaveLength(1);
+    expect(seen).toEqual(ENDPOINTS);
+  });
+  it('renvoie null quand tout est indisponible, après trois tours', async () => {
+    let n = 0;
+    const json = await queryOverpass('q', {
+      ...quiet,
+      fetchFn: async () => {
+        n++;
+        throw new Error('fetch failed');
+      },
+    });
+    expect(json).toBeNull();
+    expect(n).toBe(3 * ENDPOINTS.length);
+  });
+  it.each([
+    ['page XML', '<?xml version="1.0"?><p>rate limited</p>', /non JSON \(rate limited\)/],
+    ['résultat tronqué', JSON.stringify({ remark: 'runtime error', elements: [{}] }), /incomplet/],
+    ['vide', JSON.stringify({ elements: [] }), /sans éléments/],
+    [
+      'périmé',
+      JSON.stringify({ osm3s: { timestamp_osm_base: '2026-12-01T00:00:00Z' }, elements: [{}] }),
+      /plus de 7 jours/,
+    ],
+  ])('refuse : %s', (_, text, err) => expect(() => parseOverpass(text, now())).toThrow(err));
 });
