@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { APP_CONFIG } from '../../core/config/app-config';
@@ -17,7 +17,7 @@ import { LpIcon } from '../../shared/ui/lp-icon';
   host: { class: 'ion-page' },
   template: `
     <div
-      class="flex h-full w-full flex-col overflow-y-auto bg-lp-bg px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-[max(env(safe-area-inset-top),32px)] text-lp-fg"
+      class="flex h-full w-full flex-col overflow-y-auto bg-lp-bg px-5 pb-[max(var(--lp-safe-bottom),20px)] pt-[max(var(--lp-safe-top),32px)] text-lp-fg"
     >
       <div class="flex flex-1 flex-col items-center justify-center text-center">
         <div class="flex h-24 w-24 items-center justify-center rounded-full bg-lp-accent text-lp-ink">
@@ -74,13 +74,20 @@ export class ArrivedPage {
   private readonly router = inject(Router);
   private readonly t = inject(TranslocoService);
 
-  protected readonly p = computed(() => this.data.byId(this.lpId()));
+  protected readonly p = computed(() => this.data.byId(this.lpId()) ?? this.nav.dest() ?? undefined);
   private readonly vm = computed(() => {
     const p = this.p();
     return p ? toPharmacyView(p, { status: null, distanceM: null }) : null;
   });
   protected readonly address = computed(() => this.vm()?.addressLine ?? '');
   protected readonly canCall = computed(() => !!this.vm()?.canCall);
+
+  constructor() {
+    // Sortie par le bouton retour du téléphone : même nettoyage que « Terminer ».
+    inject(DestroyRef).onDestroy(() => {
+      if (this.nav.phase() === 'arrived') this.nav.finish();
+    });
+  }
 
   protected call(): void {
     const p = this.p();

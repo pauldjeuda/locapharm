@@ -296,6 +296,67 @@ describe('NavigationEngine : scénarios du simulateur', () => {
   });
 });
 
+describe("Arrivée : cas réels où l'écran ne s'affichait pas", () => {
+  it('une seule position dans la zone puis silence (utilisateur arrêté) : arrivé après 4 s', () => {
+    const route = makeRoute('foot');
+    const e = new NavigationEngine(route);
+    traceAlong(route, { speedMps: 20, hz: 1, toM: route.distanceM - 40 }).forEach((f) => e.update(f));
+    const f = traceAlong(route, { speedMps: 1, fromM: route.distanceM - 25, toM: route.distanceM - 25 })[0] as Fix;
+    const at = 500_000;
+    expect(e.update({ ...f, at }).phase).toBe('navigating');
+    expect(e.tick(at + 2000).phase).toBe('navigating');
+    expect(e.tick(at + 4000).phase).toBe('arrived');
+  });
+
+  it('silence loin de la pharmacie : jamais arrivé', () => {
+    const route = makeRoute('car');
+    const e = new NavigationEngine(route);
+    const t = traceAlong(route, { speedMps: 10, toM: route.distanceM - 200 });
+    t.forEach((f) => e.update(f));
+    expect(e.tick(last(t).at + 60_000).phase).toBe('navigating');
+  });
+
+  it.each([0.9, 1.05, 1.2])('longueur annoncée × %f : arrive au bout, pas avant', (k) => {
+    const base = makeRoute('car');
+    const route = { ...base, distanceM: base.distanceM * k };
+    const total = last(base.cum);
+    expect(last(run(route, traceAlong(base, { speedMps: 8, toM: total - 60 }))).phase).toBe('navigating');
+    const end = last(run(route, traceAlong(base, { speedMps: 8 })));
+    expect(end.phase).toBe('arrived');
+    expect(end.remainingM).toBeLessThan(35);
+  });
+
+  it('pharmacie à 80 m de la rue, atteinte à pied par un raccourci hors du tracé', () => {
+    const route = makeRoute('foot');
+    const dest = offsetPoint(last(route.coords), 0, 80);
+    const e = new NavigationEngine(route, { dest });
+    let s = e.current;
+    for (let i = 0; i <= 60; i++) {
+      const p = offsetPoint(dest, 0, 150 - i * 2.5);
+      s = e.update({ lat: p[1], lon: p[0], accuracyM: 8, at: i * 2000, speedMps: 1.25 });
+    }
+    expect(s.phase).toBe('arrived');
+  });
+
+  it('en voiture, passer vite devant la pharmacie loin de la fin du tracé : pas arrivé', () => {
+    const route = makeRoute('car');
+    const dest = offsetPoint([9.7, 4.05], 90, 300);
+    const e = new NavigationEngine(route, { dest });
+    const states = traceAlong(route, { speedMps: 12, toM: 550 }).map((f) => e.update(f));
+    expect(states.some((s) => s.phase === 'arrived')).toBe(false);
+  });
+
+  it("la boussole seule tourne la flèche sans déclarer le GPS faible ni perdre l'arrivée en cours", () => {
+    const route = makeRoute('foot');
+    const e = new NavigationEngine(route);
+    e.update({ lat: 4.05, lon: 9.7, accuracyM: 5, at: 0, speedMps: 0 });
+    let s = e.current;
+    for (let i = 0; i < 20; i++) s = e.turn(200);
+    expect(s.gpsWeak).toBe(false);
+    expect(Math.abs(s.headingDeg - 200)).toBeLessThan(5);
+  });
+});
+
 describe('Consignes', () => {
   it.each<[TravelMode, number[]]>([
     ['foot', [50, 15]],

@@ -52,6 +52,8 @@ export interface EngineOptions {
   offRouteCount?: number;
   /** Durée hors tracé requise (ms) */
   offRouteMs?: number;
+  /** Position réelle de la pharmacie : le tracé s'arrête sur la rue la plus proche, parfois à des dizaines de mètres. */
+  dest?: LngLat | null;
 }
 
 const MAX_ACCURACY_M = 100;
@@ -60,6 +62,10 @@ const MAX_BACKTRACK_M = 30;
 const WEAK_ACCURACY_M = 50;
 const WEAK_SILENCE_MS = 8000;
 const COMPASS_SPEED_MPS = 1.5;
+/** Dernière position dans la zone d'arrivée puis silence du récepteur (utilisateur arrêté) : arrivée confirmée. */
+const ARRIVAL_DWELL_MS = 4000;
+/** Reste à parcourir en dessous duquel la proximité directe de la pharmacie suffit, même en roulant. */
+const DIRECT_ARRIVAL_REMAINING_M = 200;
 const WINDOW_BEHIND = 3;
 const WINDOW_AHEAD = 60;
 
@@ -76,6 +82,9 @@ export class NavigationEngine {
   private offSince: number | null = null;
   private arrivedCount = 0;
   private heading = 0;
+  private lastSpeed = 0;
+  /** Longueur géométrique du tracé : seule référence cohérente avec la progression (celle annoncée par le service diffère). */
+  private readonly totalM: number;
   private readonly announced = new Set<string>();
   private readonly opts: Required<EngineOptions>;
   private state: NavState;
@@ -84,7 +93,8 @@ export class NavigationEngine {
     readonly route: Route,
     opts: EngineOptions = {},
   ) {
-    this.opts = { offRouteMinM: 40, offRouteCount: 3, offRouteMs: 5000, ...opts };
+    this.opts = { offRouteMinM: 40, offRouteCount: 3, offRouteMs: 5000, dest: null, ...opts };
+    this.totalM = route.cum[route.cum.length - 1] ?? route.distanceM;
     this.heading = route.coords.length > 1 ? bearingDeg(route.coords[0] as LngLat, route.coords[1] as LngLat) : 0;
     this.state = this.build('navigating', route.coords[0] as LngLat, 0, 0, false, null, true);
   }
@@ -118,6 +128,7 @@ export class NavigationEngine {
 
     // Cap : GPS au-delà de 1,5 m/s, sinon boussole (filtre circulaire), sinon direction du tracé.
     const speed = fix.speedMps ?? this.impliedSpeed(prev, fix);
+    this.lastSpeed = speed;
     const target =
       speed > COMPASS_SPEED_MPS && fix.headingDeg != null && Number.isFinite(fix.headingDeg)
         ? fix.headingDeg
@@ -140,9 +151,16 @@ export class NavigationEngine {
       this.offSince !== null &&
       fix.at - this.offSince >= this.opts.offRouteMs;
 
-    const remaining = Math.max(0, this.route.distanceM - Math.min(this.route.distanceM, alongSafe));
+    const remaining = Math.max(0, this.totalM - alongSafe);
     const arrivalR = fix.accuracyM > WEAK_ACCURACY_M ? 50 : 30;
-    this.arrivedCount = remaining <= arrivalR && d <= Math.max(arrivalR, limit) ? this.arrivedCount + 1 : 0;
+    const onRoute = remaining <= arrivalR && d <= Math.max(arrivalR, limit);
+    // Devant la pharmacie par un autre chemin que le tracé. En roulant loin de la fin du tracé (voie opposée), on ne conclut pas.
+    const dest = this.opts.dest;
+    const direct =
+      !!dest &&
+      distM(p, dest) <= arrivalR &&
+      (remaining <= DIRECT_ARRIVAL_REMAINING_M || off || speed <= COMPASS_SPEED_MPS);
+    this.arrivedCount = onRoute || direct ? this.arrivedCount + 1 : 0;
     const arrived = this.arrivedCount >= 2;
 
     const announce = off || arrived ? null : this.announcement(alongSafe);
@@ -158,8 +176,24 @@ export class NavigationEngine {
     return this.state;
   }
 
-  /** Silence du récepteur : à appeler périodiquement avec l'heure courante. Extrapolation limitée à 10 s côté appelant. */
+  /** Boussole seule (aucune nouvelle position) : tourne la flèche à l'arrêt, sans toucher à l'état du GPS. */
+  turn(compassDeg: number | null): NavState {
+    if (compassDeg === null || !Number.isFinite(compassDeg) || this.lastSpeed > COMPASS_SPEED_MPS) return this.state;
+    this.heading = lerpAngle(this.heading, compassDeg, 0.35);
+    this.state = { ...this.state, headingDeg: this.heading, announce: null };
+    return this.state;
+  }
+
+  /**
+   * Silence du récepteur : à appeler périodiquement avec l'heure courante (même horloge que les positions).
+   * Un récepteur se tait souvent quand on ne bouge plus : entré dans la zone d'arrivée puis silence = arrivé.
+   */
   tick(now: number): NavState {
+    if (this.state.phase === 'arrived') return this.state;
+    if (this.arrivedCount > 0 && now - this.lastAt >= ARRIVAL_DWELL_MS) {
+      this.state = { ...this.state, phase: 'arrived', announce: null };
+      return this.state;
+    }
     if (this.last && now - this.lastAt > WEAK_SILENCE_MS && !this.state.gpsWeak) {
       this.state = { ...this.state, gpsWeak: true, announce: null };
     }
@@ -240,7 +274,7 @@ export class NavigationEngine {
     const r = this.route;
     const next = this.nextIndex(along);
     const nextStep = r.steps[next];
-    const remainingM = Math.max(0, r.distanceM - Math.min(r.distanceM, along));
+    const remainingM = this.totalM > 0 ? (r.distanceM * Math.max(0, this.totalM - along)) / this.totalM : 0;
     return {
       phase,
       snapped,

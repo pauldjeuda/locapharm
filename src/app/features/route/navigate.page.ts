@@ -50,7 +50,7 @@ import { LpRouteMap, type RouteUser } from '../../shared/ui/lp-route-map';
         (failed)="mapFailed.set(true)"
       />
 
-      <div class="absolute inset-x-0 top-0 space-y-2 px-4 pt-[max(env(safe-area-inset-top),12px)]">
+      <div class="absolute inset-x-0 top-0 space-y-2 px-4 pt-[max(var(--lp-safe-top),12px)]">
         <div
           class="flex justify-center gap-1 rounded-full bg-lp-card p-1 text-[12px] font-semibold shadow-md"
           role="status"
@@ -72,7 +72,7 @@ import { LpRouteMap, type RouteUser } from '../../shared/ui/lp-route-map';
             <div class="min-w-0 flex-1">
               <div class="text-[26px] font-bold leading-7">{{ distNext() }}</div>
               <div class="truncate text-[15px]">{{ instruction() }}</div>
-              @if (st.name) {
+              @if (st.name && !nav.headingOnly()) {
                 <div class="truncate text-[13px] opacity-70">{{ st.name }}</div>
               }
             </div>
@@ -114,17 +114,16 @@ import { LpRouteMap, type RouteUser } from '../../shared/ui/lp-route-map';
         </button>
       </div>
 
-      <div
-        class="absolute bottom-[calc(240px+env(safe-area-inset-bottom))] left-4 flex h-16 w-16 flex-col items-center justify-center rounded-full bg-lp-card shadow-md"
-        aria-hidden="true"
-      >
-        <span class="text-[20px] font-bold leading-5">{{ speedKmh() }}</span>
-        <span class="text-[9px] font-semibold text-lp-muted">{{ 'nav.speedUnit' | transloco }}</span>
-      </div>
-
       <section
-        class="absolute inset-x-0 bottom-0 rounded-t-3xl bg-lp-card px-5 pb-[max(env(safe-area-inset-bottom),16px)] pt-4 shadow-[0_-8px_24px_rgba(0,0,0,.18)]"
+        class="absolute inset-x-0 bottom-0 rounded-t-3xl bg-lp-card px-5 pb-[max(var(--lp-safe-bottom),16px)] pt-4 shadow-[0_-8px_24px_rgba(0,0,0,.18)]"
       >
+        <div
+          class="absolute -top-20 left-4 flex h-16 w-16 flex-col items-center justify-center rounded-full bg-lp-card shadow-md"
+          aria-hidden="true"
+        >
+          <span class="text-[20px] font-bold leading-5">{{ speedKmh() }}</span>
+          <span class="text-[9px] font-semibold text-lp-muted">{{ 'nav.speedUnit' | transloco }}</span>
+        </div>
         <div
           class="mb-3 h-1.5 overflow-hidden rounded-full bg-lp-chip"
           role="progressbar"
@@ -139,16 +138,27 @@ import { LpRouteMap, type RouteUser } from '../../shared/ui/lp-route-map';
             <div class="text-[22px] font-bold leading-6">{{ remainingTime() }} · {{ remainingDist() }}</div>
             <div class="text-[13px] text-lp-muted">{{ 'nav.arrivalAt' | transloco: { time: eta() } }}</div>
           </div>
-          <button
-            type="button"
-            class="flex h-12 w-12 flex-none items-center justify-center rounded-full border-2 border-lp-ink"
-            [attr.aria-label]="'nav.callPharmacy' | transloco"
-            (click)="call()"
-          >
-            <lp-icon name="call" [size]="22" />
-          </button>
+          @if (nav.dest()?.phones?.length) {
+            <button
+              type="button"
+              class="flex h-12 w-12 flex-none items-center justify-center rounded-full border-2 border-lp-ink"
+              [attr.aria-label]="'nav.callPharmacy' | transloco"
+              (click)="call()"
+            >
+              <lp-icon name="call" [size]="22" />
+            </button>
+          }
         </div>
         <div class="mt-1 truncate text-[14px] font-semibold">{{ nav.dest()?.name }}</div>
+        @if (nav.near()) {
+          <button
+            type="button"
+            class="mt-3 min-h-12 w-full rounded-full bg-lp-ink py-3 text-[14px] font-semibold text-lp-onink"
+            (click)="nav.arrive()"
+          >
+            {{ 'nav.iArrived' | transloco }}
+          </button>
+        }
         <button
           type="button"
           class="mt-3 w-full rounded-full bg-lp-danger py-3 text-[14px] font-semibold text-white"
@@ -212,17 +222,24 @@ export class NavigatePage {
     return s ? (this.nav.route()?.steps[s.nextStep] ?? null) : null;
   });
   protected readonly rotation = computed(() => {
+    const d = this.nav.direct();
+    if (this.nav.headingOnly() && d) return d.bearingDeg - (this.nav.state()?.headingDeg ?? 0);
     const st = this.step();
     return st ? arrowRotation(st) : 0;
   });
   protected readonly instruction = computed(() => {
+    if (this.nav.headingOnly()) return this.nav.dest()?.name ?? '';
     const st = this.step();
     if (!st) return '';
+    // « Vous êtes arrivé » serait faux tant qu'il reste du chemin.
+    if (st.kind === 'arrive' && (this.nav.state()?.distToNextM ?? 0) > 30) return this.t.translate('nav.destination');
     const i = maneuverInstruction(st);
     return this.t.translate(i.key, i.params);
   });
-  protected readonly distNext = computed(() => this.dist(this.nav.state()?.distToNextM ?? 0));
-  protected readonly remainingDist = computed(() => this.dist(this.nav.state()?.remainingM ?? 0));
+  protected readonly distNext = computed(() => this.dist(this.directM() ?? this.nav.state()?.distToNextM ?? 0));
+  protected readonly remainingDist = computed(() => this.dist(this.directM() ?? this.nav.state()?.remainingM ?? 0));
+  /** Au cap : distance directe, car le tracé n'est plus suivi. */
+  private readonly directM = computed(() => (this.nav.headingOnly() ? this.nav.direct()?.distanceM : undefined));
   protected readonly remainingTime = computed(() => {
     const { h, m } = splitDuration(this.nav.state()?.remainingS ?? 0);
     const txt = h > 0 ? this.t.translate('nav.hours', { h, m }) : this.t.translate('nav.minutes', { n: m });
@@ -232,16 +249,26 @@ export class NavigatePage {
   protected readonly progress = computed(() => {
     const r = this.nav.route();
     const s = this.nav.state();
-    return r && s && r.distanceM > 0 ? Math.min(100, Math.max(0, Math.round((s.alongM / r.distanceM) * 100))) : 0;
+    return r && s && r.distanceM > 0
+      ? Math.min(100, Math.max(0, Math.round((1 - s.remainingM / r.distanceM) * 100)))
+      : 0;
   });
+
+  /** Sortie volontaire : l'effet ci-dessous ne doit plus renvoyer vers l'aperçu. */
+  private leaving = false;
 
   constructor() {
     effect(() => {
       const ph = this.nav.phase();
+      if (this.leaving) return;
       if (ph === 'arrived') void this.router.navigate(['/arrived', this.lpId()], { replaceUrl: true });
       else if (ph !== 'navigating') void this.router.navigate(['/route', this.lpId()], { replaceUrl: true });
     });
-    inject(DestroyRef).onDestroy(() => undefined);
+    // Retour du téléphone : sans cet écran, le guidage continuerait en silence et l'arrivée ne s'afficherait jamais.
+    inject(DestroyRef).onDestroy(() => {
+      this.leaving = true;
+      if (this.nav.phase() === 'navigating') this.nav.finish();
+    });
   }
 
   protected recenter(): void {
@@ -250,11 +277,12 @@ export class NavigatePage {
   }
 
   protected call(): void {
-    const p = this.data.byId(this.lpId());
+    const p = this.nav.dest() ?? this.data.byId(this.lpId());
     if (p) this.actions.call(p);
   }
 
   protected finish(): void {
+    this.leaving = true;
     this.nav.finish();
     void this.router.navigate(['/pharmacy', this.lpId()], { replaceUrl: true });
   }
