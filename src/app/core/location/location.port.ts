@@ -19,5 +19,9 @@ export abstract class LocationPort {
   abstract request(): Promise<PermissionLevel>;
   abstract current(timeoutMs?: number): Promise<GeoPosition>;
   /** Suivi continu ; renvoie la fonction d'arrêt. Les erreurs ponctuelles sont signalées sans interrompre le suivi. */
-  abstract watch(onPosition: (p: GeoPosition) => void, onError: (e: AppError) => void): Promise<() => void>;
+  abstract watch(
+    onPosition: (p: GeoPosition) => void,
+    onError: (e: AppError) => void,
+    intervalMs?: number,
+  ): Promise<() => void>;
 }

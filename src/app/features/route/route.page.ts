@@ -15,6 +15,7 @@ import {
 import { Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { DataService } from '../../core/data/data.service';
+import { FavoritesService } from '../../core/data/favorites.service';
 import { formatDistance } from '../../core/geo/geo';
 import { LocationService } from '../../core/location/location.service';
 import { etaClock, splitDuration } from '../../core/nav/format';
@@ -50,6 +51,7 @@ export class RoutePage {
   protected readonly nav = inject(NavigationService);
   protected readonly theme = inject(ThemeService);
   private readonly data = inject(DataService);
+  private readonly favs = inject(FavoritesService);
   private readonly loc = inject(LocationService);
   private readonly actions = inject(ActionsService);
   private readonly platform = inject(PlatformService);
@@ -65,7 +67,10 @@ export class RoutePage {
   /** Hauteur réelle de la feuille : le tracé est cadré dans la zone de carte restée visible. */
   protected readonly sheetH = signal(360);
   private readonly sheet = viewChild<ElementRef<HTMLElement>>('sheet');
-  protected readonly pharmacy = computed(() => this.data.byId(this.lpId()));
+  protected readonly pharmacy = computed(
+    // Un favori retiré des données garde sa copie : l'itinéraire reste possible.
+    () => this.data.byId(this.lpId()) ?? this.favs.list().find((f) => f.lpId === this.lpId())?.snapshot,
+  );
   protected readonly dest = computed(() => this.pharmacy() ?? null);
   protected readonly route = this.nav.route;
   protected readonly hasPosition = computed(() => !!this.loc.position());

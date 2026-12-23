@@ -104,7 +104,7 @@ textarea {
 }
 button {
   background: none;
-  border: 0;
+  border: 0 solid; /* « 0 » seul remet le style à « none » : les boutons à contour perdaient leur bordure */
   padding: 0;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;

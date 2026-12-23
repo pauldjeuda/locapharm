@@ -66,6 +66,7 @@ export class LocationService {
   private stopWatch: (() => void) | undefined;
   private watchers = 0;
   private starting = false;
+  private guidance = false;
   /** Vrai tant que le suivi continu est actif. */
   readonly tracking = signal(false);
 
@@ -76,10 +77,7 @@ export class LocationService {
         this.stopWatch?.();
         this.stopWatch = undefined;
         this.tracking.set(false);
-      } else if (this.watchers > 0 && !this.stopWatch) {
-        this.watchers--;
-        void this.startTracking();
-      }
+      } else void this.ensureWatch();
     };
     document.addEventListener('visibilitychange', onVis);
     inject(DestroyRef).onDestroy(() => document.removeEventListener('visibilitychange', onVis));
@@ -91,16 +89,30 @@ export class LocationService {
    */
   async startTracking(): Promise<void> {
     this.watchers++;
-    if (this.stopWatch || this.starting) return;
-    if (this.permission() !== 'precise' && this.permission() !== 'approximate') {
-      this.permission.set(await this.port.check());
-      if (this.permission() !== 'precise' && this.permission() !== 'approximate') {
-        this.watchers = Math.max(0, this.watchers - 1);
-        return;
-      }
-    }
+    await this.ensureWatch();
+  }
+
+  /** Guidage : une position par seconde. Hors guidage : toutes les 5 s, pour la batterie. */
+  async setGuidance(on: boolean): Promise<void> {
+    if (this.guidance === on) return;
+    this.guidance = on;
+    if (!this.stopWatch) return;
+    this.stopWatch();
+    this.stopWatch = undefined;
+    await this.ensureWatch();
+  }
+
+  /**
+   * Démarre le suivi si quelqu'un le demande et que c'est permis. Sans autorisation, la demande reste en attente :
+   * le suivi démarre dès que l'autorisation est accordée (voir `locate`).
+   */
+  private async ensureWatch(): Promise<void> {
+    if (this.watchers === 0 || this.stopWatch || this.starting || document.visibilityState === 'hidden') return;
     this.starting = true;
+    const guidance = this.guidance;
     try {
+      if (!this.allowed()) this.permission.set(await this.port.check());
+      if (!this.allowed()) return;
       this.stopWatch = await this.port.watch(
         (p) => this.onFix(p),
         (e) => {
@@ -108,14 +120,26 @@ export class LocationService {
           if (e.code === 'GPS_OFF') this.permission.set('gps_off');
           else if (e.code === 'PERMISSION') this.permission.set('denied');
         },
+        guidance ? 1000 : 5000,
       );
       this.tracking.set(true);
-      if (this.watchers === 0) this.stopTracking(true);
     } catch (e) {
       this.error.set(AppError.from(e));
     } finally {
       this.starting = false;
     }
+    if (!this.stopWatch) return;
+    // La demande a pu changer pendant le démarrage.
+    if (this.watchers === 0 || (document.visibilityState as string) === 'hidden' || guidance !== this.guidance) {
+      this.stopWatch();
+      this.stopWatch = undefined;
+      this.tracking.set(false);
+      await this.ensureWatch();
+    }
+  }
+
+  private allowed(): boolean {
+    return this.permission() === 'precise' || this.permission() === 'approximate';
   }
 
   stopTracking(force = false): void {
@@ -147,6 +171,9 @@ export class LocationService {
     try {
       this.position.set(await this.port.current());
       this.manual.set(null);
+      // La demande de position a pu accorder l'autorisation : le suivi en attente démarre maintenant.
+      if (!this.allowed()) this.permission.set(await this.port.check());
+      void this.ensureWatch();
     } catch (e) {
       const err = AppError.from(e);
       this.error.set(err);

@@ -25,6 +25,18 @@ function toError(e: unknown): AppError {
   return new AppError('TIMEOUT');
 }
 
+/**
+ * Android : sans `interval`, le plugin reprend `timeout`, soit une position toutes les 15 s seulement. Le guidage devenait
+ * saccadé et l'arrivée (deux positions près de la pharmacie) n'était pas détectée. L'intervalle est donc explicite.
+ */
+export const watchOptions = (intervalMs: number) => ({
+  enableHighAccuracy: true,
+  timeout: 15_000,
+  maximumAge: 0,
+  interval: intervalMs,
+  minimumUpdateInterval: intervalMs,
+});
+
 @Injectable({ providedIn: 'root' })
 export class CapacitorLocation extends LocationPort {
   private level(p: { location: string; coarseLocation: string }): PermissionLevel {
@@ -62,14 +74,15 @@ export class CapacitorLocation extends LocationPort {
     }
   }
 
-  async watch(onPosition: (p: GeoPosition) => void, onError: (e: AppError) => void): Promise<() => void> {
-    const id = await Geolocation.watchPosition(
-      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 },
-      (p, err) => {
-        if (err || !p) onError(toError(err));
-        else onPosition(toPosition(p));
-      },
-    );
+  async watch(
+    onPosition: (p: GeoPosition) => void,
+    onError: (e: AppError) => void,
+    intervalMs = 5000,
+  ): Promise<() => void> {
+    const id = await Geolocation.watchPosition(watchOptions(intervalMs), (p, err) => {
+      if (err || !p) onError(toError(err));
+      else onPosition(toPosition(p));
+    });
     return () => void Geolocation.clearWatch({ id });
   }
 }

@@ -139,6 +139,7 @@
     </p>
 
     <div class="mt-3 flex items-center gap-3">
+      @if (dest()?.phones?.length) {
       <button
         type="button"
         class="flex h-14 w-14 flex-none items-center justify-center rounded-full bg-lp-chip"
@@ -147,7 +148,7 @@
       >
         <lp-icon name="call" [size]="24" />
       </button>
-      @if (needsConsent()) {
+      } @if (needsConsent()) {
       <button
         type="button"
         class="flex min-h-14 flex-1 items-center justify-center rounded-full bg-lp-ink px-6 text-[15px] font-semibold text-lp-onink"
