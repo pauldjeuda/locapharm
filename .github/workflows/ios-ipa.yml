@@ -12,7 +12,12 @@ concurrency:
   cancel-in-progress: true
 jobs:
   ipa:
-    runs-on: macos-26 # Capacitor 9 exige Xcode 26 au minimum
+    # Deux familles de Mac en parallèle : les files d'attente « arm64 » de GitHub sont parfois saturées. Une réussite suffit.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-26-intel] # Capacitor 9 exige Xcode 26 au minimum
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -45,13 +50,13 @@ jobs:
           ls -lh out
       - uses: actions/upload-artifact@v4
         with:
-          name: Locapharm-iPhone
+          name: Locapharm-iPhone-${{ matrix.runner }}
           path: out/Locapharm-iPhone.ipa
           if-no-files-found: error
           retention-days: 30
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: journal-xcodebuild
+          name: journal-xcodebuild-${{ matrix.runner }}
           path: xcodebuild.log
           retention-days: 7
