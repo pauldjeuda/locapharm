@@ -1,0 +1,57 @@
+name: ios-ipa
+# IPA non signé pour un iPhone réel, sans Mac ni compte payant : la signature se fait sur le PC du testeur (Sideloadly).
+# Aucun certificat ni identifiant Apple ici.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['ios-ipa']
+permissions:
+  contents: read
+concurrency:
+  group: ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ipa:
+    runs-on: macos-26 # Capacitor 9 exige Xcode 26 au minimum
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync ios
+      - name: Compiler pour iPhone (sans signature)
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          VERSION="$(node -p "require('./package.json').version")"
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/ios \
+            MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee xcodebuild.log | grep -E "error:|warning: .*deploy|BUILD|Resolved|Compiling" || { grep -n "error" xcodebuild.log | head -40; exit 1; }
+      - name: Assembler et contrôler l'IPA
+        run: |
+          APP=build/ios/Build/Products/Release-iphoneos/App.app
+          test -f "$APP/public/index.html"
+          lipo -archs "$APP/App" | grep -w arm64
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' -c 'Print :CFBundleShortVersionString' -c 'Print :MinimumOSVersion' "$APP/Info.plist"
+          mkdir -p out/Payload
+          cp -R "$APP" out/Payload/
+          (cd out && zip -qry Locapharm-iPhone.ipa Payload && rm -rf Payload)
+          ls -lh out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Locapharm-iPhone
+          path: out/Locapharm-iPhone.ipa
+          if-no-files-found: error
+          retention-days: 30
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: journal-xcodebuild
+          path: xcodebuild.log
+          retention-days: 7
