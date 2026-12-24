@@ -193,3 +193,26 @@ Causes des échecs et corrections : (1) les Mac arm64 de GitHub étaient saturé
 ## D-027 — APK et IPA dans la même release
 
 À chaque fusion dans la branche par défaut, `apk-latest` reçoit l'APK (`android.yml`) et `Locapharm-iPhone.ipa` (`ios-ipa.yml`), toujours non signé : la signature se fait avec 3uTools ou Sideloadly.
+
+## D-028 — Départ, voix et mouvement du repère
+
+- **Mouvement** (`smooth-pose.ts`) : relier les positions une à une arrêtait le repère à chaque retard du GPS, et le repère était arrondi au pixel. Il a maintenant une vitesse propre, corrigée en douceur ; le cap suit la rue à chaque image ; zoom continu. Simulation sur les mêmes trajets : à-coups divisés par 5 à 14 environ, écart à la position réelle inchangé. Le mode économie (batterie faible, « Réduire les animations ») ne fige plus le repère pendant un guidage.
+- **Départ** : tant que le tracé n'est pas rejoint, la position réelle est affichée, reliée au tracé par des pointillés, sans « hors itinéraire ». Avant, elle était aimantée sur la rue. Aperçu : une position par seconde, 3 s laissées à une position ancienne ou floue, recalcul dès 20 m d'écart, y compris au moment de démarrer.
+- **Voix** : première phrase complète (rue à suivre ou à rejoindre, puis premier virage), non coupée par une annonce voisine. iPhone : `GuidanceVoice.swift`, session audio de navigation (mode silencieux, écran verrouillé, musique baissée), d'où le mode d'arrière-plan `audio`. Android : nouveaux essais tant que le moteur vocal démarre.
+- Le départ reste arrondi à 11 m pour le service d'itinéraire (vie privée) ; l'affichage utilise la position exacte.
+- À valider sur téléphone : voix en mode silencieux et écran verrouillé, fluidité ressentie.
+
+## D-029 — Préparation des boutiques (corrections de l'audit du 24 décembre 2026)
+
+- **Lieux suspects** (`data/quarantine.yml`, `scripts/data/lib/quarantine.mjs`) : 22 fiches sur 267 ne sont plus publiées, sans être supprimées (`data/held.json`). Règles automatiques : parapharmacie ou vétérinaire ; nom sans « pharmacie » connu d'Overture seul ; même point exact qu'une autre fiche. Liste à valider : `docs/LIEUX_A_VERIFIER.md`. 24 noms ambigus et 8 doublons possibles restent publiés, à confirmer.
+- **Fiches à jour** : une nouvelle version de l'application installe ses fiches si elles sont plus récentes que celles du téléphone ; un serveur plus ancien ne les remplace plus.
+- **Date des données** : date du relevé des fiches, au lieu de la dernière connexion au serveur.
+- **Position** : approximative à l'accueil et sur la carte (Android 12 et plus), précise au moment de « Y aller » ou à la demande. Contrepartie : tant que la position est approximative, l'ordre des pharmacies l'est aussi ; la carte le dit et propose la position précise. Cible Android 36 : à partir de 37, Google impose son bouton de localisation, encore expérimental.
+- **Accord d'itinéraire** (`routing-consent.ts`) : le service est nommé, l'accord vaut pour lui seul et se retire dans Réglages. Sans accord, `RoutingService` n'envoie rien. L'accord donné avant cette version est redemandé.
+- **Gardes** : onglet, textes et promesses masqués tant qu'aucune garde autorisée n'est publiée ; tout revient seul avec la première.
+- **Filtres d'horaires** : proposés quand la moitié des fiches de la ville ont des horaires lisibles.
+- **Fiche** (révise D-014) : adresse, téléphone et horaires toujours affichés, « Non renseigné » compris ; les autres lignes seulement si elles sont remplies. Source et date du relevé en bas.
+- **Deux versions Android** : `play` (aucune installation d'APK, contrôlée par `check-play-manifest.sh`) et `github` (mise à jour intégrée). Même identifiant, signatures différentes si Google gère la clé : passer de l'une à l'autre demande de désinstaller.
+- **iPhone** : `PrivacyInfo.xcprivacy`, version limitée à l'iPhone.
+- **Arrêt à distance** (`data/app.json`, `features.service.ts`) : `route`, `navigation`, `voice`, `duty`, `update`. Message et version minimale affichés. **Sans effet tant que GitHub Pages n'est pas activé** (A_FAIRE n° 19 et 25).
+- Non vérifié ici : compilation Android et iOS (GitHub seulement), demandes d'autorisation sur un vrai téléphone.

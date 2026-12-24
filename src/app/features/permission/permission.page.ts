@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { LocationService } from '../../core/location/location.service';
+import { RoutingConsent } from '../../core/nav/routing-consent';
 import { CITY_IDS, type CityId } from '../../core/models/types';
 import { CITY_NAMES } from '../../core/geo/geo';
 import { ToastService } from '../../core/system/toast.service';
@@ -23,7 +24,9 @@ import { LpIcon } from '../../shared/ui/lp-icon';
           <lp-icon name="location" [size]="60" />
         </div>
         <h1 class="font-syne text-[28px] font-extrabold leading-9 lp-wrap">{{ 'permission.title' | transloco }}</h1>
-        <p class="mt-3 max-w-sm text-[16px] leading-6 text-lp-muted lp-wrap">{{ 'permission.text' | transloco }}</p>
+        <p class="mt-3 max-w-sm text-[16px] leading-6 text-lp-muted lp-wrap">
+          {{ 'permission.text' | transloco: { service: consent.service } }}
+        </p>
         <div class="mt-6 flex flex-wrap justify-center gap-2 text-[12px] font-semibold">
           <span class="rounded-full bg-lp-chip px-3 py-2">{{ 'permission.badgeLocal' | transloco }}</span>
           <span class="rounded-full bg-lp-chip px-3 py-2">{{ 'permission.badgeNow' | transloco }}</span>
@@ -42,14 +45,6 @@ import { LpIcon } from '../../shared/ui/lp-icon';
               <lp-banner tone="warning"
                 ><strong class="block">{{ 'permission.gpsOff' | transloco }}</strong
                 >{{ 'permission.gpsOffText' | transloco }}</lp-banner
-              >
-            </div>
-          }
-          @case ('approximate') {
-            <div class="mt-6 w-full text-left">
-              <lp-banner tone="info"
-                ><strong class="block">{{ 'permission.approximate' | transloco }}</strong
-                >{{ 'permission.approximateText' | transloco }}</lp-banner
               >
             </div>
           }
@@ -76,6 +71,7 @@ import { LpIcon } from '../../shared/ui/lp-icon';
 })
 export class PermissionPage {
   private readonly loc = inject(LocationService);
+  protected readonly consent = inject(RoutingConsent);
   private readonly router = inject(Router);
   private readonly platform = inject(PlatformService);
   private readonly toast = inject(ToastService);
@@ -86,7 +82,7 @@ export class PermissionPage {
 
   protected async ask(): Promise<void> {
     const level = await this.loc.ask();
-    if (level === 'precise') this.go();
+    if (level === 'precise' || level === 'approximate') this.go();
   }
   protected settings(): void {
     void this.platform.openAppSettings().then((ok) => {

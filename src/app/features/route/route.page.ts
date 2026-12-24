@@ -20,8 +20,10 @@ import { formatDistance } from '../../core/geo/geo';
 import { LocationService } from '../../core/location/location.service';
 import { etaClock, splitDuration } from '../../core/nav/format';
 import { NavigationService } from '../../core/nav/navigation.service';
+import { RoutingConsent } from '../../core/nav/routing-consent';
 import type { Route, TravelMode } from '../../core/nav/route';
 import { ActionsService } from '../../core/system/actions.service';
+import { FeaturesService } from '../../core/system/features.service';
 import { DialogService } from '../../core/system/dialog.service';
 import { NowService } from '../../core/system/now.service';
 import { PlatformService } from '../../core/system/platform.service';
@@ -52,6 +54,8 @@ export class RoutePage {
   readonly lpId = input.required<string>();
   protected readonly nav = inject(NavigationService);
   protected readonly theme = inject(ThemeService);
+  protected readonly features = inject(FeaturesService);
+  private readonly consent = inject(RoutingConsent);
   private readonly data = inject(DataService);
   private readonly favs = inject(FavoritesService);
   private readonly loc = inject(LocationService);
@@ -138,7 +142,7 @@ export class RoutePage {
   protected async askConsent(): Promise<void> {
     const ok = await this.dialog.confirm({
       title: this.t.translate('nav.consentTitle'),
-      text: this.t.translate('nav.consentText'),
+      text: this.t.translate('nav.consentText', { service: this.consent.service }),
       confirmLabel: this.t.translate('nav.consentOk'),
       cancelLabel: this.t.translate('common.cancel'),
     });

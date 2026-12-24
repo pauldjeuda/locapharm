@@ -1,10 +1,10 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
-import { APP_CONFIG } from '../config/app-config';
 import { CITY_NAMES } from '../geo/geo';
 import { toPharmacyView } from '../data/to-pharmacy-view';
 import type { Pharmacy } from '../models/types';
+import { FeaturesService } from './features.service';
 import { PlatformService } from './platform.service';
 import { ToastService } from './toast.service';
 
@@ -15,7 +15,7 @@ export class ActionsService {
   private readonly toast = inject(ToastService);
   private readonly t = inject(TranslocoService);
   private readonly router = inject(Router);
-  private readonly cfg = inject(APP_CONFIG);
+  private readonly features = inject(FeaturesService);
 
   readonly phoneChoice = signal<Pharmacy | null>(null);
   readonly directionsChoice = signal<Pharmacy | null>(null);
@@ -44,7 +44,7 @@ export class ActionsService {
 
   directions(p: Pharmacy): void {
     // Interface dédiée : tracé réel depuis la position, guidage en direct (l'application externe n'est qu'un repli).
-    if (this.cfg.flags.route) {
+    if (this.features.on('route')) {
       void this.router.navigate(['/route', p.lpId]);
       return;
     }

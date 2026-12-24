@@ -1,0 +1,494 @@
+{
+  "held": [
+    {
+      "reason": "Le nom annonce une parapharmacie ou un commerce vétérinaire",
+      "pharmacy": {
+        "lpId": "01M9QJ95GW57CTNY7M6W57CTNY",
+        "refs": {
+          "osm": "node/13681170624"
+        },
+        "name": "Parapharmacie PM Beauty Cmr",
+        "aliases": [],
+        "lat": 3.8391301,
+        "lon": 11.4867953,
+        "phones": [],
+        "city": "yaounde",
+        "sources": [
+          {
+            "name": "OpenStreetMap",
+            "retrievedAt": "2026-12-13T19:44:08.469Z"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "Le nom annonce une parapharmacie ou un commerce vétérinaire",
+      "pharmacy": {
+        "lpId": "01M9QJ95GW5QWCR89S0R5QWCR8",
+        "refs": {
+          "osm": "node/7145774034"
+        },
+        "name": "Capha Vet Sarl Pharmacie Vétérinaires",
+        "aliases": [],
+        "lat": 3.8864393,
+        "lon": 11.5342397,
+        "phones": [],
+        "city": "yaounde",
+        "sources": [
+          {
+            "name": "OpenStreetMap",
+            "retrievedAt": "2026-12-13T19:44:08.469Z"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "Le nom annonce une parapharmacie ou un commerce vétérinaire",
+      "pharmacy": {
+        "lpId": "01M9QJ95GW67F1KKF9KJ67F1KK",
+        "refs": {
+          "osm": "node/7207678393"
+        },
+        "name": "Capha Vet Sarl Pharmacie Vétérinaires",
+        "aliases": [],
+        "lat": 3.886491,
+        "lon": 11.5342397,
+        "phones": [],
+        "city": "yaounde",
+        "sources": [
+          {
+            "name": "OpenStreetMap",
+            "retrievedAt": "2026-12-13T19:44:08.469Z"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "Le nom annonce une parapharmacie ou un commerce vétérinaire",
+      "pharmacy": {
+        "lpId": "01M9QJ95GWB2M4GWDP9ZB2M4GW",
+        "refs": {
+          "osm": "node/14431577401"
+        },
+        "name": "Parapharmacie du Plateau",
+        "aliases": [],
+        "lat": 3.8782668,
+        "lon": 11.5493479,
+        "phones": [],
+        "city": "yaounde",
+        "sources": [
+          {
+            "name": "OpenStreetMap",
+            "retrievedAt": "2026-12-13T19:44:08.469Z"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "Le nom annonce une parapharmacie ou un commerce vétérinaire",
+      "pharmacy": {
+        "lpId": "01M9QJ95GWDBPJ45G5FKDBPJ45",
+        "refs": {
+          "osm": "way/218797783"
+        },
+        "name": "Parapharmacie",
+        "aliases": [],
+        "lat": 3.8783805,
+        "lon": 11.5329287,
+        "phones": [],
+        "city": "yaounde",
+        "sources": [
+          {
+            "name": "OpenStreetMap",
+            "retrievedAt": "2026-12-13T19:44:08.469Z"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "Le nom annonce une résidence d’entreprise",
+      "pharmacy": {
+        "lpId": "01M9QJ95GWDVYBHHTEX9DVYBHH",
+        "refs": {
+          "osm": "way/219052042"
+        },
+        "name": "Arab Contractor Residence",
+        "aliases": [],
+        "lat": 3.9321663,
+        "lon": 11.5225598,
+        "phones": [],
+        "city": "yaounde",
+        "sources": [
+          {
+            "name": "OpenStreetMap",
+            "retrievedAt": "2026-12-13T19:44:08.469Z"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "Nom d’un produit de phytothérapie",
+      "pharmacy": {
+        "lpId": "01M9QJ95GWE9WMW8K3BBE9WMW8",
+        "refs": {
+          "osm": "node/7207683786"
+        },
+        "name": "Dr.iguedo's Goko",
+        "aliases": [],
+        "lat": 3.8722753,
+        "lon": 11.5399355,
+        "phones": [
+          "+237673673033"
+        ],
+        "city": "yaounde",
+        "sources": [
+          {
+            "name": "OpenStreetMap",
+            "retrievedAt": "2026-12-13T19:44:08.469Z"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "Le nom annonce une parapharmacie ou un commerce vétérinaire",
+      "pharmacy": {
+        "lpId": "01M9QJ95GWKRARYRM85MKRARYR",
+        "refs": {
+          "osm": "node/9009685218"
+        },
+        "name": "Parapharmacie des Nations",
+        "aliases": [],
+        "lat": 3.887733,
+        "lon": 11.5216344,
+        "phones": [],
+        "city": "yaounde",
+        "sources": [
+          {
+            "name": "OpenStreetMap",
+            "retrievedAt": "2026-12-13T19:44:08.469Z"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "Nom d’un grossiste en médicaments, pas d’une officine ouverte au public",
+      "pharmacy": {
+        "lpId": "01M9QJ95GWNXZ8QDXDZRNXZ8QD",
+        "refs": {
+          "osm": "way/299607302"
+        },
+        "name": "Laborex",
+        "aliases": [],
+        "lat": 4.0521309,
+        "lon": 9.7012446,
+        "phones": [
+          "+237233422229"
+        ],
+        "city": "douala",
+        "website": "https://www.laborex-cameroun.com",
+        "sources": [
+          {
+            "name": "OpenStreetMap",
+            "retrievedAt": "2026-12-13T19:43:24.278Z"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "Le nom annonce une parapharmacie ou un commerce vétérinaire",
+      "pharmacy": {
+        "lpId": "01M9QJ95GWNYM9JYGGD1NYM9JY",
+        "refs": {
+          "osm": "node/7207701109"
+        },
+        "name": "Médicament Vétérinaire",
+        "aliases": [],
+        "lat": 3.8689175,
+        "lon": 11.5277825,
+        "phones": [],
+        "city": "yaounde",
+        "sources": [
+          {
+            "name": "OpenStreetMap",
+            "retrievedAt": "2026-12-13T19:44:08.469Z"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "Le nom annonce de la médecine naturelle",
+      "pharmacy": {
+        "lpId": "01M9QJ95GWPBV5T78A55PBV5T7",
+        "refs": {
+          "osm": "node/7207718237"
+        },
+        "name": "La Médecine Naturelle De Maman Nettoyage",
+        "aliases": [],
+        "lat": 3.924255,
+        "lon": 11.56052,
+        "phones": [],
+        "city": "yaounde",
+        "sources": [
+          {
+            "name": "OpenStreetMap",
+            "retrievedAt": "2026-12-13T19:44:08.469Z"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "Le nom annonce un complexe, pas une pharmacie",
+      "pharmacy": {
+        "lpId": "01M9QJ95GWXJX8GNZ6YKXJX8GN",
+        "refs": {
+          "osm": "node/7207698555"
+        },
+        "name": "Complexe Miss Ngou",
+        "aliases": [],
+        "lat": 3.8878926,
+        "lon": 11.5583002,
+        "phones": [],
+        "city": "yaounde",
+        "sources": [
+          {
+            "name": "OpenStreetMap",
+            "retrievedAt": "2026-12-13T19:44:08.469Z"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "Le nom est une indication de lieu près d’une autre pharmacie",
+      "pharmacy": {
+        "lpId": "01M9REYFZD4TFPFD98B44TFPFD",
+        "refs": {
+          "overture": "7adbadcf-72bb-4fc9-9b12-2f106a0f086a"
+        },
+        "name": "Face Collège Mariagoretti À 10m Pharmacie Ste Anne",
+        "aliases": [],
+        "lat": 4.0295376,
+        "lon": 9.7065846,
+        "phones": [],
+        "city": "douala",
+        "sources": [
+          {
+            "name": "Overture Maps",
+            "retrievedAt": "2026-12-13T19:44:16.194Z"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "Le nom n'évoque pas une pharmacie, et la seule source est Overture Maps",
+      "pharmacy": {
+        "lpId": "01M9REYFZDA3NQX560PEA3NQX5",
+        "refs": {
+          "overture": "e4458fe5-868e-4c0d-b996-218a3669d4b7"
+        },
+        "name": "Afriland First Bank",
+        "aliases": [],
+        "lat": 3.87252634,
+        "lon": 11.50181461,
+        "phones": [
+          "+237222236326"
+        ],
+        "city": "yaounde",
+        "street": "Briqueterie derrière Rex N3",
+        "sources": [
+          {
+            "name": "Overture Maps",
+            "retrievedAt": "2026-12-13T19:44:17.231Z"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "Le nom n'évoque pas une pharmacie, et la seule source est Overture Maps",
+      "pharmacy": {
+        "lpId": "01M9REYFZDBSM731JP77BSM731",
+        "refs": {
+          "overture": "3936786c-2985-4b73-98e7-448a7298f587"
+        },
+        "name": "Univers Des Onduleurs",
+        "aliases": [],
+        "lat": 4.0522837591293,
+        "lon": 9.6961802244186,
+        "phones": [
+          "+237675154833"
+        ],
+        "city": "douala",
+        "street": "Rue derrière école doctorale de l'université de Douala à AKWA",
+        "sources": [
+          {
+            "name": "Overture Maps",
+            "retrievedAt": "2026-12-13T19:44:16.194Z"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "Position identique à celle d’une autre fiche : point par défaut, pas une adresse",
+      "pharmacy": {
+        "lpId": "01M9REYFZDCQZ9AC03E5CQZ9AC",
+        "refs": {
+          "overture": "31a9a8ab-431b-4e1a-b6e2-62050b77be59"
+        },
+        "name": "Africa Pharmacy Douala",
+        "aliases": [],
+        "lat": 4.05028,
+        "lon": 9.7,
+        "phones": [],
+        "city": "douala",
+        "street": "RAIL, SODIKO, BONABERI",
+        "website": "http://www.njeitimah-outlook.com/africapharmacy.html",
+        "sources": [
+          {
+            "name": "Overture Maps",
+            "retrievedAt": "2026-12-13T19:44:16.194Z"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "Le nom n'évoque pas une pharmacie, et la seule source est Overture Maps",
+      "pharmacy": {
+        "lpId": "01M9REYFZDFPPBF1NQ3NFPPBF1",
+        "refs": {
+          "overture": "6ef33621-7c63-465c-8869-d02261e176b6"
+        },
+        "name": "Restaurant Le Rocher",
+        "aliases": [],
+        "lat": 4.0484803,
+        "lon": 9.6962293,
+        "phones": [
+          "+237659495713"
+        ],
+        "city": "douala",
+        "street": "Avenue King Akwa",
+        "sources": [
+          {
+            "name": "Overture Maps",
+            "retrievedAt": "2026-12-13T19:44:16.194Z"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "Le nom n'évoque pas une pharmacie, et la seule source est Overture Maps",
+      "pharmacy": {
+        "lpId": "01M9REYFZDGM7Z5XWK59GM7Z5X",
+        "refs": {
+          "overture": "d9640191-b9ad-479e-a439-572d0860d275"
+        },
+        "name": "Laboratoires TBC",
+        "aliases": [],
+        "lat": 4.04015109,
+        "lon": 9.69410044,
+        "phones": [
+          "+237695761813"
+        ],
+        "city": "douala",
+        "street": "302 Rue Ngosso Din",
+        "website": "http://www.labtag.org",
+        "sources": [
+          {
+            "name": "Overture Maps",
+            "retrievedAt": "2026-12-13T19:44:16.194Z"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "Le nom n'évoque pas une pharmacie, et la seule source est Overture Maps",
+      "pharmacy": {
+        "lpId": "01M9REYFZDKZPJ8MA9T2KZPJ8M",
+        "refs": {
+          "overture": "e1226557-f328-4b16-b91f-97f37c0c5a4e"
+        },
+        "name": "Association MaisonBio",
+        "aliases": [],
+        "lat": 3.8820655528197,
+        "lon": 11.505861282349,
+        "phones": [
+          "+237699715884"
+        ],
+        "city": "yaounde",
+        "street": "Tsinga face super marché Max",
+        "website": "http://www.snauc.cm",
+        "sources": [
+          {
+            "name": "Overture Maps",
+            "retrievedAt": "2026-12-13T19:44:17.231Z"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "Le nom n'évoque pas une pharmacie, et la seule source est Overture Maps",
+      "pharmacy": {
+        "lpId": "01M9REYFZDNQD1ANMJFANQD1AN",
+        "refs": {
+          "overture": "a9b11807-75e2-4ff1-8c54-7d731839cfb0"
+        },
+        "name": "Ats Sarl",
+        "aliases": [],
+        "lat": 4.05028,
+        "lon": 9.7,
+        "phones": [],
+        "city": "douala",
+        "street": "Derriére Lycée de Maképé, Carrefour Njohreur, Maképé, Douala",
+        "website": "https://alliancetradingservice.com",
+        "sources": [
+          {
+            "name": "Overture Maps",
+            "retrievedAt": "2026-12-13T19:44:16.194Z"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "Le nom n'évoque pas une pharmacie, et la seule source est Overture Maps",
+      "pharmacy": {
+        "lpId": "01M9REYFZDVXCABT23G1VXCABT",
+        "refs": {
+          "overture": "8c47497f-9cea-4a34-aab2-a6eac46a9dfd"
+        },
+        "name": "Ats Sarl",
+        "aliases": [],
+        "lat": 4.080667640000128,
+        "lon": 9.756883219999711,
+        "phones": [],
+        "city": "douala",
+        "street": "Derriére Lycée de Maképé, Carrefour Njohreur, Maképé, Douala",
+        "website": "https://alliancetradingservice.com",
+        "sources": [
+          {
+            "name": "Overture Maps",
+            "retrievedAt": "2026-12-13T19:44:16.194Z"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "Le nom est une indication de lieu près d’une autre pharmacie",
+      "pharmacy": {
+        "lpId": "01M9REYFZDYKGVBZ944NYKGVBZ",
+        "refs": {
+          "overture": "ea1668d3-4bb3-465a-a848-0da39857dd07"
+        },
+        "name": "Face Collège Mariagoretti À 10m Pharmacie Ste Anne",
+        "aliases": [],
+        "lat": 4.03528,
+        "lon": 9.71694,
+        "phones": [],
+        "city": "douala",
+        "sources": [
+          {
+            "name": "Overture Maps",
+            "retrievedAt": "2026-12-13T19:44:16.194Z"
+          }
+        ]
+      }
+    }
+  ]
+}

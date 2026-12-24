@@ -126,6 +126,7 @@ export class NavigatePage {
       headingDeg: s ? s.headingDeg : (p.headingDeg ?? null),
       alongM: on ? s.alongM : null,
       leadMps: s?.leadMps ?? 0,
+      aligned: s?.aligned ?? false,
     };
   });
   protected readonly eco = inject(EcoService).active;

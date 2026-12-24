@@ -37,6 +37,14 @@ android {
             }
         }
     }
+    // Deux versions du même code (D-029) :
+    //  - play   : Play Store, sans aucune installation d'APK ;
+    //  - github : releases GitHub, avec la mise à jour intégrée.
+    flavorDimensions = ['channel']
+    productFlavors {
+        github { dimension 'channel' }
+        play { dimension 'channel' }
+    }
     buildTypes {
         debug {
             // Mêmes clés que la version finale quand elles sont fournies : la mise à jour intégrée exige une signature stable.
@@ -63,6 +71,16 @@ dependencies {
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+}
+
+// Play refuse un numéro de version déjà utilisé et une signature de test : mieux vaut échouer ici qu'à l'envoi.
+tasks.matching { it.name in ['bundlePlayRelease', 'assemblePlayRelease'] }.configureEach {
+    doFirst {
+        if (!project.hasProperty('lpVersionCode'))
+            throw new GradleException('Version Play : -PlpVersionCode est obligatoire (voir .github/workflows/release.yml)')
+        if (!rootProject.file('keystore.properties').exists())
+            throw new GradleException('Version Play : clé de signature absente (scripts/ci/setup-signing.sh)')
+    }
 }
 
 apply from: 'capacitor.build.gradle'

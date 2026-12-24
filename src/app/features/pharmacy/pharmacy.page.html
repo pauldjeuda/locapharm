@@ -94,22 +94,19 @@
             }
           </div>
         </li>
+        @if (v.wheelchair; as w) {
         <li class="flex gap-3 py-3.5">
           <lp-icon name="accessibility" [size]="22" class="mt-0.5 flex-none text-lp-muted" />
           <div class="min-w-0 flex-1">
             <p class="text-[12px] text-lp-muted">{{ 'pharmacy.rowWheelchair' | transloco }}</p>
-            @if (v.wheelchair; as w) {
             <p class="mt-0.5 text-[15px]">{{ ('pharmacy.wheelchair_' + w) | transloco }}</p>
-            } @else {
-            <ng-container *ngTemplateOutlet="none" />
-            }
           </div>
         </li>
+        } @if (v.website; as site) {
         <li class="flex gap-3 py-3.5">
           <lp-icon name="globe" [size]="22" class="mt-0.5 flex-none text-lp-muted" />
           <div class="min-w-0 flex-1">
             <p class="text-[12px] text-lp-muted">{{ 'pharmacy.rowWebsite' | transloco }}</p>
-            @if (v.website; as site) {
             <button
               type="button"
               class="mt-0.5 min-h-8 text-left text-[15px] font-semibold underline lp-wrap"
@@ -117,38 +114,35 @@
             >
               {{ siteLabel(site) }}
             </button>
-            } @else {
-            <ng-container *ngTemplateOutlet="none" />
-            }
           </div>
         </li>
+        } @if (v.services.length > 0) {
         <li class="flex gap-3 py-3.5">
           <lp-icon name="medkit-outline" [size]="22" class="mt-0.5 flex-none text-lp-muted" />
           <div class="min-w-0 flex-1">
             <p class="text-[12px] text-lp-muted">{{ 'pharmacy.rowServices' | transloco }}</p>
-            @if (v.services.length > 0) {
             <ul class="mt-1.5 flex flex-wrap gap-2">
               @for (sv of v.services; track sv) {
               <li class="rounded-full bg-lp-chip px-4 py-1.5 text-[14px] font-medium">{{ sv }}</li>
               }
             </ul>
-            } @else {
-            <ng-container *ngTemplateOutlet="none" />
-            }
           </div>
         </li>
+        } @if (v.verifiedAt; as d) {
         <li class="flex gap-3 py-3.5">
           <lp-icon name="shield-checkmark-outline" [size]="22" class="mt-0.5 flex-none text-lp-muted" />
           <div class="min-w-0 flex-1">
             <p class="text-[12px] text-lp-muted">{{ 'pharmacy.rowVerified' | transloco }}</p>
-            @if (v.verifiedAt; as d) {
             <p class="mt-0.5 text-[15px]">{{ d | lpDate }}</p>
-            } @else {
-            <ng-container *ngTemplateOutlet="none" />
-            }
           </div>
         </li>
+        }
       </ul>
+      @if (source(); as src) {
+      <p class="border-t border-lp-line py-3 text-[12px] text-lp-muted">
+        {{ 'pharmacy.sourceLine' | transloco: { source: src.name, date: (src.at | lpDateYear) } }}
+      </p>
+      }
     </section>
     }
     <ng-template #none>

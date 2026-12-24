@@ -55,6 +55,7 @@
         (pressed)="filtersOpen.set(true)"
       />
     </div>
+    @if (chips().length > 0) {
     <div
       class="pointer-events-auto flex items-center gap-2 overflow-x-auto px-5 pb-1"
       role="group"
@@ -69,7 +70,7 @@
       >
       }
     </div>
-    @if (loc.outOfCoverage()) {
+    } @if (loc.outOfCoverage()) {
     <div class="pointer-events-auto px-5">
       <lp-banner tone="warning"
         >{{ 'map.outOfCoverage' | transloco }}
@@ -80,7 +81,13 @@
     </div>
     } @else if (loc.imprecision(); as m) {
     <div class="pointer-events-auto px-5">
-      <lp-banner tone="warning">{{ 'nav.imprecise' | transloco: { dist: (m | lpDistance) } }}</lp-banner>
+      <lp-banner tone="warning"
+        >{{ 'nav.imprecise' | transloco: { dist: (m | lpDistance) } }} @if (loc.permission() === 'approximate') {
+        <button type="button" class="font-semibold underline" (click)="loc.askPrecise(true)">
+          {{ 'permission.usePrecise' | transloco }}
+        </button>
+        }</lp-banner
+      >
     </div>
     } @if (mapFailed()) {
     <div class="pointer-events-auto px-5"><lp-banner tone="info">{{ 'map.tilesDown' | transloco }}</lp-banner></div>
@@ -184,6 +191,7 @@
         />
       </section>
       }
+      <lp-app-notice />
       <lp-data-status class="mb-3 block" />
       <p
         class="mb-3 flex items-center gap-2 rounded-xl bg-[#E8F5DC] px-3 py-2 text-[13px] leading-4 text-[#1F3318] dark:bg-[#2B3A26] dark:text-lp-fg"
@@ -220,8 +228,8 @@
       />
       } }
       <p class="py-4 text-center text-[12px] text-lp-muted">
-        {{ 'disclaimer.callFirst' | transloco }} · @if (data.lastCheck(); as t) { {{ 'map.source' | transloco: { date:
-        (t | lpDate) } }} } @else { {{ 'map.sourceUnknown' | transloco }} }
+        {{ 'disclaimer.callFirst' | transloco }} · @if (data.dataDate(); as t) { {{ 'map.source' | transloco: { date: (t
+        | lpDateYear) } }} } @else { {{ 'map.sourceUnknown' | transloco }} }
       </p>
       }
     </div>

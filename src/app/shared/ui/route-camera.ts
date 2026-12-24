@@ -1,11 +1,12 @@
 import type { Map as MlMap, Marker } from 'maplibre-gl';
-import { SmoothPose, followZoom, type Pose } from '../../core/nav/camera';
+import { followZoom } from '../../core/nav/camera';
+import { SmoothPose, type Pose } from '../../core/nav/smooth-pose';
 import { lerpAngle } from '../../core/nav/geom';
 import type { LngLat } from '../../core/nav/route';
 
 /** Durée de la transition vers le suivi (démarrage, « recentrer », changement d'orientation). */
 const BLEND_MS = 700;
-const PROGRESS_MS = 150;
+const PROGRESS_MS = 200;
 
 export interface RouteUser {
   lat: number;
@@ -15,6 +16,7 @@ export interface RouteUser {
   /** Avancement sur le tracé ; null ou absent : position brute. */
   alongM?: number | null;
   leadMps?: number;
+  aligned?: boolean;
 }
 
 interface View {
@@ -83,6 +85,13 @@ export class RouteCamera {
     if (eco) this.pose.finish();
   }
 
+  /** Position du repère telle qu'elle est dessinée. */
+  get shown(): LngLat | null {
+    if (!this.pose.active) return null;
+    const p = this.pose.at(performance.now());
+    return [p.lon, p.lat];
+  }
+
   /** Avancement du repère tel qu'il est dessiné ; null hors du tracé. */
   get progress(): number | null {
     return this.pose.active ? this.pose.progress(performance.now()) : null;
@@ -134,7 +143,7 @@ export class RouteCamera {
     const wanted = followZoom(c.speedMps, c.toTurnM);
     // Le zoom rejoint sa cible en douceur, quel que soit le nombre d'images par seconde.
     this.zoom =
-      this.zoom === null || c.eco ? wanted : mix(this.zoom, wanted, 1 - Math.exp(-(now - this.lastFrame) / 500));
+      this.zoom === null || c.eco ? wanted : mix(this.zoom, wanted, 1 - Math.exp(-(now - this.lastFrame) / 1200));
     if (Math.abs(this.zoom - wanted) < 0.005) this.zoom = wanted;
     const { top, bottom } = c.padding;
     const visible = Math.max(0, c.host.clientHeight - top - bottom);

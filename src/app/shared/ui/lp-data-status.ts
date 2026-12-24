@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { TranslocoPipe } from '@jsverse/transloco';
 import { DataService } from '../../core/data/data.service';
 import { EmergencyService } from '../../core/system/emergency.service';
-import { LpDatePipe } from '../pipes/format.pipes';
+import { LpDateYearPipe } from '../pipes/format.pipes';
 import { LpIcon } from './lp-icon';
 
 type Kind = 'first' | 'offline' | 'server' | null;
@@ -13,7 +13,7 @@ type Kind = 'first' | 'offline' | 'server' | null;
  */
 @Component({
   selector: 'lp-data-status',
-  imports: [LpIcon, LpDatePipe, TranslocoPipe],
+  imports: [LpIcon, LpDateYearPipe, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (kind() === 'offline') {
@@ -21,8 +21,8 @@ type Kind = 'first' | 'offline' | 'server' | null;
         <lp-icon name="cloud-offline-outline" [size]="20" />
         <p class="min-w-0 flex-1 text-[13px] font-semibold leading-4 lp-wrap">
           {{ 'system.offlineCompact' | transloco }}
-          @if (data.lastCheck()) {
-            · {{ data.lastCheck() | lpDate }}
+          @if (data.dataDate()) {
+            · {{ data.dataDate() | lpDateYear }}
           }
         </p>
         <button

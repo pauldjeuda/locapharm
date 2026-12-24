@@ -18,7 +18,7 @@ function scale(latDeg: number): { lat: number; lon: number } {
 }
 
 /** Écart de a vers b, en mètres vers l'est et le nord (plan local). */
-function delta(a: LngLat, b: LngLat): { x: number; y: number } {
+export function offsetM(a: LngLat, b: LngLat): { x: number; y: number } {
   const k = scale((a[1] + b[1]) / 2);
   return { x: rad(wrap(b[0] - a[0])) * k.lon, y: rad(b[1] - a[1]) * k.lat };
 }
@@ -29,7 +29,7 @@ const isLocal = (a: LngLat, b: LngLat): boolean =>
 /** Distance sur l'ellipsoïde WGS84 : au centimètre près en ville, à quelques dizaines de mètres près entre continents. */
 export function distM(a: LngLat, b: LngLat): number {
   if (isLocal(a, b)) {
-    const { x, y } = delta(a, b);
+    const { x, y } = offsetM(a, b);
     return Math.hypot(x, y);
   }
   // Grandes distances : arc sur la sphère auxiliaire, corrigé de l'aplatissement (Lambert).
@@ -50,7 +50,7 @@ export function distM(a: LngLat, b: LngLat): number {
 /** Cap initial de a vers b, en degrés [0, 360[ (0 = nord). */
 export function bearingDeg(a: LngLat, b: LngLat): number {
   if (isLocal(a, b)) {
-    const { x, y } = delta(a, b);
+    const { x, y } = offsetM(a, b);
     return (deg(Math.atan2(x, y)) + 360) % 360;
   }
   const y = Math.sin(rad(b[0] - a[0])) * Math.cos(rad(b[1]));
@@ -59,10 +59,8 @@ export function bearingDeg(a: LngLat, b: LngLat): number {
   return (deg(Math.atan2(y, x)) + 360) % 360;
 }
 
-/** Point à `m` mètres de `a` dans la direction `bearing` (plan local : quelques dizaines de kilomètres au plus). */
-export function offsetPoint(a: LngLat, bearing: number, m: number): LngLat {
-  const x = m * Math.sin(rad(bearing));
-  const y = m * Math.cos(rad(bearing));
+/** Point à `x` mètres à l'est et `y` mètres au nord de `a` (plan local : quelques dizaines de kilomètres au plus). */
+export function shiftBy(a: LngLat, x: number, y: number): LngLat {
   let k = scale(a[1]);
   let lat = a[1];
   for (let i = 0; i < 3; i++) {
@@ -71,6 +69,10 @@ export function offsetPoint(a: LngLat, bearing: number, m: number): LngLat {
   }
   return [a[0] + deg(x / k.lon), lat];
 }
+
+/** Point à `m` mètres de `a` dans la direction `bearing`. */
+export const offsetPoint = (a: LngLat, bearing: number, m: number): LngLat =>
+  shiftBy(a, m * Math.sin(rad(bearing)), m * Math.cos(rad(bearing)));
 
 export interface Projection {
   /** Point projeté sur le segment */

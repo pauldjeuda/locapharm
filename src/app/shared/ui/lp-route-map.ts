@@ -20,16 +20,16 @@ import {
   addRouteLayers,
   collapseAttribution,
   createRouteMap,
+  createUserMarker,
   destinationElement,
   drawAccuracy,
   fitCamera,
   placeAttribution,
-  puckElement,
   updateCone,
-  userElement,
 } from './route-map-layers';
 import { RouteCamera, type RouteUser } from './route-camera';
 import { RouteTrace, altAt } from './route-trace';
+import { pointAlong } from '../../core/nav/geom';
 import type { LngLat, Route } from '../../core/nav/route';
 import { LogService } from '../../core/system/log.service';
 
@@ -288,14 +288,15 @@ export class LpRouteMap {
       return;
     }
     const line = this.route();
-    const on = line && u.alongM != null ? { line, along: u.alongM, speedMps: u.leadMps ?? 0 } : undefined;
-    this.camera.moveTo({ lon: u.lon, lat: u.lat, path: on }, u.headingDeg, this.eco());
+    const on =
+      line && u.alongM != null
+        ? { line, along: u.alongM, speedMps: u.leadMps ?? 0, aligned: u.aligned ?? false }
+        : undefined;
+    this.camera.moveTo({ lon: u.lon, lat: u.lat, path: on }, u.headingDeg, this.eco() && !this.guidance());
+    this.drawProgress();
     if (!this.userMarker) {
-      const el = this.guidance() ? puckElement() : userElement();
-      this.cone = el.querySelector<HTMLElement>('[data-cone]') ?? undefined;
-      this.userMarker = new this.ml.Marker({ element: el, rotationAlignment: 'map', pitchAlignment: 'map' })
-        .setLngLat([u.lon, u.lat])
-        .addTo(map);
+      this.userMarker = createUserMarker(this.ml, map, this.guidance(), [u.lon, u.lat]);
+      this.cone = this.userMarker.getElement().querySelector<HTMLElement>('[data-cone]') ?? undefined;
     }
     updateCone(this.cone, u.headingDeg, false);
     this.camera.wake();
@@ -303,8 +304,11 @@ export class LpRouteMap {
 
   private drawProgress(): void {
     const r = this.route();
-    if (this.map && this.ready && this.guidance() && r)
-      this.trace.progress(this.map, r, this.camera.progress ?? this.along(), this.turnAt());
+    if (!this.map || !this.ready || !r) return;
+    if (this.guidance()) this.trace.progress(this.map, r, this.camera.progress ?? this.along(), this.turnAt());
+    // Pas encore sur le tracé : pointillés jusqu'à la rue, comme au départ d'une cour ou d'un immeuble.
+    const off = this.user()?.alongM == null ? this.camera.shown : null;
+    this.trace.join(this.map, off, pointAlong(r, this.guidance() ? this.along() : 0));
   }
 
   private placeCredits(): void {

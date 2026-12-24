@@ -13,3 +13,6 @@ data/raw
 src/assets/data
 data/published
 docs/COUVERTURE.md
+docs/LIEUX_A_VERIFIER.md
+data/held.json
+site

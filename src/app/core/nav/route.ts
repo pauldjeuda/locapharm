@@ -237,3 +237,10 @@ export function straightLine(from: LngLat, to: LngLat, mode: TravelMode, nowMs =
     estimated: true,
   };
 }
+
+/** Repli sans service d'itinéraire : une ligne droite par mode. */
+export const straightPlan = (from: LngLat, to: LngLat): Record<TravelMode, Route[]> => ({
+  foot: [straightLine(from, to, 'foot')],
+  moto: [straightLine(from, to, 'moto')],
+  car: [straightLine(from, to, 'car')],
+});

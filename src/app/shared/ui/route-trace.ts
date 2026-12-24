@@ -1,6 +1,9 @@
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
 import { sliceRoute, turnArrow } from '../../core/nav/camera';
-import type { Route } from '../../core/nav/route';
+import { distM } from '../../core/nav/geom';
+import type { LngLat, Route } from '../../core/nav/route';
+
+const JOIN_M = 8;
 import { lineCollection, turnCollection } from './route-map-layers';
 
 const set = (map: MlMap, id: string, d: GeoJSON.FeatureCollection): void => {
@@ -49,6 +52,11 @@ export class RouteTrace {
       if (t < 1) this.anim = requestAnimationFrame(step);
     };
     this.anim = requestAnimationFrame(step);
+  }
+
+  /** Pointillés entre la position et le tracé ; rien si l'on y est déjà. */
+  join(map: MlMap, from: LngLat | null, to: LngLat): void {
+    set(map, 'join', lineCollection(from && distM(from, to) > JOIN_M ? [from, to] : []));
   }
 
   /** Partie parcourue grisée, partie restante en couleur, et flèche du prochain virage. */

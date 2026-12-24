@@ -6,5 +6,5 @@
 - **Sources** : OpenStreetMap (ODbL, attribution affichée), Overture Maps (CDLA Permissive 2.0). Aucune collecte sur un site tiers sans accord écrit.
 - **Gardes** : publiées uniquement avec une autorisation écrite de la source.
 - **Avertissement** : l'information est indicative ; l'utilisateur est invité à appeler avant de se déplacer. Acceptation requise à l'installation.
-- **Boutiques** : questionnaire de confidentialité Google Play (à remplir en tenant compte du service d'itinéraire) et étiquettes de confidentialité Apple (aucune donnée collectée) à remplir par l'éditeur.
+- **Boutiques** : questionnaire de confidentialité Google Play (à remplir en tenant compte du service d'itinéraire) et étiquettes de confidentialité Apple (position précise, non liée à l'identité, pour le fonctionnement : voir `PrivacyInfo.xcprivacy`) à remplir par l'éditeur.
 - **Chiffrement** : usage de HTTPS uniquement, `ITSAppUsesNonExemptEncryption=false`.

@@ -9,6 +9,7 @@ import { CITY_IDS, type CityId, type Units } from '../../core/models/types';
 import { EcoService } from '../../core/system/eco.service';
 import { DialogService } from '../../core/system/dialog.service';
 import { EmergencyService } from '../../core/system/emergency.service';
+import { RoutingConsent } from '../../core/nav/routing-consent';
 import { NotificationsService } from '../../core/notify/notifications.service';
 import { PlatformService } from '../../core/system/platform.service';
 import { SettingsService, type EcoMode, type ThemeMode } from '../../core/system/settings.service';
@@ -16,7 +17,7 @@ import { ToastService } from '../../core/system/toast.service';
 import type { Lang } from '../../core/i18n/format';
 import { UpdateService } from '../../core/update/update.service';
 import { UpdateSheet } from './update-sheet';
-import { LpDatePipe } from '../../shared/pipes/format.pipes';
+import { LpDatePipe, LpDateYearPipe } from '../../shared/pipes/format.pipes';
 import { LpButton } from '../../shared/ui/lp-button';
 import { LpIcon } from '../../shared/ui/lp-icon';
 import { LpSegmented } from '../../shared/ui/lp-segmented';
@@ -32,7 +33,18 @@ interface LinkRow {
 
 @Component({
   selector: 'lp-settings-page',
-  imports: [LpTopBar, LpSegmented, LpSlider, LpToggle, LpButton, LpIcon, LpDatePipe, UpdateSheet, TranslocoPipe],
+  imports: [
+    LpTopBar,
+    LpSegmented,
+    LpSlider,
+    LpToggle,
+    LpButton,
+    LpIcon,
+    LpDatePipe,
+    LpDateYearPipe,
+    UpdateSheet,
+    TranslocoPipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page' },
   templateUrl: './settings.page.html',
@@ -43,6 +55,7 @@ export class SettingsPage {
   protected readonly cfg = inject(APP_CONFIG);
   protected readonly update = inject(UpdateService);
   protected readonly notify = inject(NotificationsService);
+  protected readonly consent = inject(RoutingConsent);
   protected readonly emergency = inject(EmergencyService);
   protected readonly eco = inject(EcoService);
   private readonly loc = inject(LocationService);
@@ -116,7 +129,12 @@ export class SettingsPage {
   }
   protected async sync(): Promise<void> {
     const ok = await this.data.refresh(true);
-    this.toast.show(this.t.translate(ok || !this.data.lastError() ? 'settings.syncDone' : 'settings.syncFailed'));
+    const failed = !ok && !!this.data.lastError();
+    this.toast.show(
+      this.t.translate(
+        failed ? 'settings.syncFailed' : this.data.unpublished() ? 'settings.syncNothing' : 'settings.syncDone',
+      ),
+    );
   }
   protected async clear(): Promise<void> {
     const ok = await this.dialog.confirm({

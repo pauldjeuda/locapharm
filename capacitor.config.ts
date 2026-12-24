@@ -6,7 +6,7 @@ const config: CapacitorConfig = {
   webDir: 'dist/locapharm/browser',
   backgroundColor: '#3F5A36',
   // Pont classique : avec le nouveau, les positions cessent d'arriver après 5 min d'écran verrouillé.
-  android: { allowMixedContent: false, useLegacyBridge: true },
+  android: { allowMixedContent: false, useLegacyBridge: true, flavor: 'github' },
   ios: { contentInset: 'never' },
   plugins: {
     LocalNotifications: { smallIcon: 'ic_stat_locapharm', iconColor: '#3F5A36' },

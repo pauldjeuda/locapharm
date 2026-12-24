@@ -56,8 +56,8 @@ function toError(e: unknown): AppError {
  * Android : sans `interval`, le plugin reprend `timeout`, soit une position toutes les 15 s seulement. Le guidage devenait
  * saccadé et l'arrivée (deux positions près de la pharmacie) n'était pas détectée. L'intervalle est donc explicite.
  */
-export const watchOptions = (intervalMs: number) => ({
-  enableHighAccuracy: true,
+export const watchOptions = (intervalMs: number, precise = true) => ({
+  enableHighAccuracy: precise,
   timeout: 15_000,
   maximumAge: 0,
   interval: intervalMs,
@@ -81,18 +81,22 @@ export class CapacitorLocation extends LocationPort {
     }
   }
 
-  async request(): Promise<PermissionLevel> {
+  async request(precise: boolean): Promise<PermissionLevel> {
+    // Le navigateur demande lui-même, au premier relevé.
+    if (!Capacitor.isNativePlatform()) return this.check();
     try {
-      return this.level(await Geolocation.requestPermissions());
-    } catch {
-      return 'denied';
+      return this.level(
+        await Geolocation.requestPermissions({ permissions: [precise ? 'location' : 'coarseLocation'] }),
+      );
+    } catch (e) {
+      return toError(e).code === 'GPS_OFF' ? 'gps_off' : 'denied';
     }
   }
 
-  async current(timeoutMs = 10_000): Promise<GeoPosition> {
+  async current(precise: boolean, timeoutMs = 10_000): Promise<GeoPosition> {
     try {
       const p = await Geolocation.getCurrentPosition({
-        enableHighAccuracy: true,
+        enableHighAccuracy: precise,
         timeout: timeoutMs,
         // 30 s auparavant : en voiture, la position pouvait dater de 400 m.
         maximumAge: 5000,
@@ -106,9 +110,10 @@ export class CapacitorLocation extends LocationPort {
   async watch(
     onPosition: (p: GeoPosition) => void,
     onError: (e: AppError) => void,
+    precise: boolean,
     intervalMs = 5000,
   ): Promise<() => void> {
-    const id = await Geolocation.watchPosition(watchOptions(intervalMs), (p, err) => {
+    const id = await Geolocation.watchPosition(watchOptions(intervalMs, precise), (p, err) => {
       if (err || !p) onError(toError(err));
       else onPosition(toPosition(p));
     });

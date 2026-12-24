@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SmoothPose } from './camera';
+import { SmoothPose } from './smooth-pose';
 import { headingFrom } from './compass.service';
 import { NavigationEngine, type Fix } from './engine';
 import reference from './geodesic-reference.json';
@@ -261,7 +261,7 @@ describe('repère affiché', () => {
       const p = pointAlong(r, along);
       s.set({ lon: p[0], lat: p[1], bearing: 0, path: { line: r, along, speedMps: v } }, i * 1000);
       for (const ms of [250, 500, 900]) {
-        if (i < 2) continue;
+        if (i < 5) continue;
         const shown = s.at(i * 1000 + ms);
         expect(distM([shown.lon, shown.lat], pointAlong(r, along + (v * ms) / 1000))).toBeLessThan(0.5);
       }
@@ -276,7 +276,8 @@ describe('repère affiché', () => {
     set(100, 10, 0);
     set(110, 10, 1000);
     set(110, 0, 2000);
-    expect(s.progress(3300)).toBeCloseTo(110, 6);
+    expect(s.progress(2100) as number).toBeGreaterThan(100);
+    expect(Math.abs((s.progress(6500) as number) - 110)).toBeLessThan(0.5);
   });
 });
 

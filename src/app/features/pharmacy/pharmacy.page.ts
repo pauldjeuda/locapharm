@@ -12,7 +12,7 @@ import { LocationService } from '../../core/location/location.service';
 import { ActionsService } from '../../core/system/actions.service';
 import { PlatformService } from '../../core/system/platform.service';
 import { ThemeService } from '../../core/system/theme.service';
-import { LpDatePipe, LpDistancePipe, LpStatusDetailPipe } from '../../shared/pipes/format.pipes';
+import { LpDatePipe, LpDateYearPipe, LpDistancePipe, LpStatusDetailPipe } from '../../shared/pipes/format.pipes';
 import { LpBanner } from '../../shared/ui/lp-banner';
 import { LpEmptyState } from '../../shared/ui/lp-empty-state';
 import { LpIcon } from '../../shared/ui/lp-icon';
@@ -31,6 +31,7 @@ import { LpLongPress } from '../../shared/directives/long-press';
     LpEmptyState,
     LpMap,
     LpDatePipe,
+    LpDateYearPipe,
     LpDistancePipe,
     LpStatusDetailPipe,
     LpLongPress,
@@ -90,6 +91,13 @@ export class PharmacyPage {
   });
 
   protected readonly cityName = computed(() => CITY_NAMES[this.p()?.city ?? 'douala'] ?? '');
+
+  /** Origine et date réelles de la fiche : elles remplacent une « dernière vérification » qui n'a pas eu lieu. */
+  protected readonly source = computed(() => {
+    const list = this.p()?.sources ?? [];
+    const at = Math.max(...list.map((s) => Date.parse(s.retrievedAt)));
+    return Number.isFinite(at) ? { name: list.map((s) => s.name).join(', '), at } : null;
+  });
 
   protected openSite(url: string): void {
     void this.platform.openUrl(url);

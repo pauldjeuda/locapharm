@@ -177,6 +177,14 @@
       >
         {{ 'nav.retry' | transloco }}
       </button>
+      } @else if (!features.on('navigation')) {
+      <button
+        type="button"
+        class="flex min-h-14 flex-1 items-center justify-center rounded-full bg-lp-ink px-6 text-[15px] font-semibold text-lp-onink"
+        (click)="external()"
+      >
+        {{ 'nav.openExternal' | transloco }}
+      </button>
       } @else {
       <button
         type="button"
@@ -192,7 +200,7 @@
       </button>
       }
     </div>
-    @if (!compact()) {
+    @if (!compact() && features.on('navigation')) {
     <button
       type="button"
       class="min-h-12 w-full text-center text-[14px] font-semibold text-lp-muted underline"

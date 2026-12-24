@@ -10,6 +10,16 @@ export function fmtDate(ms: number, lang: Lang): string {
   return new Intl.DateTimeFormat(locale(lang), { timeZone: TZ, day: 'numeric', month: 'short' }).format(ms);
 }
 
+/** Avec l'année : l'âge d'une donnée doit rester clair des mois plus tard. */
+export function fmtDateYear(ms: number, lang: Lang): string {
+  return new Intl.DateTimeFormat(locale(lang), {
+    timeZone: TZ,
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(ms);
+}
+
 export function fmtDateLong(ms: number, lang: Lang): string {
   return new Intl.DateTimeFormat(locale(lang), { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(
     ms,

@@ -49,7 +49,7 @@ export class LpButton {
       primary: 'bg-lp-ink text-lp-onink',
       secondary: 'bg-brand-sage text-white',
       outline: 'border-2 border-lp-ink bg-transparent text-lp-fg',
-      danger: 'bg-lp-danger text-white',
+      danger: 'bg-lp-danger text-white dark:text-[#3A0A06]',
     };
     return `${base} ${v[this.variant()]}`;
   });

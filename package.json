@@ -41,6 +41,8 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
+    "build:release": "node scripts/ci/gen-env.mjs && node scripts/site/build-privacy.mjs && ng build",
+    "site:privacy": "node scripts/site/build-privacy.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test --watch=false",
     "lint": "eslint .",

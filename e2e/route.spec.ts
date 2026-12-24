@@ -44,7 +44,7 @@ test('« Y aller » ouvre l’aperçu interne, trace l’itinéraire et suit la 
         defaultCity: 'douala',
       }),
     );
-    localStorage.setItem('lp.routeConsent', '1');
+    localStorage.setItem('lp.routeConsent', 'routing.openstreetmap.de');
   });
   await page.route(/tiles\.openfreemap\.org|github\.io/, (r) => r.abort());
   await page.route(/routing\.openstreetmap\.de\/routed-foot/, (r) => r.fulfill({ json: osrm(1.4) }));

@@ -1,6 +1,8 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { App } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import { AppError } from '../errors/app-error';
+import { FeaturesService } from '../system/features.service';
 import { LogService } from '../system/log.service';
 import { PlatformService } from '../system/platform.service';
 import { ApkInstaller } from './apk-installer';
@@ -16,6 +18,7 @@ const RELEASES_URL = 'https://api.github.com/repos/pauldjeuda/locapharm/releases
 export class UpdateService {
   private readonly platform = inject(PlatformService);
   private readonly log = inject(LogService);
+  private readonly features = inject(FeaturesService);
 
   readonly state = signal<UpdateState>('idle');
   readonly installed = signal<InstalledVersion | null>(null);
@@ -28,7 +31,11 @@ export class UpdateService {
     this.total() > 0 ? Math.min(100, Math.floor((this.received() / this.total()) * 100)) : -1,
   );
   readonly sizeMb = computed(() => formatMb(this.candidate()?.size ?? 0));
-  readonly supported = this.platform.platform === 'android';
+  /** La version du Play Store n'embarque pas ce plugin : Google interdit à une application de s'y mettre à jour elle-même. */
+  private readonly installer = this.platform.platform === 'android' && Capacitor.isPluginAvailable('ApkInstaller');
+  get supported(): boolean {
+    return this.installer && this.features.on('update');
+  }
 
   /** Lit la version installée (nom + numéro de construction) auprès du système. */
   async loadInstalled(): Promise<InstalledVersion | null> {
