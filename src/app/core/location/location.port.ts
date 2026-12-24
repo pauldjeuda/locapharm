@@ -24,4 +24,13 @@ export abstract class LocationPort {
     onError: (e: AppError) => void,
     intervalMs?: number,
   ): Promise<() => void>;
+  /**
+   * Suivi qui continue écran verrouillé, le temps d'un guidage. Le système affiche une notification permanente (Android) ou
+   * une pastille (iOS) : jamais de suivi caché. null si la plateforme ne le permet pas.
+   */
+  abstract watchLocked(
+    onPosition: (p: GeoPosition) => void,
+    onError: (e: AppError) => void,
+    notice: { title: string; message: string },
+  ): Promise<(() => void) | null>;
 }

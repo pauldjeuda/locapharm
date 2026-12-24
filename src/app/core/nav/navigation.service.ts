@@ -5,6 +5,7 @@ import { LocationService } from '../location/location.service';
 import type { Pharmacy } from '../models/types';
 import { LogService } from '../system/log.service';
 import { NowService } from '../system/now.service';
+import { NotificationsService } from '../notify/notifications.service';
 import { SettingsService } from '../system/settings.service';
 import { CompassService } from './compass.service';
 import { NavigationEngine, type NavState } from './engine';
@@ -28,13 +29,14 @@ const NEAR_M = 150;
 /**
  * Orchestration : itinéraire depuis la position réelle jusqu'à la pharmacie choisie, puis guidage en temps réel.
  * La position vient du suivi continu (watchPosition) ; chaque nouvelle position alimente le moteur pur.
- * Pas de localisation en arrière-plan : le suivi s'arrête quand l'application n'est plus visible.
+ * Application non visible : le suivi s'arrête, sauf si l'utilisateur a demandé la notification d'arrivée (D-026).
  */
 @Injectable({ providedIn: 'root' })
 export class NavigationService {
   private readonly loc = inject(LocationService);
   private readonly routing = inject(RoutingService);
   private readonly voice = inject(VoiceService);
+  private readonly notify = inject(NotificationsService);
   private readonly compass = inject(CompassService);
   private readonly settings = inject(SettingsService);
   private readonly now = inject(NowService);
@@ -193,6 +195,7 @@ export class NavigationService {
     this.state.set(this.engine.current);
     this.phase.set('navigating');
     this.compass.start();
+    this.loc.notice = this.notify.trackingNotice(this.dest()?.name ?? '');
     void this.loc.setGuidance(true);
     void this.wake.hold();
     clearInterval(this.tickTimer);
@@ -229,6 +232,7 @@ export class NavigationService {
     this.routing.cancel();
     this.endGuidance(false); // coupe la consigne en cours, avant d'annoncer l'arrivée
     this.voice.speak(this.t.translate('nav.m.arrive'));
+    void this.notify.arrived(this.dest()?.name ?? '');
     this.phase.set('arrived');
   }
 
@@ -237,10 +241,6 @@ export class NavigationService {
     if (this.phase() === 'navigating' || this.phase() === 'arrived') return;
     this.reset();
     this.stopTrackingIfNeeded();
-  }
-
-  message(key: string, params?: Record<string, string | number>): string {
-    return this.t.translate(key, params);
   }
 
   private onPosition(p: NonNullable<ReturnType<LocationService['position']>>, compass: number | null): void {

@@ -57,3 +57,7 @@
 - À valider sur téléphone : voix, boussole, fluidité, batterie.
 - Calculs de position et d'avancement revus et comparés à une référence (D-024).
 - Fausses alertes et fausses localisations traitées, trajet complet comparé à l'écran (D-025). Essai sur la route à faire.
+
+## 2026-12-24 — Notifications
+
+- Notification d'arrivée écran verrouillé et annonce des nouvelles versions (D-026). Tests unitaires faits ; compilation native et essai sur téléphone à faire ; projet Firebase à créer (`docs/FIREBASE.md`).

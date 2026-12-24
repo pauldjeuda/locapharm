@@ -4,6 +4,7 @@ import { IonApp, IonRouterOutlet } from '@ionic/angular';
 import { TranslocoService } from '@jsverse/transloco';
 import { Router } from '@angular/router';
 import { LayerService } from './core/system/layer.service';
+import { NotificationsService } from './core/notify/notifications.service';
 import { PlatformService } from './core/system/platform.service';
 import { isHapticTarget } from './core/system/haptics';
 import { SettingsService } from './core/system/settings.service';
@@ -36,6 +37,7 @@ export class App {
   private readonly theme = inject(ThemeService);
 
   constructor() {
+    void inject(NotificationsService).init();
     effect(() => {
       const s = this.settings.all();
       this.t.setActiveLang(s.lang);

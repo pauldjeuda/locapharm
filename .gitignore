@@ -21,3 +21,6 @@ playwright-report/
 test-results/
 android/keystore.properties
 android/app/release/
+
+# Configuration Firebase : fournie par le secret GOOGLE_SERVICES_JSON
+android/app/google-services.json

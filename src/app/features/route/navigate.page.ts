@@ -20,6 +20,7 @@ import { LocationService } from '../../core/location/location.service';
 import { etaClock, splitDuration } from '../../core/nav/format';
 import { maneuverInstruction } from '../../core/nav/instructions';
 import { NavigationService } from '../../core/nav/navigation.service';
+import { NotificationsService } from '../../core/notify/notifications.service';
 import { VoiceService } from '../../core/nav/voice.service';
 import { ActionsService } from '../../core/system/actions.service';
 import { NowService } from '../../core/system/now.service';
@@ -49,9 +50,14 @@ export class NavigatePage {
   protected readonly theme = inject(ThemeService);
   protected readonly voice = inject(VoiceService);
   private readonly loc = inject(LocationService);
+  private readonly settings = inject(SettingsService);
+  private readonly notify = inject(NotificationsService);
+  /** Écran verrouillé : dit la vérité selon le réglage. */
+  protected readonly lockHint = computed(() =>
+    this.settings.all().notifyArrival ? 'nav.lockedOk' : 'nav.noBackground',
+  );
   private readonly data = inject(DataService);
   private readonly actions = inject(ActionsService);
-  private readonly settings = inject(SettingsService);
   private readonly now = inject(NowService);
   private readonly router = inject(Router);
   private readonly platform = inject(PlatformService);
@@ -182,6 +188,7 @@ export class NavigatePage {
     });
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
+      void this.notify.offerArrival().then((on) => (on ? this.loc.restart() : undefined));
       const top = this.topEl()?.nativeElement;
       const bar = this.barEl()?.nativeElement;
       if (!top || !bar) return;

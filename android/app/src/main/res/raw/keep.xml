@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Ressources lues par leur nom : le réducteur ne voit pas qu'elles servent. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_locapharm,@string/capacitor_background_geolocation_notification_icon,@string/capacitor_background_geolocation_notification_color,@string/capacitor_background_geolocation_notification_channel_name" />

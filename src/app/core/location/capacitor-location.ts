@@ -1,8 +1,14 @@
 import { Injectable } from '@angular/core';
+import type {
+  BackgroundGeolocationPlugin,
+  Location as LockedLocation,
+} from '@capacitor-community/background-geolocation';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Geolocation, type Position } from '@capacitor/geolocation';
 import { AppError } from '../errors/app-error';
 import { LocationPort, type GeoPosition, type PermissionLevel } from './location.port';
 
+const BackgroundGeolocation = registerPlugin<BackgroundGeolocationPlugin>('BackgroundGeolocation');
 const UNKNOWN_ACCURACY_M = 50;
 const valid = (v: number | null | undefined): number | null =>
   typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null;
@@ -21,6 +27,17 @@ export function toPosition(p: Position): GeoPosition {
     at: p.timestamp,
     headingDeg: valid(c.course === undefined ? c.heading : c.course),
     speedMps: valid(c.speed),
+  };
+}
+
+export function fromLocked(l: LockedLocation): GeoPosition {
+  return {
+    lat: l.latitude,
+    lon: l.longitude,
+    accuracyM: l.accuracy > 0 ? l.accuracy : UNKNOWN_ACCURACY_M,
+    at: l.time ?? Date.now(),
+    headingDeg: valid(l.bearing),
+    speedMps: valid(l.speed),
   };
 }
 
@@ -96,5 +113,21 @@ export class CapacitorLocation extends LocationPort {
       else onPosition(toPosition(p));
     });
     return () => void Geolocation.clearWatch({ id });
+  }
+
+  async watchLocked(
+    onPosition: (p: GeoPosition) => void,
+    onError: (e: AppError) => void,
+    notice: { title: string; message: string },
+  ): Promise<(() => void) | null> {
+    if (!Capacitor.isNativePlatform()) return null;
+    const id = await BackgroundGeolocation.addWatcher(
+      { backgroundTitle: notice.title, backgroundMessage: notice.message, requestPermissions: false, stale: false },
+      (l, err) => {
+        if (err || !l) onError(toError(err));
+        else onPosition(fromLocked(l));
+      },
+    );
+    return () => void BackgroundGeolocation.removeWatcher({ id });
   }
 }
