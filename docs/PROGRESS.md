@@ -60,4 +60,4 @@
 
 ## 2026-12-24 — Notifications
 
-- Notification d'arrivée écran verrouillé et annonce des nouvelles versions (D-026). Tests unitaires faits ; compilation native et essai sur téléphone à faire ; projet Firebase à créer (`docs/FIREBASE.md`).
+- Notification d'arrivée écran verrouillé (D-026). Compilation native et essai sur téléphone à faire.

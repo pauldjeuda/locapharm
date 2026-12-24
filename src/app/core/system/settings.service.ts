@@ -17,8 +17,6 @@ export interface Settings {
   voice: boolean;
   /** Notification d'arrivée, et suivi écran verrouillé pendant le guidage ; null : pas encore proposé */
   notifyArrival: boolean | null;
-  /** Annonce des nouvelles versions (Android) ; null : pas encore proposé */
-  notifyUpdates: boolean | null;
   eco: EcoMode;
   onboardingDone: boolean;
   termsAcceptedAt: string | null;
@@ -36,7 +34,6 @@ export function defaultSettings(deviceLang: string): Settings {
     haptics: true,
     voice: true,
     notifyArrival: null,
-    notifyUpdates: null,
     eco: 'auto',
     onboardingDone: false,
     termsAcceptedAt: null,

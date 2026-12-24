@@ -181,12 +181,11 @@ Causes des échecs et corrections : (1) les Mac arm64 de GitHub étaient saturé
 - **Aperçu** : recalculé si l'on s'est déplacé de plus de 80 m ; 4 s laissées au GPS si la première position est grossière.
 - `e2e/full-trip.spec.ts` compare chaque valeur affichée à une valeur calculée à part, tous les 40 m d'un trajet.
 
-## D-026 — Deux notifications : arrivée et nouvelle version
+## D-026 — Une seule notification : l'arrivée
 
-- **Choix de Laurentt** : ces deux-là seulement. Ni publicité, ni relance, ni garde pour l'instant.
-- **Arrivée** : créée par le téléphone (`@capacitor/local-notifications`), sans Firebase ni internet. Affichée seulement si l'application n'est pas à l'écran ; sinon l'écran d'arrivée suffit.
+- **Choix de Laurentt** : l'arrivée seulement. L'annonce des nouvelles versions par Firebase a été essayée puis retirée avant toute publication ; la mise à jour reste manuelle (Réglages > Vérifier la mise à jour).
+- **Arrivée** : créée par le téléphone (`@capacitor/local-notifications`), sans internet. Affichée seulement si l'application n'est pas à l'écran ; sinon l'écran d'arrivée suffit.
 - **Exception au PLAN § 10.2 et § 13** (« pas de localisation en arrière-plan ») : sans suivi écran verrouillé, cette notification ne partirait jamais. Le suivi continue donc **uniquement pendant un guidage, et seulement si l'utilisateur a accepté** ; Android affiche une notification permanente, iOS une pastille. L'autorisation « Toujours » n'est pas demandée. Service absent ou refusé : comportement précédent.
-- **Nouvelle version** : Firebase Cloud Messaging, Android seulement (`UpdatePushPlugin`, sans plugin tiers). Abonnement à un sujet commun par langue : aucun identifiant reçu par Locapharm. Firebase reste muet jusqu'à l'accord ; refus : identifiant supprimé.
 - Politique de confidentialité mise à jour, y compris l'envoi du point de départ au service d'itinéraire, qui n'y figurait pas.
 - `useLegacyBridge` (Android) : demandé par le plugin de suivi pour ne pas s'arrêter après 5 min.
-- Mise en service : `docs/FIREBASE.md`. À valider sur téléphone : arrivée écran verrouillé, batterie, téléphones qui coupent les services (Tecno, Infinix, Xiaomi).
+- À valider sur téléphone : arrivée écran verrouillé, batterie, téléphones qui coupent les services (Tecno, Infinix, Xiaomi).

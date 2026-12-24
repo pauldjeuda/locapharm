@@ -39,11 +39,6 @@ jobs:
         with:
           path: ~/.android/debug.keystore
           key: lp-debug-keystore-v1
-      - name: Configuration Firebase (secret si présent ; sinon l'application est construite sans annonces)
-        env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: |
-          if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json; fi
       - run: npm run build
       - run: npx cap sync android
       # Trois essais : les dépôts Maven refusent parfois des connexions depuis les runners.
@@ -79,12 +74,3 @@ jobs:
           gh release view apk-latest --json assets --jq '.assets[].name' | grep -v "^${NAME}$" | while read -r old; do
             gh release delete-asset apk-latest "$old" --yes
           done
-      - name: Annoncer la nouvelle version (Firebase)
-        # Un échec d'annonce ne doit pas faire croire que l'APK n'est pas publié.
-        if: github.event_name != 'pull_request' && !startsWith(github.ref_name, 'fix/')
-        continue-on-error: true
-        env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-        run: |
-          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then echo "Secret absent : aucune annonce."; exit 0; fi
-          node scripts/ci/notify-update.mjs "$VERSION_NAME" "$VERSION_CODE"

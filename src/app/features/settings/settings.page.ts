@@ -105,8 +105,8 @@ export class SettingsPage {
     }
     this.loc.chooseCity(v as CityId);
   }
-  protected async setNotify(kind: 'arrival' | 'updates', on: boolean): Promise<void> {
-    const ok = kind === 'arrival' ? await this.notify.setArrival(on) : await this.notify.setUpdates(on);
+  protected async setArrival(on: boolean): Promise<void> {
+    const ok = await this.notify.setArrival(on);
     if (on && !ok)
       this.toast.show(this.t.translate('notify.blocked'), {
         actionLabel: this.t.translate('permission.openSettings'),
