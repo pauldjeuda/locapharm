@@ -3,7 +3,7 @@ import { TranslocoService } from '@jsverse/transloco';
 import { FeaturesService } from '../system/features.service';
 import { SettingsService } from '../system/settings.service';
 import type { NavigationEngine, NavState } from './engine';
-import { spokenInstruction, startInstruction } from './instructions';
+import { spokenInstruction, startInstruction } from './speech';
 import type { Route } from './route';
 import { VoiceService } from './voice.service';
 
@@ -25,10 +25,10 @@ export class GuidanceSpeaker {
   }
 
   step(e: NavigationEngine | undefined, route: Route, s: NavState): void {
-    const step = route.steps[s.nextStep];
-    if (!step) return;
+    // Répétition demandée : aucune annonce en cours, la distance suffit à choisir la formulation.
+    const tier = s.announce?.tier ?? (s.distToNextM <= 30 ? 'now' : 'mid');
     e?.said(s.distToNextM);
-    this.out(spokenInstruction(step, s.distToNextM, this.settings.all(), this.tr));
+    this.out(spokenInstruction(route, s.nextStep, s.distToNextM, tier, this.settings.all(), this.tr));
   }
 
   say(key: string): void {

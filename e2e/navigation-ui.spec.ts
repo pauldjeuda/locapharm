@@ -142,7 +142,7 @@ test('guidage : la voix parle au départ, se coupe, se réactive, et le choix es
   await guide(page);
   await expect
     .poll(() => calls(page))
-    .toContainEqual(expect.stringMatching(/^C'est parti\. Suivez Rue Test\. Dans 1,1 kilomètre, tournez à gauche/));
+    .toContainEqual(expect.stringMatching(/^C'est parti\. Prenez la rue Test\. Dans 1,1 kilomètre, tournez à gauche/));
   await page.getByRole('button', { name: 'Couper la voix' }).click();
   await expect(page.getByText('Consignes vocales coupées')).toBeVisible();
   expect((await calls(page)).at(-1)).toBe('STOP');
@@ -233,9 +233,11 @@ test('départ en retrait de la rue : position réelle, consigne pour rejoindre, 
   // 44 m au sud du tracé : une cour, un immeuble.
   await context.setGeolocation({ latitude: START.lat - 0.0004, longitude: START.lon, accuracy: 8 });
   await guide(page);
-  await expect.poll(() => calls(page)).toContainEqual(expect.stringMatching(/Rejoignez Rue Test, à 40 mètres/));
+  await expect
+    .poll(() => calls(page))
+    .toContainEqual(expect.stringMatching(/Rejoignez d'abord la rue Test, à 40 mètres/));
   await page.waitForTimeout(8000);
-  expect((await calls(page)).filter((c) => /recalcul/i.test(c))).toEqual([]);
+  expect((await calls(page)).filter((c) => /autre chemin/i.test(c))).toEqual([]);
 });
 
 test('le repère glisse : aucune image avec un saut, même entre deux positions espacées', async ({ page, context }) => {

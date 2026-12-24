@@ -246,7 +246,7 @@ export class NavigationService {
     if (this.phase() !== 'navigating') return;
     this.routing.cancel();
     this.endGuidance(false); // coupe la consigne en cours, avant d'annoncer l'arrivée
-    this.speaker.say('nav.m.arrive');
+    this.speaker.say('nav.voiceArrived');
     void this.notify.arrived(this.dest()?.name ?? '');
     this.phase.set('arrived');
   }

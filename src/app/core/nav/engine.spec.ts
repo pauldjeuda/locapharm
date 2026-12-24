@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { NavigationEngine, thresholdsFor, type Fix, type NavState } from './engine';
+import { tiersFor } from './announcer';
+import { NavigationEngine, type Fix, type NavState } from './engine';
 import { bearingDeg, distM, offsetPoint } from './geom';
 import { cumulative, parseOsrmRoutes, straightLine, type LngLat, type Route, type TravelMode } from './route';
 import { deviate, outlier, traceAlong, tunnel } from './simulator';
@@ -359,21 +360,37 @@ describe("Arrivée : cas réels où l'écran ne s'affichait pas", () => {
 });
 
 describe('Consignes', () => {
-  it.each<[TravelMode, number[]]>([
-    ['foot', [50, 15]],
-    ['moto', [400, 150, 30]],
-    ['car', [400, 150, 30]],
-  ])('%s : seuils %j, chacun une seule fois, jamais deux fois', (mode, th) => {
-    expect(thresholdsFor(mode)).toEqual(th);
-    const route = makeRoute(mode);
-    const states = run(
-      route,
-      traceAlong(route, { speedMps: mode === 'foot' ? 1.4 : 9, hz: mode === 'foot' ? 1 : 2, toM: 700 }),
+  const said = (mode: TravelMode, v: number, toM = 700): string[] =>
+    run(makeRoute(mode), traceAlong(makeRoute(mode), { speedMps: v, hz: 2, toM })).flatMap((s) =>
+      s.announce ? [`${s.announce.stepIndex}:${s.announce.tier}`] : [],
     );
-    const turn1 = states.flatMap((s) => (s.announce && s.announce.stepIndex === 1 ? [s.announce.atM] : []));
-    expect(new Set(turn1).size).toBe(turn1.length);
-    expect(turn1.length).toBeGreaterThan(0);
-    expect(Math.min(...turn1)).toBeLessThanOrEqual(Math.max(...th));
+
+  it('à pied : deux annonces par virage, chacune une seule fois', () =>
+    expect(said('foot', 1.4)).toEqual(['1:mid', '1:now', '2:cruise']));
+  it('en voiture : préparer, se placer, agir', () => expect(said('car', 9, 595)).toEqual(['1:far', '1:mid', '1:now']));
+
+  it.each([5, 10, 14, 20])('à %i m/s : le dernier rappel laisse de 4 à 6 s pour agir', (v) => {
+    const route = makeRoute('car');
+    const now = run(route, traceAlong(route, { speedMps: v, hz: 1, toM: 595 })).find((s) => s.announce?.tier === 'now');
+    const left = (now?.announce?.atM ?? 0) / v;
+    expect(left).toBeGreaterThan(v > 16 ? 2.9 : 3.9);
+    expect(left).toBeLessThanOrEqual(6.1);
+  });
+
+  it('deux phrases ne se suivent jamais à moins de 4 s, à toutes les vitesses', () => {
+    for (let v = 2; v <= 25; v++) {
+      const route = makeRoute('car');
+      const states = run(route, traceAlong(route, { speedMps: v, hz: 2 }));
+      const at = states.flatMap((s, i) => (s.announce ? [i / 2] : []));
+      for (let k = 1; k < at.length; k++)
+        expect((at[k] as number) - (at[k - 1] as number), `${v} m/s`).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  it('distances d’annonce bornées, même à l’arrêt ou très vite', () => {
+    expect(tiersFor('car', 0)).toEqual({ far: 300, mid: 120, now: 30 });
+    expect(tiersFor('car', 60)).toEqual({ far: 900, mid: 350, now: 80 });
+    expect(tiersFor('foot', 5)).toEqual({ far: 0, mid: 50, now: 15 });
   });
 
   it('un seuil court franchi d’un coup annule les seuils plus longs (pas de rafale)', () => {
@@ -383,7 +400,7 @@ describe('Consignes', () => {
     before.forEach((f) => e.update(f));
     const near = traceAlong(route, { speedMps: 10, fromM: 590, toM: 590, startAt: 60_000 });
     const s = e.update(near[0] as Fix);
-    expect(s.announce).toEqual({ stepIndex: 1, atM: 30 });
+    expect(s.announce).toMatchObject({ stepIndex: 1, tier: 'now' });
     const again = e.update({ ...(near[0] as Fix), at: 61_000 });
     expect(again.announce).toBeNull();
   });
