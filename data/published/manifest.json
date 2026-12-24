@@ -1,17 +1,17 @@
 {
   "schema": 1,
-  "version": "202612131944",
-  "generatedAt": "2026-12-13T19:44:17.389Z",
+  "version": "202612241035",
+  "generatedAt": "2026-12-24T10:35:43.998Z",
   "files": [
     {
-      "path": "douala.413a29f5.json",
-      "sha256": "413a29f59d10e3bd2e0b296e3241d07afd43bcb23e1272cabae346dce44a381e",
-      "bytes": 27170
+      "path": "douala.0f86174d.json",
+      "sha256": "0f86174d06b5ad3bad995bda76d6420a124c2bfa21e710c5f8d2a69a7da7d1cb",
+      "bytes": 29696
     },
     {
-      "path": "yaounde.c009c642.json",
-      "sha256": "c009c642415d41b48bb3471a6dfb52e3bcec05e277b803eb788aa74316cd737e",
-      "bytes": 46399
+      "path": "yaounde.76ba0381.json",
+      "sha256": "76ba038118b7c325d73e72e947bdb39563b626c69f01308362242b161ccb9606",
+      "bytes": 47838
     },
     {
       "path": "duty.6f4651b2.json",
