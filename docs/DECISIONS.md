@@ -189,3 +189,7 @@ Causes des échecs et corrections : (1) les Mac arm64 de GitHub étaient saturé
 - Politique de confidentialité mise à jour, y compris l'envoi du point de départ au service d'itinéraire, qui n'y figurait pas.
 - `useLegacyBridge` (Android) : demandé par le plugin de suivi pour ne pas s'arrêter après 5 min.
 - À valider sur téléphone : arrivée écran verrouillé, batterie, téléphones qui coupent les services (Tecno, Infinix, Xiaomi).
+
+## D-027 — APK et IPA dans la même release
+
+À chaque fusion dans la branche par défaut, `apk-latest` reçoit l'APK (`android.yml`) et `Locapharm-iPhone.ipa` (`ios-ipa.yml`), toujours non signé : la signature se fait avec 3uTools ou Sideloadly.

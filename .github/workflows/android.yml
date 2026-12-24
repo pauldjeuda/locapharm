@@ -70,7 +70,7 @@ jobs:
             gh release create apk-latest --latest --target "$GITHUB_SHA" --title "Locapharm (dernier APK)" --notes "$NOTES"
           fi
           gh release upload apk-latest "$NAME" --clobber
-          # Une seule pièce jointe : les anciennes versions sont retirées après l'envoi de la nouvelle.
-          gh release view apk-latest --json assets --jq '.assets[].name' | grep -v "^${NAME}$" | while read -r old; do
+          # Un seul APK : les anciens sont retirés après l'envoi du nouveau. L'IPA (ios-ipa.yml) n'est pas touché.
+          gh release view apk-latest --json assets --jq '.assets[].name' | grep '\.apk$' | grep -vxF "$NAME" | while read -r old; do
             gh release delete-asset apk-latest "$old" --yes
           done
