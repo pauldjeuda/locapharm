@@ -1,16 +1,43 @@
 import { Injectable } from '@angular/core';
+import type {
+  BackgroundGeolocationPlugin,
+  Location as LockedLocation,
+} from '@capacitor-community/background-geolocation';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Geolocation, type Position } from '@capacitor/geolocation';
 import { AppError } from '../errors/app-error';
 import { LocationPort, type GeoPosition, type PermissionLevel } from './location.port';
 
-function toPosition(p: Position): GeoPosition {
+const BackgroundGeolocation = registerPlugin<BackgroundGeolocationPlugin>('BackgroundGeolocation');
+const UNKNOWN_ACCURACY_M = 50;
+const valid = (v: number | null | undefined): number | null =>
+  typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null;
+
+/**
+ * `heading` contient désormais la boussole du téléphone quand elle existe : couché sur un siège, il indiquerait une fausse
+ * direction de déplacement. La direction du déplacement est `course`. iOS signale une valeur inconnue par un nombre négatif.
+ */
+export function toPosition(p: Position): GeoPosition {
+  const c = p.coords;
   return {
-    lat: p.coords.latitude,
-    lon: p.coords.longitude,
-    accuracyM: p.coords.accuracy,
+    lat: c.latitude,
+    lon: c.longitude,
+    // 0 ou absente : le récepteur ne sait pas. Ne pas la prendre pour une précision parfaite.
+    accuracyM: c.accuracy > 0 ? c.accuracy : UNKNOWN_ACCURACY_M,
     at: p.timestamp,
-    headingDeg: p.coords.heading ?? null,
-    speedMps: p.coords.speed ?? null,
+    headingDeg: valid(c.course === undefined ? c.heading : c.course),
+    speedMps: valid(c.speed),
+  };
+}
+
+export function fromLocked(l: LockedLocation): GeoPosition {
+  return {
+    lat: l.latitude,
+    lon: l.longitude,
+    accuracyM: l.accuracy > 0 ? l.accuracy : UNKNOWN_ACCURACY_M,
+    at: l.time ?? Date.now(),
+    headingDeg: valid(l.bearing),
+    speedMps: valid(l.speed),
   };
 }
 
@@ -34,7 +61,8 @@ export const watchOptions = (intervalMs: number) => ({
   timeout: 15_000,
   maximumAge: 0,
   interval: intervalMs,
-  minimumUpdateInterval: intervalMs,
+  // Moitié de l'intervalle : à égalité, une position en avance de quelques millisecondes serait jetée (une sur deux perdue).
+  minimumUpdateInterval: Math.round(intervalMs / 2),
 });
 
 @Injectable({ providedIn: 'root' })
@@ -66,7 +94,8 @@ export class CapacitorLocation extends LocationPort {
       const p = await Geolocation.getCurrentPosition({
         enableHighAccuracy: true,
         timeout: timeoutMs,
-        maximumAge: 30_000,
+        // 30 s auparavant : en voiture, la position pouvait dater de 400 m.
+        maximumAge: 5000,
       });
       return toPosition(p);
     } catch (e) {
@@ -84,5 +113,21 @@ export class CapacitorLocation extends LocationPort {
       else onPosition(toPosition(p));
     });
     return () => void Geolocation.clearWatch({ id });
+  }
+
+  async watchLocked(
+    onPosition: (p: GeoPosition) => void,
+    onError: (e: AppError) => void,
+    notice: { title: string; message: string },
+  ): Promise<(() => void) | null> {
+    if (!Capacitor.isNativePlatform()) return null;
+    const id = await BackgroundGeolocation.addWatcher(
+      { backgroundTitle: notice.title, backgroundMessage: notice.message, requestPermissions: false, stale: false },
+      (l, err) => {
+        if (err || !l) onError(toError(err));
+        else onPosition(fromLocked(l));
+      },
+    );
+    return () => void BackgroundGeolocation.removeWatcher({ id });
   }
 }

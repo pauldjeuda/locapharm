@@ -122,7 +122,6 @@
     "sheet": "Pharmacy list",
     "seeOthers": "See the others ({{count}})",
     "locating": "Locating…",
-    "lowAccuracy": "Low accuracy",
     "outOfCoverage": "You are outside Douala and Yaoundé. Pick a city.",
     "tilesDown": "Map unavailable: the list still works.",
     "source": "Data updated {{date}}",
@@ -143,7 +142,11 @@
     "you": "Your location",
     "selected": "Selected",
     "city": "City",
-    "tilesFailed": "Map tiles could not be loaded. Check your connection: the route is still usable."
+    "tilesFailed": "Map tiles could not be loaded. Check your connection: the route is still usable.",
+    "locationDenied": "Location denied: allow it in your phone settings.",
+    "locationOff": "GPS is off: turn on location on your phone.",
+    "locationFailed": "Position not found for now. Try again outdoors.",
+    "closeSelection": "Close selection"
   },
   "filters": {
     "kicker": "Refine search",
@@ -325,7 +328,9 @@
     "dataSources": "Pharmacy data: © OpenStreetMap contributors (ODbL), Overture Maps (CDLA Permissive 2.0). Map: OpenFreeMap.",
     "ecoNow": "Currently: {{state}}",
     "ecoStateOn": "on",
-    "ecoStateOff": "off"
+    "ecoStateOff": "off",
+    "voice": "Voice guidance",
+    "voiceHint": "During guidance, the phone announces turns."
   },
   "emergency": {
     "title": "Emergency",
@@ -433,7 +438,7 @@
     "privacy": {
       "title": "Privacy policy",
       "s1": "No account. Locapharm asks for no registration and no identity.",
-      "s2": "Location. If you allow it, your location is used to sort pharmacies. It is processed on your phone and the app does not send it to its publisher. You may refuse and choose a city.",
+      "s2": "Location. If you allow it, your location is used to sort pharmacies and to guide you. The app does not send it to its publisher. To compute a route, with your consent, the starting point (rounded to about 11 m) is sent to the routing service routing.openstreetmap.de. With the screen locked, it is only tracked during guidance, if you chose to be told on arrival. You may refuse and choose a city.",
       "s3": "Data on your phone. Favorites, settings, recent searches and a copy of the pharmacy data. You can erase them in Settings or by uninstalling the app.",
       "s4": "Third-party services. The map is provided by OpenFreeMap (OpenStreetMap data) and updates by GitHub Pages. Like any server, they receive your IP address and the files requested; requested tiles reveal the map area viewed.",
       "s5": "Actions you initiate. Calling, sharing or “Directions” passes the necessary information to the app you choose, which has its own policy.",
@@ -546,7 +551,7 @@
     "minutes": "{{n}} min",
     "hours": "{{h}} h {{m}} min",
     "straightDistance": "Straight-line distance: {{dist}}",
-    "back": "Back to details",
+    "back": "Back",
     "destination": "Destination",
     "nextStep": "Next: {{name}}",
     "continueFor": "Then continue for {{dist}}",
@@ -564,7 +569,9 @@
       "roundaboutNoExit": "Enter the roundabout",
       "forkLeft": "Keep left",
       "forkRight": "Keep right",
-      "forkStraight": "Stay in the middle"
+      "forkStraight": "Stay in the middle",
+      "roundaboutFirst": "At the roundabout, take the first exit",
+      "roundaboutExit": "Leave the roundabout"
     },
     "s": {
       "straight": "Continue straight",
@@ -578,6 +585,45 @@
     },
     "onStreet": "onto {{name}}",
     "speak": "In {{dist}}, {{text}}",
-    "speakNow": "{{text}}"
+    "speakNow": "{{text}}",
+    "reroutingVoice": "Recalculating the route",
+    "rerouting": "Recalculating the route…",
+    "repeat": "Repeat the instruction",
+    "details": "Trip details",
+    "hideDetails": "Hide details",
+    "steps": "Steps",
+    "headingUp": "Turn the map to face your direction",
+    "northUp": "Turn the map to face north",
+    "soundIsOn": "Voice guidance on",
+    "soundIsOff": "Voice guidance off",
+    "voiceUnavailable": "Your phone has no voice installed: instructions stay on screen.",
+    "voiceInstall": "Install",
+    "mapDown": "Map background unavailable: guidance continues.",
+    "sheetExpand": "Expand the panel",
+    "sheetCollapse": "Collapse the panel",
+    "voiceM": "{{n}} meters",
+    "voiceM1": "{{n}} meter",
+    "voiceKm": "{{n}} kilometers",
+    "voiceKm1": "{{n}} kilometer",
+    "voiceMi": "{{n}} miles",
+    "voiceMi1": "{{n}} mile",
+    "voiceFt": "{{n}} feet",
+    "voiceFt1": "{{n}} foot",
+    "imprecise": "Your position is imprecise (± {{dist}}): the distances shown are approximate.",
+    "lockedOk": "You can lock the screen: guidance continues and you will be told when you arrive."
+  },
+  "notify": {
+    "title": "Notifications",
+    "arrival": "Arrival at the pharmacy",
+    "arrivalHint": "While guiding, tracking continues with the screen locked and you are told when you arrive. It stops with the trip.",
+    "arrivalTitle": "Be told when you arrive?",
+    "arrivalText": "You can lock the screen: guidance continues and a notification announces the pharmacy. Your location is only tracked during the trip.",
+    "yes": "Notify me",
+    "no": "No thanks",
+    "blocked": "Notifications are blocked by the phone: allow them in settings.",
+    "arrivalChannel": "Arrival",
+    "arrivalBody": "{{name}}. Check that it is open.",
+    "trackingTitle": "Guidance in progress",
+    "trackingText": "To {{name}}. Tap to return to the map."
   }
 }

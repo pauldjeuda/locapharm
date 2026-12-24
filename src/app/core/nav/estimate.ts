@@ -42,18 +42,19 @@ export function straightDurationS(distanceM: number, mode: TravelMode, nowMs: nu
  * ne pèsent pas pareil), recalée sur la durée totale de l'itinéraire. Sans durées par tronçon : au prorata.
  */
 export function remainingSeconds(route: Route, alongM: number): number {
-  const along = Math.min(Math.max(0, alongM), route.distanceM);
+  const length = route.cum[route.cum.length - 1] ?? route.distanceM;
+  const along = Math.min(Math.max(0, alongM), length);
   const steps = route.steps;
-  const total = steps.reduce((s, st) => s + st.durationS, 0);
-  if (total <= 0) return route.distanceM > 0 ? (route.durationS * (route.distanceM - along)) / route.distanceM : 0;
+  let total = 0;
   let left = 0;
   for (let i = 0; i < steps.length; i++) {
     const st = steps[i] as Route['steps'][number];
-    const end = steps[i + 1]?.startAlongM ?? route.distanceM;
+    const end = steps[i + 1]?.startAlongM ?? length;
     const span = end - st.startAlongM;
     if (st.durationS <= 0 || span <= 0) continue;
-    const ahead = Math.min(span, Math.max(0, end - Math.max(along, st.startAlongM)));
-    left += (st.durationS * ahead) / span;
+    total += st.durationS;
+    left += (st.durationS * Math.min(span, Math.max(0, end - along))) / span;
   }
+  if (total <= 0) return length > 0 ? (route.durationS * (length - along)) / length : 0;
   return (left * route.durationS) / total;
 }

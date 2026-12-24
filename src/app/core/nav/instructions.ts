@@ -1,3 +1,5 @@
+import type { Units } from '../models/types';
+import { spokenDistance } from './format';
 import type { RouteStep } from './route';
 
 export interface Instruction {
@@ -17,7 +19,11 @@ export function maneuverInstruction(step: RouteStep): Instruction {
     case 'merge':
       return { key: 'nav.m.merge' };
     case 'roundabout':
-      return step.exit ? { key: 'nav.m.roundabout', params: { exit: step.exit } } : { key: 'nav.m.roundaboutNoExit' };
+      return step.exit
+        ? { key: step.exit === 1 ? 'nav.m.roundaboutFirst' : 'nav.m.roundabout', params: { exit: step.exit } }
+        : { key: 'nav.m.roundaboutNoExit' };
+    case 'roundaboutExit':
+      return { key: 'nav.m.roundaboutExit' };
     case 'fork':
       return {
         key: step.side.includes('left')
@@ -31,20 +37,17 @@ export function maneuverInstruction(step: RouteStep): Instruction {
   }
 }
 
-/** Rotation (degrés) de la flèche « haut » du sprite pour représenter la manœuvre. */
-export function arrowRotation(step: RouteStep): number {
-  const by: Record<string, number> = {
-    straight: 0,
-    slight_right: 45,
-    right: 90,
-    sharp_right: 135,
-    uturn: 180,
-    sharp_left: -135,
-    left: -90,
-    slight_left: -45,
-  };
-  return by[step.side] ?? 0;
+/** Phrase lue à voix haute : « Dans 150 mètres, tournez à gauche sur… », sans la distance quand on y est. */
+export function spokenInstruction(
+  step: RouteStep,
+  atM: number,
+  { units, lang }: { units: Units; lang: 'fr' | 'en' },
+  t: (key: string, params?: Record<string, string | number>) => string,
+): string {
+  const ins = maneuverInstruction(step);
+  let text = t(ins.key, ins.params);
+  if (step.name && step.kind !== 'arrive') text += ` ${t('nav.onStreet', { name: step.name })}`;
+  if (atM <= 30) return text;
+  const d = spokenDistance(atM, units, lang);
+  return t('nav.speak', { dist: t(d.key, { n: d.n }), text });
 }
-
-export const maneuverIcon = (step: RouteStep): string =>
-  step.kind === 'arrive' ? 'location' : step.kind === 'roundabout' ? 'sync-outline' : 'arrow-up';

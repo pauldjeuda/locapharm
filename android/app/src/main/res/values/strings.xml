@@ -4,4 +4,7 @@
     <string name="title_activity_main">Locapharm</string>
     <string name="package_name">cm.locapharm.app</string>
     <string name="custom_url_scheme">cm.locapharm.app</string>
+    <string name="capacitor_background_geolocation_notification_channel_name">Guidage en cours</string>
+    <string name="capacitor_background_geolocation_notification_icon">drawable/ic_stat_locapharm</string>
+    <string name="capacitor_background_geolocation_notification_color">#3F5A36</string>
 </resources>

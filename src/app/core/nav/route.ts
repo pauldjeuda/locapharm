@@ -5,7 +5,8 @@ import { durationFactor, straightDurationS } from './estimate';
 export type LngLat = [number, number];
 export type TravelMode = 'foot' | 'moto' | 'car';
 
-export type ManeuverKind = 'depart' | 'turn' | 'continue' | 'roundabout' | 'fork' | 'merge' | 'uturn' | 'arrive';
+export type ManeuverKind =
+  'depart' | 'turn' | 'continue' | 'roundabout' | 'roundaboutExit' | 'fork' | 'merge' | 'uturn' | 'arrive';
 export type Side =
   'straight' | 'slight_left' | 'left' | 'sharp_left' | 'slight_right' | 'right' | 'sharp_right' | 'uturn';
 
@@ -78,20 +79,21 @@ const SIDES: Record<string, Side> = {
   uturn: 'uturn',
 };
 
-function kindOf(type: string | undefined): ManeuverKind {
+/** « continue » et « new name » peuvent cacher un vrai virage (la rue tourne et garde son nom) : le sens l'emporte. */
+const isTurn = (side: Side): boolean => side !== 'straight' && !side.startsWith('slight');
+
+function kindOf(type: string | undefined, side: Side): ManeuverKind {
   switch (type) {
     case 'depart':
-      return 'depart';
     case 'arrive':
-      return 'arrive';
+    case 'fork':
+      return type;
     case 'roundabout':
     case 'rotary':
-    case 'roundabout turn':
+      return 'roundabout';
     case 'exit roundabout':
     case 'exit rotary':
-      return 'roundabout';
-    case 'fork':
-      return 'fork';
+      return 'roundaboutExit';
     case 'merge':
     case 'on ramp':
     case 'off ramp':
@@ -99,15 +101,40 @@ function kindOf(type: string | undefined): ManeuverKind {
     case 'continue':
     case 'new name':
     case 'notification':
-    case 'end of road':
-      return type === 'end of road' ? 'turn' : 'continue';
+      return isTurn(side) ? 'turn' : 'continue';
     default:
+      // Dont « roundabout turn » : petit rond-point qui se prend comme un carrefour.
       return 'turn';
   }
 }
 
 function isCoord(c: unknown): c is LngLat {
   return Array.isArray(c) && c.length >= 2 && Number.isFinite(c[0]) && Number.isFinite(c[1]);
+}
+
+/**
+ * Sommet du tracé où commence une manœuvre. Si l'itinéraire repasse au même carrefour, plusieurs sommets conviennent :
+ * la distance annoncée par les étapes précédentes désigne le bon passage.
+ */
+function vertexOf(
+  at: LngLat,
+  coords: readonly LngLat[],
+  cum: readonly number[],
+  from: number,
+  expectedM: number,
+): number {
+  const near = coords.map((c, i) => (i < from ? Infinity : distM(at, c)));
+  const limit = Math.min(...near.slice(from)) + 1;
+  let best = from;
+  let gap = Infinity;
+  for (let i = from; i < coords.length; i++) {
+    const g = Math.abs((cum[i] as number) - expectedM);
+    if ((near[i] as number) <= limit && g < gap) {
+      gap = g;
+      best = i;
+    }
+  }
+  return best;
 }
 
 /** Analyse stricte d'une réponse de routage OSRM (format partagé par les services compatibles). */
@@ -123,29 +150,25 @@ export function parseOsrmRoutes(json: unknown, mode: TravelMode, idPrefix = 'r',
     const factor = durationFactor(mode, nowMs);
     const steps: RouteStep[] = [];
     let from = 0;
+    const announced = (r.legs ?? [])
+      .flatMap((l) => l.steps ?? [])
+      .reduce((n, x) => n + Math.max(0, x.distance ?? 0), 0);
+    const ratio = announced > 0 ? total / announced : 1;
+    let spent = 0;
     const byName = new Map<string, number>();
     for (const leg of r.legs ?? []) {
       for (const s of leg.steps ?? []) {
         const loc = s.maneuver?.location;
         if (!isCoord(loc)) continue;
-        // Le sommet de la polyligne le plus proche de la manœuvre, en avançant seulement.
-        let best = from;
-        let bestD = Infinity;
-        for (let i = from; i < coords.length; i++) {
-          const d = distM(loc as LngLat, coords[i] as LngLat);
-          if (d < bestD) {
-            bestD = d;
-            best = i;
-          }
-          if (i - from > 400 && bestD < 5) break;
-        }
+        const best = vertexOf(loc, coords, cum, from, spent * ratio);
         from = best;
-        const kind = kindOf(s.maneuver?.type);
-        const modifier = s.maneuver?.modifier ?? 'straight';
+        spent += Math.max(0, s.distance ?? 0);
+        const side = SIDES[s.maneuver?.modifier ?? 'straight'] ?? 'straight';
+        const kind = kindOf(s.maneuver?.type, side);
         const name = (s.name ?? '').trim();
         steps.push({
           kind,
-          side: SIDES[modifier] ?? 'straight',
+          side,
           name,
           distanceM: Math.max(0, s.distance ?? 0),
           durationS: Math.max(0, (s.duration ?? 0) * factor),
@@ -176,7 +199,8 @@ export function parseOsrmRoutes(json: unknown, mode: TravelMode, idPrefix = 'r',
       mode,
       coords,
       cum,
-      distanceM: r.distance && r.distance > 0 ? r.distance : total,
+      // Longueur du tracé lui-même : la seule cohérente avec l'avancement et la distance des virages.
+      distanceM: total,
       durationS: Math.max(1, (r.duration ?? 0) * factor),
       steps,
       via,

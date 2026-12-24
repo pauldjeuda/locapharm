@@ -49,3 +49,15 @@
 - Audit global : écrans parcourus en fr/en/sombre (e2e), parcours favoris/recherche/partage/signalement vérifiés, signalement sans e-mail rendu fonctionnel (D-017), double vibration retirée. 22 e2e, 288 tests unitaires.
 - Urgences : numéros nationaux avec appel direct ; logo en blanc en fondu sur carte sombre (D-018).
 - Nouveau logo « croix au sol » : composant LpLogo, icônes/splash natifs Android et iOS, favicon, manifeste web, store/assets (D-019, docs/LOGO_AUDIT.md).
+
+## 2026-12-24 — Guidage et commandes de carte
+
+- Guidage refait : recentrer, voix, boussole, vue d'ensemble, liste des étapes, compteur, caméra continue (D-023).
+- Audit écran par écran : carte, aperçu, fiche, recherche, urgences, réglages et permission corrigés ; gardes, favoris, signalement, mentions, diagnostic et accueil sans commande morte.
+- À valider sur téléphone : voix, boussole, fluidité, batterie.
+- Calculs de position et d'avancement revus et comparés à une référence (D-024).
+- Fausses alertes et fausses localisations traitées, trajet complet comparé à l'écran (D-025). Essai sur la route à faire.
+
+## 2026-12-24 — Notifications
+
+- Notification d'arrivée écran verrouillé (D-026). Compilation native et essai sur téléphone à faire.

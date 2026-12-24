@@ -1,7 +1,7 @@
 <div class="lp-scroll overflow-hidden">
   <lp-map
     class="absolute inset-0 block"
-    [items]="items()"
+    [items]="mapItems()"
     [selectedId]="selectedId()"
     [user]="user()"
     [center]="center()"
@@ -10,6 +10,9 @@
     [eco]="eco()"
     [bottomPadding]="panelH()"
     (picked)="pick($event)"
+    (gesture)="layersOpen.set(false)"
+    (background)="selectedId.set(null); layersOpen.set(false)"
+    (followChange)="following.set($event)"
     (failed)="mapFailed.set(true)"
   />
   <div class="pointer-events-none absolute inset-x-0 top-0 z-10 mx-auto flex max-w-[560px] flex-col gap-3 pb-2">
@@ -17,7 +20,7 @@
     <div class="pointer-events-auto flex items-center gap-2 px-5">
       <lp-icon-button
         icon="locate"
-        tone="round"
+        [tone]="following() && user() ? 'accent' : 'round'"
         [label]="'map.recenter' | transloco"
         [disabled]="loc.locating()"
         (pressed)="recenter()"
@@ -33,6 +36,7 @@
           <lp-icon name="search" [size]="20" class="flex-none text-lp-fg" />
           <span class="truncate">{{ 'map.searchPlaceholder' | transloco }}</span>
         </button>
+        @if (micSupported) {
         <button
           type="button"
           class="flex h-11 w-11 flex-none items-center justify-center rounded-full text-lp-fg"
@@ -41,6 +45,7 @@
         >
           <lp-icon name="mic" [size]="20" />
         </button>
+        }
       </div>
       <lp-icon-button
         icon="options-outline"
@@ -73,13 +78,17 @@
         </button></lp-banner
       >
     </div>
+    } @else if (loc.imprecision(); as m) {
+    <div class="pointer-events-auto px-5">
+      <lp-banner tone="warning">{{ 'nav.imprecise' | transloco: { dist: (m | lpDistance) } }}</lp-banner>
+    </div>
     } @if (mapFailed()) {
     <div class="pointer-events-auto px-5"><lp-banner tone="info">{{ 'map.tilesDown' | transloco }}</lp-banner></div>
     }
   </div>
   @if (detent() !== 'full') {
   <div
-    class="absolute left-5 top-[calc(var(--lp-safe-top)+176px)] z-30 flex flex-col gap-3"
+    class="absolute left-5 top-[calc(var(--lp-safe-top)+190px)] z-30 flex flex-col gap-3"
     role="group"
     [attr.aria-label]="'map.mapTools' | transloco"
   >
@@ -147,7 +156,35 @@
       <div class="mt-4">
         <lp-button variant="outline" (pressed)="retry()">{{ 'common.retry' | transloco }}</lp-button>
       </div>
-      } @else { <lp-data-status class="mb-3 block" />
+      } @else { @if (selected(); as it) {
+      <section
+        class="mb-3 overflow-hidden rounded-2xl border-2 border-solid border-lp-line"
+        [attr.aria-label]="'map.selected' | transloco"
+      >
+        <div class="flex items-center justify-between pl-4">
+          <h3 class="text-[12px] font-semibold uppercase tracking-[0.12em] text-lp-muted">
+            {{ 'map.selected' | transloco }}
+          </h3>
+          <button
+            type="button"
+            class="flex h-11 w-11 items-center justify-center rounded-full"
+            [attr.aria-label]="'map.closeSelection' | transloco"
+            (click)="selectedId.set(null)"
+          >
+            <lp-icon name="close" [size]="18" />
+          </button>
+        </div>
+        <lp-pharmacy-row
+          [item]="it"
+          [selected]="true"
+          (activate)="open(it.p.lpId)"
+          (call)="actions.call(it.p)"
+          (copyPhone)="actions.copyFirst(it.p)"
+          (directions)="actions.directions(it.p)"
+        />
+      </section>
+      }
+      <lp-data-status class="mb-3 block" />
       <p
         class="mb-3 flex items-center gap-2 rounded-xl bg-[#E8F5DC] px-3 py-2 text-[13px] leading-4 text-[#1F3318] dark:bg-[#2B3A26] dark:text-lp-fg"
       >

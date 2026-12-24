@@ -70,6 +70,8 @@ const NAMES = [
   'compass-outline',
   'time',
   'sync-outline',
+  'volume-high',
+  'volume-mute',
 ];
 const out = [];
 for (const name of [...new Set(NAMES)]) {

@@ -122,7 +122,6 @@
     "sheet": "Liste des pharmacies",
     "seeOthers": "Voir les autres ({{count}})",
     "locating": "Localisation en cours…",
-    "lowAccuracy": "Précision faible",
     "outOfCoverage": "Vous êtes hors de Douala et Yaoundé. Choisissez une ville.",
     "tilesDown": "Carte indisponible : la liste reste utilisable.",
     "source": "Données mises à jour le {{date}}",
@@ -143,7 +142,11 @@
     "you": "Votre position",
     "selected": "Sélectionnée",
     "city": "Ville",
-    "tilesFailed": "Les tuiles de la carte n'ont pas pu être chargées. Vérifiez votre connexion : l'itinéraire reste utilisable."
+    "tilesFailed": "Les tuiles de la carte n'ont pas pu être chargées. Vérifiez votre connexion : l'itinéraire reste utilisable.",
+    "locationDenied": "Localisation refusée : autorisez-la dans les réglages du téléphone.",
+    "locationOff": "Le GPS est coupé : activez la localisation du téléphone.",
+    "locationFailed": "Position introuvable pour le moment. Réessayez à ciel ouvert.",
+    "closeSelection": "Fermer la sélection"
   },
   "filters": {
     "kicker": "Affiner la recherche",
@@ -325,7 +328,9 @@
     "dataSources": "Données de pharmacies : © contributeurs OpenStreetMap (ODbL), Overture Maps (CDLA Permissive 2.0). Carte : OpenFreeMap.",
     "ecoNow": "Actuellement : {{state}}",
     "ecoStateOn": "activé",
-    "ecoStateOff": "désactivé"
+    "ecoStateOff": "désactivé",
+    "voice": "Consignes vocales",
+    "voiceHint": "Pendant le guidage, le téléphone annonce les virages."
   },
   "emergency": {
     "title": "Urgences",
@@ -433,7 +438,7 @@
     "privacy": {
       "title": "Politique de confidentialité",
       "s1": "Sans compte. Locapharm ne demande ni inscription ni identité.",
-      "s2": "Position. Si vous l'autorisez, votre position sert à classer les pharmacies. Elle est traitée sur votre téléphone et l'application ne l'envoie pas à son éditeur. Vous pouvez refuser et choisir une ville.",
+      "s2": "Position. Si vous l'autorisez, votre position sert à classer les pharmacies et à vous guider. L'application ne l'envoie pas à son éditeur. Pour calculer un itinéraire, avec votre accord, le point de départ (arrondi à 11 m environ) est envoyé au service d'itinéraire routing.openstreetmap.de. Écran verrouillé, elle n'est suivie que pendant un guidage, si vous avez choisi d'être prévenu à l'arrivée. Vous pouvez refuser et choisir une ville.",
       "s3": "Données sur votre téléphone. Favoris, réglages, recherches récentes et copie des données de pharmacies. Vous pouvez les effacer dans Réglages ou en désinstallant l'application.",
       "s4": "Services tiers. La carte est fournie par OpenFreeMap (données OpenStreetMap) et les mises à jour par GitHub Pages. Comme tout serveur, ils reçoivent votre adresse IP et les fichiers demandés ; les tuiles demandées indiquent la zone de carte consultée.",
       "s5": "Actions à votre initiative. Appeler, partager ou « Y aller » transmet les informations nécessaires à l'application que vous choisissez, soumise à sa propre politique.",
@@ -546,7 +551,7 @@
     "minutes": "{{n}} min",
     "hours": "{{h}} h {{m}} min",
     "straightDistance": "Distance à vol d'oiseau : {{dist}}",
-    "back": "Retour à la fiche",
+    "back": "Retour",
     "destination": "Destination",
     "nextStep": "Prochaine étape : {{name}}",
     "continueFor": "Puis continuer sur {{dist}}",
@@ -564,7 +569,9 @@
       "roundaboutNoExit": "Entrez dans le rond-point",
       "forkLeft": "Serrez à gauche",
       "forkRight": "Serrez à droite",
-      "forkStraight": "Restez au centre"
+      "forkStraight": "Restez au centre",
+      "roundaboutFirst": "Au rond-point, prenez la première sortie",
+      "roundaboutExit": "Sortez du rond-point"
     },
     "s": {
       "straight": "Continuez tout droit",
@@ -578,6 +585,45 @@
     },
     "onStreet": "sur {{name}}",
     "speak": "Dans {{dist}}, {{text}}",
-    "speakNow": "{{text}}"
+    "speakNow": "{{text}}",
+    "reroutingVoice": "Recalcul de l'itinéraire",
+    "rerouting": "Recalcul de l'itinéraire…",
+    "repeat": "Répéter la consigne",
+    "details": "Détails du trajet",
+    "hideDetails": "Masquer les détails",
+    "steps": "Étapes",
+    "headingUp": "Orienter la carte dans le sens de la marche",
+    "northUp": "Orienter la carte vers le nord",
+    "soundIsOn": "Consignes vocales activées",
+    "soundIsOff": "Consignes vocales coupées",
+    "voiceUnavailable": "Votre téléphone n'a pas de voix installée : les consignes restent affichées à l'écran.",
+    "voiceInstall": "Installer",
+    "mapDown": "Fond de carte indisponible : le guidage continue.",
+    "sheetExpand": "Agrandir le panneau",
+    "sheetCollapse": "Réduire le panneau",
+    "voiceM": "{{n}} mètres",
+    "voiceM1": "{{n}} mètre",
+    "voiceKm": "{{n}} kilomètres",
+    "voiceKm1": "{{n}} kilomètre",
+    "voiceMi": "{{n}} miles",
+    "voiceMi1": "{{n}} mile",
+    "voiceFt": "{{n}} pieds",
+    "voiceFt1": "{{n}} pied",
+    "imprecise": "Position imprécise (± {{dist}}) : les distances affichées sont approximatives.",
+    "lockedOk": "Vous pouvez verrouiller l'écran : le guidage continue et vous serez prévenu à l'arrivée."
+  },
+  "notify": {
+    "title": "Notifications",
+    "arrival": "Arrivée à la pharmacie",
+    "arrivalHint": "Pendant un guidage, le suivi continue écran verrouillé et vous êtes prévenu à l'arrivée. Il s'arrête avec le trajet.",
+    "arrivalTitle": "Être prévenu à l'arrivée ?",
+    "arrivalText": "Vous pourrez verrouiller l'écran : le guidage continue et une notification annonce la pharmacie. Votre position n'est suivie que pendant le trajet.",
+    "yes": "Me prévenir",
+    "no": "Non merci",
+    "blocked": "Notifications bloquées par le téléphone : autorisez-les dans les réglages.",
+    "arrivalChannel": "Arrivée",
+    "arrivalBody": "{{name}}. Vérifiez qu'elle est bien ouverte.",
+    "trackingTitle": "Guidage en cours",
+    "trackingText": "Vers {{name}}. Touchez pour revenir à la carte."
   }
 }

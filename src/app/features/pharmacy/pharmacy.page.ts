@@ -7,6 +7,7 @@ import { FavoritesService } from '../../core/data/favorites.service';
 import { toPharmacyView } from '../../core/data/to-pharmacy-view';
 import { PharmacyView } from '../../core/data/pharmacy-view';
 import { CITY_NAMES, haversineM } from '../../core/geo/geo';
+import { MapFocus } from '../../core/map/map-focus';
 import { LocationService } from '../../core/location/location.service';
 import { ActionsService } from '../../core/system/actions.service';
 import { PlatformService } from '../../core/system/platform.service';
@@ -51,6 +52,7 @@ export class PharmacyPage {
   private readonly loc = inject(LocationService);
   private readonly router = inject(Router);
   private readonly platform = inject(PlatformService);
+  private readonly focus = inject(MapFocus);
 
   protected readonly p = computed(
     () => this.data.byId(this.lpId()) ?? this.favs.list().find((f) => f.lpId === this.lpId())?.snapshot,
@@ -97,6 +99,7 @@ export class PharmacyPage {
   }
 
   protected viewOnMap(): void {
+    this.focus.lpId.set(this.lpId());
     void this.router.navigateByUrl('/tabs/map');
   }
 

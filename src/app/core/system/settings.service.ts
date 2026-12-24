@@ -13,6 +13,10 @@ export interface Settings {
   radiusKm: number;
   defaultCity: CityId | null;
   haptics: boolean;
+  /** Consignes vocales pendant le guidage */
+  voice: boolean;
+  /** Notification d'arrivée, et suivi écran verrouillé pendant le guidage ; null : pas encore proposé */
+  notifyArrival: boolean | null;
   eco: EcoMode;
   onboardingDone: boolean;
   termsAcceptedAt: string | null;
@@ -28,6 +32,8 @@ export function defaultSettings(deviceLang: string): Settings {
     radiusKm: 5,
     defaultCity: null,
     haptics: true,
+    voice: true,
+    notifyArrival: null,
     eco: 'auto',
     onboardingDone: false,
     termsAcceptedAt: null,

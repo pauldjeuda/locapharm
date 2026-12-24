@@ -1,18 +1,20 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 import { AppError } from '../errors/app-error';
-import { formatDistance } from '../geo/geo';
 import { LocationService } from '../location/location.service';
 import type { Pharmacy } from '../models/types';
 import { LogService } from '../system/log.service';
 import { NowService } from '../system/now.service';
+import { NotificationsService } from '../notify/notifications.service';
 import { SettingsService } from '../system/settings.service';
 import { CompassService } from './compass.service';
-import { NavigationEngine, type Fix, type NavState } from './engine';
-import { maneuverInstruction } from './instructions';
+import { NavigationEngine, type NavState } from './engine';
+import { PlanOrigin } from './plan-origin';
+import { spokenInstruction } from './instructions';
 import { bearingDeg, distM } from './geom';
 import { straightLine, type LngLat, type Route, type TravelMode } from './route';
 import { RoutingService, type Plan } from './routing.service';
+import { ScreenWake } from './screen-wake';
 import { VoiceService } from './voice.service';
 
 export type NavPhase = 'idle' | 'planning' | 'preview' | 'navigating' | 'arrived';
@@ -27,13 +29,14 @@ const NEAR_M = 150;
 /**
  * Orchestration : itinéraire depuis la position réelle jusqu'à la pharmacie choisie, puis guidage en temps réel.
  * La position vient du suivi continu (watchPosition) ; chaque nouvelle position alimente le moteur pur.
- * Pas de localisation en arrière-plan : le suivi s'arrête quand l'application n'est plus visible.
+ * Application non visible : le suivi s'arrête, sauf si l'utilisateur a demandé la notification d'arrivée (D-026).
  */
 @Injectable({ providedIn: 'root' })
 export class NavigationService {
   private readonly loc = inject(LocationService);
   private readonly routing = inject(RoutingService);
   private readonly voice = inject(VoiceService);
+  private readonly notify = inject(NotificationsService);
   private readonly compass = inject(CompassService);
   private readonly settings = inject(SettingsService);
   private readonly now = inject(NowService);
@@ -75,11 +78,13 @@ export class NavigationService {
   readonly consented = signal(localStorage.getItem(CONSENT_KEY) === '1');
 
   private engine: NavigationEngine | undefined;
+  private readonly origin = new PlanOrigin();
   private lastReroute = 0;
   private failures = 0;
-  private wake: WakeLockSentinel | undefined;
+  private readonly wake = new ScreenWake();
   private tickTimer: ReturnType<typeof setInterval> | undefined;
   private tracking = false;
+  private spoken = false;
   private lastFed: unknown = null;
   /** Horloge des positions (GPS) au moment de leur réception : celle du téléphone peut être décalée. */
   private fixAt = 0;
@@ -91,8 +96,10 @@ export class NavigationService {
       const c = this.compass.heading();
       if (p && this.phase() === 'navigating') untracked(() => this.onPosition(p, c));
     });
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && this.phase() === 'navigating') void this.keepAwake();
+    // Aperçu : si l'on a bougé, ou si la première position était mauvaise, l'itinéraire affiché part du mauvais endroit.
+    effect(() => {
+      const p = this.loc.position();
+      if (p && this.phase() === 'preview' && this.origin.outdated(p)) untracked(() => void this.calculate(true));
     });
   }
 
@@ -115,6 +122,8 @@ export class NavigationService {
       await this.loc.locate();
       for (let i = 0; i < 16 && !this.loc.position(); i++) await new Promise((r) => setTimeout(r, 500));
     }
+    // Position grossière (antenne-relais) : laisser 4 s au GPS, sinon l'itinéraire partirait du mauvais quartier.
+    for (let i = 0; i < 8 && (this.loc.imprecision() ?? 0) > 0; i++) await new Promise((r) => setTimeout(r, 500));
     // L'écran a pu être quitté, ou une autre pharmacie choisie, pendant l'attente.
     if (this.dest()?.lpId !== p.lpId) return;
     if (!this.loc.position()) {
@@ -126,7 +135,8 @@ export class NavigationService {
     else this.phase.set('preview');
   }
 
-  async calculate(): Promise<void> {
+  /** `refresh` : mise à jour discrète de l'aperçu, sans changer le mode choisi. */
+  async calculate(refresh = false): Promise<void> {
     const from = this.startPoint();
     const d = this.dest();
     if (!from || !d) {
@@ -134,17 +144,25 @@ export class NavigationService {
       return;
     }
     const to: LngLat = [d.lon, d.lat];
-    this.phase.set('planning');
-    this.errorKey.set(null);
-    this.straight.set(false);
+    this.origin.set(from);
+    if (!refresh) this.phase.set('planning');
+    if (!refresh) {
+      this.errorKey.set(null);
+      this.straight.set(false);
+    }
     try {
       const plan = await this.routing.plan(from, to);
+      if (this.phase() !== 'planning' && this.phase() !== 'preview') return;
       this.plan.set(plan);
+      this.straight.set(false);
+      this.errorKey.set(null);
       this.alt.set(0);
+      if (refresh && plan[this.mode()]) return;
       const short = straightLine(from, to, 'foot').distanceM < 1200;
       this.mode.set(short && plan.foot ? 'foot' : plan.car ? 'car' : 'foot');
     } catch (e) {
       if (e instanceof AppError && e.code === 'CANCELLED') return;
+      if (refresh) return;
       this.log.warn(`itinéraire : ${e instanceof Error ? e.message : 'inconnu'}`);
       this.plan.set({
         foot: [straightLine(from, to, 'foot')],
@@ -177,8 +195,9 @@ export class NavigationService {
     this.state.set(this.engine.current);
     this.phase.set('navigating');
     this.compass.start();
+    this.loc.notice = this.notify.trackingNotice(this.dest()?.name ?? '');
     void this.loc.setGuidance(true);
-    void this.keepAwake();
+    void this.wake.hold();
     clearInterval(this.tickTimer);
     this.tickTimer = setInterval(() => {
       if (!this.engine || !this.fixAt) return;
@@ -186,8 +205,19 @@ export class NavigationService {
       this.state.set(s);
       if (s.phase === 'arrived') this.arrive();
     }, 1000);
+    this.spoken = false;
     const p = this.loc.position();
     if (p) this.onPosition(p, this.compass.heading());
+    // Première consigne dès le départ, sauf si l'approche d'un virage vient déjà d'être annoncée.
+    if (!this.spoken && this.phase() === 'navigating') this.repeat();
+  }
+
+  /** Redit la consigne en cours (appui sur le bandeau, voix réactivée). */
+  repeat(): void {
+    const s = this.state();
+    const r = this.route();
+    if (!s || !r || this.headingOnly()) return;
+    this.speakStep(r, s.nextStep, s.distToNextM);
   }
 
   finish(): void {
@@ -202,6 +232,7 @@ export class NavigationService {
     this.routing.cancel();
     this.endGuidance(false); // coupe la consigne en cours, avant d'annoncer l'arrivée
     this.voice.speak(this.t.translate('nav.m.arrive'));
+    void this.notify.arrived(this.dest()?.name ?? '');
     this.phase.set('arrived');
   }
 
@@ -210,10 +241,6 @@ export class NavigationService {
     if (this.phase() === 'navigating' || this.phase() === 'arrived') return;
     this.reset();
     this.stopTrackingIfNeeded();
-  }
-
-  message(key: string, params?: Record<string, string | number>): string {
-    return this.t.translate(key, params);
   }
 
   private onPosition(p: NonNullable<ReturnType<LocationService['position']>>, compass: number | null): void {
@@ -227,17 +254,9 @@ export class NavigationService {
     this.lastFed = p;
     this.fixAt = p.at;
     this.receivedAt = this.now.now();
-    const fix: Fix = {
-      lat: p.lat,
-      lon: p.lon,
-      accuracyM: p.accuracyM,
-      at: p.at,
-      headingDeg: p.headingDeg ?? null,
-      speedMps: p.speedMps ?? null,
-    };
-    const s = e.update(fix, compass);
+    const s = e.update(p, compass);
     this.state.set(s);
-    if (s.announce && !this.headingOnly()) this.speakStep(e.route, s.announce.stepIndex, s.announce.atM);
+    if (s.announce && !this.headingOnly()) this.speakStep(e.route, s.announce.stepIndex, s.distToNextM);
     if (s.phase === 'arrived') {
       this.arrive();
       return;
@@ -252,6 +271,7 @@ export class NavigationService {
       return;
     this.lastReroute = t;
     this.rerouting.set(true);
+    if (this.failures === 0) this.voice.speak(this.t.translate('nav.reroutingVoice'));
     try {
       const r = await this.routing.reroute([p.lon, p.lat], [d.lon, d.lat], this.mode());
       if (this.phase() !== 'navigating') return;
@@ -260,6 +280,7 @@ export class NavigationService {
       this.headingOnly.set(false);
       this.failures = 0;
       this.state.set(this.engine.current);
+      this.repeat();
     } catch (e) {
       if (e instanceof AppError && e.code === 'CANCELLED') return;
       this.failures++;
@@ -278,11 +299,8 @@ export class NavigationService {
   private speakStep(route: Route, index: number, atM: number): void {
     const step = route.steps[index];
     if (!step) return;
-    const ins = maneuverInstruction(step);
-    let text = this.t.translate(ins.key, ins.params);
-    if (step.name && step.kind !== 'arrive') text += ` ${this.t.translate('nav.onStreet', { name: step.name })}`;
-    const dist = formatDistance(atM, this.settings.all().units, this.settings.all().lang);
-    this.voice.speak(atM <= 30 ? text : this.t.translate('nav.speak', { dist, text }));
+    this.spoken = true;
+    this.voice.speak(spokenInstruction(step, atM, this.settings.all(), (k, p) => this.t.translate(k, p)));
   }
 
   private endGuidance(keepState = true): void {
@@ -291,8 +309,7 @@ export class NavigationService {
     this.compass.stop();
     void this.loc.setGuidance(false);
     this.voice.stop();
-    void this.wake?.release().catch(() => undefined);
-    this.wake = undefined;
+    this.wake.release();
     if (!keepState) this.engine = undefined;
   }
 
@@ -311,6 +328,7 @@ export class NavigationService {
     this.headingOnly.set(false);
     this.lastFed = null;
     this.fixAt = 0;
+    this.origin.set(null);
   }
 
   private async beginTracking(): Promise<void> {
@@ -323,16 +341,5 @@ export class NavigationService {
     if (!this.tracking) return;
     this.tracking = false;
     this.loc.stopTracking();
-  }
-
-  private async keepAwake(): Promise<void> {
-    try {
-      if ('wakeLock' in navigator && !this.wake) {
-        this.wake = await navigator.wakeLock.request('screen');
-        this.wake.addEventListener('release', () => (this.wake = undefined));
-      }
-    } catch {
-      /* l'écran peut s'éteindre : le guidage continue tant que l'application est visible */
-    }
   }
 }

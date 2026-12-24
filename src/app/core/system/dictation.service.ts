@@ -1,4 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { Capacitor } from '@capacitor/core';
 import { SettingsService } from './settings.service';
 
 interface Recognition {
@@ -13,7 +14,11 @@ interface Recognition {
 }
 type RecognitionCtor = new () => Recognition;
 
-/** Dictée vocale du navigateur ; indisponible dans beaucoup de WebView Android : l'appelant l'affiche alors honnêtement. */
+/**
+ * Dictée vocale du navigateur. Absente du WebView Android ; sur iOS elle exige des autorisations micro que l'application ne
+ * demande pas (iOS fermerait l'application). Dans l'application installée, le micro n'est donc pas proposé : celui du
+ * clavier du téléphone remplit le même rôle.
+ */
 @Injectable({ providedIn: 'root' })
 export class DictationService {
   private readonly settings = inject(SettingsService);
@@ -29,13 +34,13 @@ export class DictationService {
   }
 
   supported(): boolean {
-    return !!this.ctor();
+    return !Capacitor.isNativePlatform() && !!this.ctor();
   }
 
   /** Écoute une fois ; renvoie le texte reconnu ou null (refus, silence, erreur). */
   listen(): Promise<string | null> {
     const C = this.ctor();
-    if (!C) return Promise.resolve(null);
+    if (!C || !this.supported()) return Promise.resolve(null);
     this.rec?.stop();
     return new Promise((resolve) => {
       const r = new C();

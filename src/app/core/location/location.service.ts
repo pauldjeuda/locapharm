@@ -1,10 +1,11 @@
-import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { ApplicationRef, DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { DataService } from '../data/data.service';
 import { AppError } from '../errors/app-error';
 import { CITY_CENTERS, cityAt, haversineM } from '../geo/geo';
 import type { CityId } from '../models/types';
 import { SettingsService } from '../system/settings.service';
 import { CapacitorLocation } from './capacitor-location';
+import { PositionFilter } from './position-filter';
 import type { GeoPosition, PermissionLevel } from './location.port';
 
 export interface ManualPlace {
@@ -19,6 +20,7 @@ export class LocationService {
   private readonly port = inject(CapacitorLocation);
   private readonly settings = inject(SettingsService);
   private readonly data = inject(DataService);
+  private readonly app = inject(ApplicationRef);
 
   readonly permission = signal<PermissionLevel>('unknown');
   readonly position = signal<GeoPosition | null>(null);
@@ -49,7 +51,11 @@ export class LocationService {
   });
   readonly usingPosition = computed(() => !this.manual() && !!this.position() && !!this.positionCity());
   readonly approximate = computed(() => this.permission() === 'approximate' && this.usingPosition());
-  readonly lowAccuracy = computed(() => (this.position()?.accuracyM ?? 0) > 500);
+  /** Rayon d'incertitude à annoncer (m) quand les distances affichées ne sont plus fiables ; null si la position est bonne. */
+  readonly imprecision = computed(() => {
+    const a = this.position()?.accuracyM ?? 0;
+    return a > 100 ? a : null;
+  });
 
   async init(): Promise<void> {
     this.permission.set(await this.port.check());
@@ -64,16 +70,22 @@ export class LocationService {
   }
 
   private stopWatch: (() => void) | undefined;
+  private readonly filter = new PositionFilter();
   private watchers = 0;
   private starting = false;
   private guidance = false;
+  /** Le suivi en cours continue écran verrouillé */
+  private locked = false;
+  private lockedFailed = false;
+  /** Texte de la notification permanente exigée par Android, donné par le guidage. */
+  notice = { title: 'Locapharm', message: '' };
   /** Vrai tant que le suivi continu est actif. */
   readonly tracking = signal(false);
 
   constructor() {
-    // Pas de localisation en arrière-plan : le suivi est suspendu quand l'application n'est plus visible, repris au retour.
+    // Application non visible : suivi suspendu, repris au retour. Seule exception, un guidage avec notification d'arrivée.
     const onVis = (): void => {
-      if (document.visibilityState === 'hidden') {
+      if (this.paused()) {
         this.stopWatch?.();
         this.stopWatch = undefined;
         this.tracking.set(false);
@@ -96,10 +108,8 @@ export class LocationService {
   async setGuidance(on: boolean): Promise<void> {
     if (this.guidance === on) return;
     this.guidance = on;
-    if (!this.stopWatch) return;
-    this.stopWatch();
-    this.stopWatch = undefined;
-    await this.ensureWatch();
+    if (this.stopWatch) await this.restart();
+    if (!this.stopWatch) this.tracking.set(false);
   }
 
   /**
@@ -107,21 +117,17 @@ export class LocationService {
    * le suivi démarre dès que l'autorisation est accordée (voir `locate`).
    */
   private async ensureWatch(): Promise<void> {
-    if (this.watchers === 0 || this.stopWatch || this.starting || document.visibilityState === 'hidden') return;
+    if (this.watchers === 0 || this.stopWatch || this.starting || this.paused()) return;
     this.starting = true;
     const guidance = this.guidance;
     try {
       if (!this.allowed()) this.permission.set(await this.port.check());
       if (!this.allowed()) return;
-      this.stopWatch = await this.port.watch(
-        (p) => this.onFix(p),
-        (e) => {
-          this.error.set(e);
-          if (e.code === 'GPS_OFF') this.permission.set('gps_off');
-          else if (e.code === 'PERMISSION') this.permission.set('denied');
-        },
-        guidance ? 1000 : 5000,
-      );
+      const onFix = (p: GeoPosition): void => this.onFix(p);
+      const onError = (e: AppError): void => this.onError(e);
+      const stop = guidance && this.wantsLocked() ? await this.port.watchLocked(onFix, onError, this.notice) : null;
+      this.locked = stop !== null;
+      this.stopWatch = stop ?? (await this.port.watch(onFix, onError, guidance ? 1000 : 5000));
       this.tracking.set(true);
     } catch (e) {
       this.error.set(AppError.from(e));
@@ -130,11 +136,37 @@ export class LocationService {
     }
     if (!this.stopWatch) return;
     // La demande a pu changer pendant le démarrage.
-    if (this.watchers === 0 || (document.visibilityState as string) === 'hidden' || guidance !== this.guidance) {
+    if (this.watchers === 0 || this.paused() || guidance !== this.guidance) {
       this.stopWatch();
       this.stopWatch = undefined;
       this.tracking.set(false);
       await this.ensureWatch();
+    }
+  }
+
+  /** Le réglage vient de changer pendant un guidage : repart dans le bon mode. */
+  async restart(): Promise<void> {
+    this.stopWatch?.();
+    this.stopWatch = undefined;
+    await this.ensureWatch();
+  }
+
+  private wantsLocked(): boolean {
+    return this.settings.all().notifyArrival === true && !this.lockedFailed;
+  }
+
+  private paused(): boolean {
+    return document.visibilityState === 'hidden' && !(this.locked && this.guidance);
+  }
+
+  private onError(e: AppError): void {
+    this.error.set(e);
+    if (e.code === 'GPS_OFF') this.permission.set('gps_off');
+    else if (e.code === 'PERMISSION') this.permission.set('denied');
+    else if (this.locked) {
+      // Service de suivi indisponible sur ce téléphone : guidage normal, écran allumé.
+      this.lockedFailed = true;
+      void this.restart();
     }
   }
 
@@ -150,10 +182,12 @@ export class LocationService {
     this.tracking.set(false);
   }
 
-  /** Ignore les mises à jour sans intérêt (moins de 3 m en moins de 2 s) pour ne pas redessiner pour rien. */
+  /** Ignore les mises à jour sans intérêt (moins de 3 m en moins de 2 s) pour ne pas redessiner pour rien. En guidage, tout sert au calcul. */
   private onFix(p: GeoPosition): void {
+    if (!this.filter.accept(p, performance.now())) return;
     const prev = this.position();
     if (
+      !this.guidance &&
       prev &&
       p.at - prev.at < 2000 &&
       haversineM(prev.lat, prev.lon, p.lat, p.lon) < 3 &&
@@ -163,13 +197,16 @@ export class LocationService {
     this.error.set(null);
     if (this.permission() === 'gps_off') this.permission.set('precise');
     this.position.set(p);
+    // Écran verrouillé : les minuteries du navigateur sont ralenties, on fait suivre la position au guidage tout de suite.
+    if (document.visibilityState === 'hidden') this.app.tick();
   }
 
   async locate(): Promise<void> {
     this.locating.set(true);
     this.error.set(null);
     try {
-      this.position.set(await this.port.current());
+      const p = await this.port.current();
+      if (this.filter.accept(p, performance.now()) || !this.position()) this.position.set(p);
       this.manual.set(null);
       // La demande de position a pu accorder l'autorisation : le suivi en attente démarre maintenant.
       if (!this.allowed()) this.permission.set(await this.port.check());

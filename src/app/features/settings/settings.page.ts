@@ -9,6 +9,7 @@ import { CITY_IDS, type CityId, type Units } from '../../core/models/types';
 import { EcoService } from '../../core/system/eco.service';
 import { DialogService } from '../../core/system/dialog.service';
 import { EmergencyService } from '../../core/system/emergency.service';
+import { NotificationsService } from '../../core/notify/notifications.service';
 import { PlatformService } from '../../core/system/platform.service';
 import { SettingsService, type EcoMode, type ThemeMode } from '../../core/system/settings.service';
 import { ToastService } from '../../core/system/toast.service';
@@ -41,6 +42,7 @@ export class SettingsPage {
   protected readonly data = inject(DataService);
   protected readonly cfg = inject(APP_CONFIG);
   protected readonly update = inject(UpdateService);
+  protected readonly notify = inject(NotificationsService);
   protected readonly emergency = inject(EmergencyService);
   protected readonly eco = inject(EcoService);
   private readonly loc = inject(LocationService);
@@ -102,6 +104,15 @@ export class SettingsPage {
       return;
     }
     this.loc.chooseCity(v as CityId);
+  }
+  protected async setArrival(on: boolean): Promise<void> {
+    const ok = await this.notify.setArrival(on);
+    if (on && !ok)
+      this.toast.show(this.t.translate('notify.blocked'), {
+        actionLabel: this.t.translate('permission.openSettings'),
+        action: () => void this.platform.openAppSettings(),
+        ms: 6000,
+      });
   }
   protected async sync(): Promise<void> {
     const ok = await this.data.refresh(true);

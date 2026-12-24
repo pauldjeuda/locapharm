@@ -144,3 +144,52 @@ Le propriétaire n'a ni Mac ni Xcode. Le workflow `ios-ipa` compile sur un Mac d
 ## D-022 — Pipelines fiables
 
 Causes des échecs et corrections : (1) les Mac arm64 de GitHub étaient saturés, tâches annulées : passage à `macos-26-intel` ; (2) le contrôle des messages de commit échouait sur toute PR, faute d'historique : `fetch-depth: 0` ; (3) la collecte OpenStreetMap dépendait d'un serveur souvent en 502 et d'un secours qui renvoyait toujours du XML : trois serveurs, contrôle de complétude et de fraîcheur. Une panne passagère des serveurs publics donne un avertissement ; l'échec est réservé à plus de 7 jours sans collecte. Les actions GitHub sont passées aux versions Node 24. Les branches `fix/**` sont compilées, sans publier d'APK ni de données.
+
+## D-023 — Interface de guidage refaite, commandes de carte réparées
+
+- **Recentrer (guidage)** : l'effet qui changeait de mode lisait aussi la position ; chaque position GPS relançait le suivi. La carte suit désormais image par image (`SmoothPose`), s'arrête dès que le doigt se pose, et reste libre jusqu'à « Recentrer ». En roulant (plus de 2 m/s), elle revient seule après 10 s (5 s auparavant, PLAN § 10.2).
+- **Voix** : le WebView d'Android n'a pas de synthèse vocale. Voix du téléphone via `@capacitor-community/text-to-speech` ; réglage conservé ; message si aucune voix n'est installée.
+- **Boussole iOS** : autorisation demandée au démarrage du trajet (exigée par iOS à la suite d'un geste).
+- **Carte principale** : « Ma position » agit même sans avoir bougé, et explique un refus ; la carte n'est plus recentrée pendant l'exploration ; une pharmacie touchée apparaît en tête du panneau ; « Voir sur la carte » la sélectionne.
+- **Micro** : masqué dans l'application installée (absent du WebView Android ; sur iOS, sans autorisation micro déclarée, l'accès fermerait l'application). Le micro du clavier reste disponible.
+- **Réglages système** : ouverts par un petit plugin natif sur Android (`AppSettingsPlugin`).
+- **Crédits de carte** : toujours dans la partie visible de la carte (ils étaient cachés par les panneaux).
+- Code et dessins d'origine Locapharm : aucun élément de Google Maps n'est repris.
+- À valider sur téléphone : voix, boussole, fluidité, consommation.
+
+## D-024 — Exactitude des positions et de l'avancement
+
+- **Distances** : ellipsoïde WGS84 (celui du GPS) au lieu d'une sphère, qui se trompait de 0,56 % du nord au sud. Un seul calcul pour tous les écrans ; valeurs comparées à GeographicLib.
+- **Accrochage** (`route-matcher.ts`) : le point du tracé le plus proche ne suffit pas quand l'itinéraire repasse au même endroit (erreurs mesurées jusqu'à 1 km, définitives). On tient compte de la distance réellement parcourue et du sens de déplacement.
+- **Avancement** (`progress-filter.ts`) : vitesse GPS et position combinées selon la précision annoncée.
+- **Recul** : l'ancienne règle « pas de recul de plus de 30 m » (PLAN § 10.2) figeait un avancement faux. Un recul réel est suivi ; au-delà de 30 m à contresens, l'itinéraire est recalculé.
+- **Silence du GPS** : prolongé 10 s au plus, jamais au-delà du prochain virage (prévu au PLAN, absent du code).
+- **Longueur** : celle du tracé partout ; virages placés sur le bon passage d'un carrefour emprunté deux fois.
+- **Direction** : `course` et non `heading` (boussole du téléphone depuis le plugin de localisation 8) ; valeurs négatives d'iOS écartées ; boussole juste téléphone incliné ou en paysage.
+- **Voix** : distance réelle annoncée, plus le seuil (« dans 400 m » à 200 m du virage).
+- **Destination** envoyée au service d'itinéraire sans arrondi (adresse publique). Le départ reste arrondi à environ 11 m (vie privée).
+- **Limite** : la précision finale est celle du GPS du téléphone et de la carte OpenStreetMap. À valider sur la route.
+- **Seconde passe** (1 350 trajets aléatoires, GPS à dérive lente, arrêts, coupures) : un virage passé ne revient plus ; avancement presque immobile à l'arrêt ; en véhicule, s'arrêter près de la pharmacie alors qu'il reste plus de 200 m de trajet ne conclut plus à l'arrivée. L'erreur restante est celle du GPS.
+
+## D-025 — Fausses alertes et fausses localisations
+
+- **Localisations** (`position-filter.ts`) : une position grossière (antenne-relais, Wi-Fi), plus ancienne, impossible à atteindre ou « 0, 0 » ne remplace plus une bonne position récente. Au-delà de 100 m d'incertitude, la carte et l'aperçu l'annoncent.
+- **Rebonds du signal** (`jump-guard.ts`) : un saut que la vitesse n'explique pas est ignoré 15 s au plus, avec « GPS faible ». Simulation (600 trajets par cas) : fausses sorties de route de 460 à 0 à pied, de 55 à 0 en voiture.
+- **Mauvaise rue** (`leaving-watch.ts`) : détectée quand l'écart grandit aussi vite que l'on avance, en 3 s environ en véhicule (10 s avant). La flèche quitte alors le tracé pour la position réelle. Complète la règle des 40 m et 5 s du PLAN § 10.2.
+- **Vitesse** : seule une vitesse mesurée par le récepteur fait avancer la flèche entre deux positions.
+- **Consignes** : « continue » et « new name » avec un vrai virage donnent un virage ; sortie de rond-point et petit rond-point distingués ; « première sortie ».
+- **Aperçu** : recalculé si l'on s'est déplacé de plus de 80 m ; 4 s laissées au GPS si la première position est grossière.
+- `e2e/full-trip.spec.ts` compare chaque valeur affichée à une valeur calculée à part, tous les 40 m d'un trajet.
+
+## D-026 — Une seule notification : l'arrivée
+
+- **Choix de Laurentt** : l'arrivée seulement. L'annonce des nouvelles versions par Firebase a été essayée puis retirée avant toute publication ; la mise à jour reste manuelle (Réglages > Vérifier la mise à jour).
+- **Arrivée** : créée par le téléphone (`@capacitor/local-notifications`), sans internet. Affichée seulement si l'application n'est pas à l'écran ; sinon l'écran d'arrivée suffit.
+- **Exception au PLAN § 10.2 et § 13** (« pas de localisation en arrière-plan ») : sans suivi écran verrouillé, cette notification ne partirait jamais. Le suivi continue donc **uniquement pendant un guidage, et seulement si l'utilisateur a accepté** ; Android affiche une notification permanente, iOS une pastille. L'autorisation « Toujours » n'est pas demandée. Service absent ou refusé : comportement précédent.
+- Politique de confidentialité mise à jour, y compris l'envoi du point de départ au service d'itinéraire, qui n'y figurait pas.
+- `useLegacyBridge` (Android) : demandé par le plugin de suivi pour ne pas s'arrêter après 5 min.
+- À valider sur téléphone : arrivée écran verrouillé, batterie, téléphones qui coupent les services (Tecno, Infinix, Xiaomi).
+
+## D-027 — APK et IPA dans la même release
+
+À chaque fusion dans la branche par défaut, `apk-latest` reçoit l'APK (`android.yml`) et `Locapharm-iPhone.ipa` (`ios-ipa.yml`), toujours non signé : la signature se fait avec 3uTools ou Sideloadly.

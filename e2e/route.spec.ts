@@ -62,7 +62,7 @@ test('« Y aller » ouvre l’aperçu interne, trace l’itinéraire et suit la 
   await expect(page.getByText(/Arrivée estimée vers \d\d:\d\d/)).toBeVisible();
   await page.getByRole('button', { name: /Démarrer l'itinéraire/ }).click();
   await expect(page).toHaveURL(new RegExp(`/navigate/${id}`));
-  const remaining = page.locator('section div.text-\\[22px\\]');
+  const remaining = page.locator('[data-nav="remaining"]');
   await expect(remaining).toContainText('2');
   const before = await remaining.textContent();
   // L'utilisateur avance de ~270 m (vitesse réaliste, sinon le moteur rejette la position) : le restant doit diminuer sans rechargement.

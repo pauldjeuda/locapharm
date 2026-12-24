@@ -1,0 +1,7 @@
+// Maven Central limite les machines partagées de GitHub (HTTP 429). Le miroir tenu par Google est essayé d'abord ;
+// ce qu'il n'a pas est pris à la source habituelle.
+def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+allprojects {
+    buildscript.repositories { maven { url = uri(mirror) } }
+    repositories { maven { url = uri(mirror) } }
+}

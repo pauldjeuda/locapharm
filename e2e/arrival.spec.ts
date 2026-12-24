@@ -159,7 +159,7 @@ test('trop loin pour la détection : « Je suis arrivé » apparaît à proximit
   const button = page.getByRole('button', { name: 'Je suis arrivé' });
   await expect(button).toHaveCount(0);
   await expect(page.getByText('Vous êtes arrivé')).toHaveCount(0);
-  await expect(page.getByText('Destination', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Destination\. Répéter la consigne/ })).toBeVisible();
   await walk(context, dest, 90);
   await expect(button).toBeVisible();
   const speed = await page.getByText('KM/H').boundingBox();

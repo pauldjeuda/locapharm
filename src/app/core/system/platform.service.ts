@@ -1,12 +1,15 @@
 import { Injectable } from '@angular/core';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Clipboard } from '@capacitor/clipboard';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { Network } from '@capacitor/network';
 import { Share } from '@capacitor/share';
 import type { Pharmacy } from '../models/types';
+
+/** Plugin natif Android (`AppSettingsPlugin.java`). */
+const AppSettings = registerPlugin<{ open(): Promise<void> }>('AppSettings');
 
 /** Seul point d'accès aux plugins natifs et aux ouvertures externes (jamais depuis un composant). */
 @Injectable({ providedIn: 'root' })
@@ -64,8 +67,16 @@ export class PlatformService {
     else window.open(url, '_blank', 'noopener');
   }
 
-  /** iOS ouvre les réglages de l'app ; sur Android aucun plugin n'est embarqué (voir A_FAIRE_HUMAIN) : renvoie false. */
+  /** Ouvre la page de réglages de l'application ; faux si ce n'est pas possible (navigateur). */
   async openAppSettings(): Promise<boolean> {
+    if (this.platform === 'android') {
+      try {
+        await AppSettings.open();
+        return true;
+      } catch {
+        return false;
+      }
+    }
     if (this.platform !== 'ios') return false;
     window.location.href = 'app-settings:';
     return true;
