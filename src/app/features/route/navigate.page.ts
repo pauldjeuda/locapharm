@@ -2,11 +2,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  afterNextRender,
   computed,
   effect,
   inject,
   input,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
@@ -15,161 +18,29 @@ import { DataService } from '../../core/data/data.service';
 import { formatDistance } from '../../core/geo/geo';
 import { LocationService } from '../../core/location/location.service';
 import { etaClock, splitDuration } from '../../core/nav/format';
-import { arrowRotation, maneuverInstruction } from '../../core/nav/instructions';
+import { maneuverInstruction } from '../../core/nav/instructions';
 import { NavigationService } from '../../core/nav/navigation.service';
 import { VoiceService } from '../../core/nav/voice.service';
 import { ActionsService } from '../../core/system/actions.service';
 import { NowService } from '../../core/system/now.service';
 import { EcoService } from '../../core/system/eco.service';
 import { SettingsService } from '../../core/system/settings.service';
+import { PlatformService } from '../../core/system/platform.service';
 import { ThemeService } from '../../core/system/theme.service';
+import { ToastService } from '../../core/system/toast.service';
+import { LpSheetHandle } from '../../shared/directives/sheet-handle';
 import { LpBanner } from '../../shared/ui/lp-banner';
 import { LpIcon } from '../../shared/ui/lp-icon';
+import { LpManeuver } from '../../shared/ui/lp-maneuver';
 import { LpRouteMap, type RouteUser } from '../../shared/ui/lp-route-map';
 
 /** Guidage en direct : la carte suit la position réelle, le moteur accroche la position au tracé et recalcule si besoin. */
 @Component({
   selector: 'lp-navigate-page',
-  imports: [LpRouteMap, LpIcon, LpBanner, TranslocoPipe],
+  imports: [LpRouteMap, LpIcon, LpBanner, LpManeuver, LpSheetHandle, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page' },
-  template: `
-    <div class="relative h-full w-full overflow-hidden bg-lp-bg text-lp-fg">
-      <lp-route-map
-        #map
-        class="absolute inset-0"
-        [route]="nav.route()"
-        [dest]="nav.dest()"
-        [user]="user()"
-        [dark]="theme.dark()"
-        [mode]="overview() ? 'fit' : 'follow'"
-        [speedMps]="speed()"
-        [eco]="eco()"
-        [padding]="{ top: 190, bottom: 260 }"
-        (followChange)="following.set($event)"
-        (failed)="mapFailed.set(true)"
-      />
-
-      <div class="absolute inset-x-0 top-0 space-y-2 px-4 pt-[max(var(--lp-safe-top),12px)]">
-        <div
-          class="flex justify-center gap-1 rounded-full bg-lp-card p-1 text-[12px] font-semibold shadow-md"
-          role="status"
-        >
-          @for (s of statuses; track s.id) {
-            <span
-              class="flex-1 rounded-full px-2 py-1 text-center"
-              [class]="status() === s.id ? 'bg-lp-ink text-lp-onink' : 'text-lp-muted'"
-            >
-              {{ s.key | transloco }}
-            </span>
-          }
-        </div>
-        @if (step(); as st) {
-          <div class="flex items-center gap-4 rounded-3xl bg-lp-ink p-4 text-lp-onink shadow-lg" aria-live="polite">
-            <div class="flex h-14 w-14 flex-none items-center justify-center rounded-2xl bg-lp-accent text-lp-ink">
-              <lp-icon name="arrow-up" [size]="34" [style.transform]="'rotate(' + rotation() + 'deg)'" />
-            </div>
-            <div class="min-w-0 flex-1">
-              <div class="text-[26px] font-bold leading-7">{{ distNext() }}</div>
-              <div class="truncate text-[15px]">{{ instruction() }}</div>
-              @if (st.name && !nav.headingOnly()) {
-                <div class="truncate text-[13px] opacity-70">{{ st.name }}</div>
-              }
-            </div>
-          </div>
-        }
-        @if (nav.headingOnly()) {
-          <lp-banner tone="warning">{{ 'nav.headingGuide' | transloco }}</lp-banner>
-        } @else if (nav.state()?.phase === 'offRoute') {
-          <lp-banner tone="warning">{{ 'nav.offRoute' | transloco }}</lp-banner>
-        }
-      </div>
-
-      <div class="absolute right-4 top-1/2 flex -translate-y-1/2 flex-col gap-3">
-        <button
-          type="button"
-          class="flex h-12 w-12 items-center justify-center rounded-full bg-lp-card shadow-md"
-          [attr.aria-label]="'nav.recenter' | transloco"
-          (click)="recenter()"
-        >
-          <lp-icon name="locate" [size]="22" />
-        </button>
-        <button
-          type="button"
-          class="flex h-12 w-12 items-center justify-center rounded-full bg-lp-card text-[12px] font-bold shadow-md"
-          [attr.aria-pressed]="overview()"
-          [attr.aria-label]="'nav.overview' | transloco"
-          (click)="overview.set(!overview())"
-        >
-          <lp-icon [name]="overview() ? 'contract-outline' : 'expand-outline'" [size]="22" />
-        </button>
-        <button
-          type="button"
-          class="flex h-12 w-12 items-center justify-center rounded-full bg-lp-card text-[12px] font-bold shadow-md"
-          [attr.aria-pressed]="voice.enabled()"
-          [attr.aria-label]="(voice.enabled() ? 'nav.soundOn' : 'nav.soundOff') | transloco"
-          (click)="voice.enabled.set(!voice.enabled())"
-        >
-          {{ voice.enabled() ? '🔊' : '🔇' }}
-        </button>
-      </div>
-
-      <section
-        class="absolute inset-x-0 bottom-0 rounded-t-3xl bg-lp-card px-5 pb-[max(var(--lp-safe-bottom),16px)] pt-4 shadow-[0_-8px_24px_rgba(0,0,0,.18)]"
-      >
-        <div
-          class="absolute -top-20 left-4 flex h-16 w-16 flex-col items-center justify-center rounded-full bg-lp-card shadow-md"
-          aria-hidden="true"
-        >
-          <span class="text-[20px] font-bold leading-5">{{ speedKmh() }}</span>
-          <span class="text-[9px] font-semibold text-lp-muted">{{ 'nav.speedUnit' | transloco }}</span>
-        </div>
-        <div
-          class="mb-3 h-1.5 overflow-hidden rounded-full bg-lp-chip"
-          role="progressbar"
-          [attr.aria-valuenow]="progress()"
-          aria-valuemin="0"
-          aria-valuemax="100"
-        >
-          <div class="h-full rounded-full bg-lp-accent transition-all" [style.width.%]="progress()"></div>
-        </div>
-        <div class="flex items-end justify-between gap-2">
-          <div>
-            <div class="text-[22px] font-bold leading-6">{{ remainingTime() }} · {{ remainingDist() }}</div>
-            <div class="text-[13px] text-lp-muted">{{ 'nav.arrivalAt' | transloco: { time: eta() } }}</div>
-          </div>
-          @if (nav.dest()?.phones?.length) {
-            <button
-              type="button"
-              class="flex h-12 w-12 flex-none items-center justify-center rounded-full border-2 border-lp-ink"
-              [attr.aria-label]="'nav.callPharmacy' | transloco"
-              (click)="call()"
-            >
-              <lp-icon name="call" [size]="22" />
-            </button>
-          }
-        </div>
-        <div class="mt-1 truncate text-[14px] font-semibold">{{ nav.dest()?.name }}</div>
-        @if (nav.near()) {
-          <button
-            type="button"
-            class="mt-3 min-h-12 w-full rounded-full bg-lp-ink py-3 text-[14px] font-semibold text-lp-onink"
-            (click)="nav.arrive()"
-          >
-            {{ 'nav.iArrived' | transloco }}
-          </button>
-        }
-        <button
-          type="button"
-          class="mt-3 w-full rounded-full bg-lp-danger py-3 text-[14px] font-semibold text-white"
-          (click)="finish()"
-        >
-          {{ 'nav.finish' | transloco }}
-        </button>
-        <p class="mt-2 text-center text-[11px] text-lp-muted">{{ 'nav.noBackground' | transloco }}</p>
-      </section>
-    </div>
-  `,
+  templateUrl: './navigate.page.html',
 })
 export class NavigatePage {
   readonly lpId = input.required<string>();
@@ -182,25 +53,59 @@ export class NavigatePage {
   private readonly settings = inject(SettingsService);
   private readonly now = inject(NowService);
   private readonly router = inject(Router);
+  private readonly platform = inject(PlatformService);
+  private readonly toast = inject(ToastService);
   private readonly t = inject(TranslocoService);
   private readonly map = viewChild.required<LpRouteMap>('map');
 
   protected readonly overview = signal(false);
   protected readonly following = signal(true);
   protected readonly mapFailed = signal(false);
-  protected readonly statuses = [
-    { id: 'navigating', key: 'nav.statusNavigating' },
-    { id: 'rerouting', key: 'nav.statusRerouting' },
-    { id: 'weak', key: 'nav.statusGpsWeak' },
-  ] as const;
+  protected readonly northUp = signal(false);
+  protected readonly expanded = signal(false);
+  /** Hauteurs réelles du bandeau et de la barre (repliée) : la position reste au milieu de la carte visible. */
+  protected readonly topH = signal(130);
+  protected readonly barH = signal(110);
+  private readonly topEl = viewChild<ElementRef<HTMLElement>>('top');
+  private readonly barEl = viewChild<ElementRef<HTMLElement>>('bar');
 
-  protected readonly status = computed(() =>
-    this.nav.rerouting() || this.nav.state()?.phase === 'offRoute'
-      ? 'rerouting'
-      : this.nav.state()?.gpsWeak
-        ? 'weak'
-        : 'navigating',
+  protected readonly along = computed(() => this.nav.state()?.alongM ?? 0);
+  /** Prochain virage à dessiner ; rien pour l'arrivée, déjà marquée par la destination. */
+  protected readonly turnAt = computed(() => {
+    const st = this.step();
+    return st && st.kind !== 'arrive' && st.kind !== 'depart' && !this.nav.headingOnly() ? st.startAlongM : null;
+  });
+  /** Manœuvre enchaînée juste après la prochaine : « PUIS ». */
+  protected readonly then = computed(() => {
+    const s = this.nav.state();
+    const r = this.nav.route();
+    if (!s || !r || this.nav.headingOnly()) return null;
+    const a = r.steps[s.nextStep];
+    const b = r.steps[s.nextStep + 1];
+    if (!a || !b || a.kind === 'arrive') return null;
+    return b.startAlongM - a.startAlongM <= (r.mode === 'foot' ? 60 : 200) ? b : null;
+  });
+  /** Étapes à venir, avec la distance depuis la position. */
+  protected readonly steps = computed(() => {
+    const s = this.nav.state();
+    const r = this.nav.route();
+    if (!s || !r || !this.expanded()) return [];
+    return r.steps
+      .map((step, index) => ({ step, index }))
+      .slice(s.nextStep)
+      .map((x) => {
+        const i = maneuverInstruction(x.step);
+        return {
+          ...x,
+          text: x.step.kind === 'arrive' ? this.t.translate('nav.destination') : this.t.translate(i.key, i.params),
+          dist: this.dist(Math.max(0, x.step.startAlongM - s.alongM)),
+        };
+      });
+  });
+  protected readonly compassTurn = computed(
+    () => `rotate(${this.northUp() || this.overview() ? 0 : -(this.nav.state()?.headingDeg ?? 0)}deg)`,
   );
+
   protected readonly user = computed<RouteUser | null>(() => {
     const s = this.nav.state();
     const p = this.loc.position();
@@ -221,12 +126,10 @@ export class NavigatePage {
     const s = this.nav.state();
     return s ? (this.nav.route()?.steps[s.nextStep] ?? null) : null;
   });
-  protected readonly rotation = computed(() => {
-    const d = this.nav.direct();
-    if (this.nav.headingOnly() && d) return d.bearingDeg - (this.nav.state()?.headingDeg ?? 0);
-    const st = this.step();
-    return st ? arrowRotation(st) : 0;
-  });
+  /** Au cap (réseau perdu) : flèche vers la pharmacie, relative au sens de la marche. */
+  protected readonly rotation = computed(
+    () => (this.nav.direct()?.bearingDeg ?? 0) - (this.nav.state()?.headingDeg ?? 0),
+  );
   protected readonly instruction = computed(() => {
     if (this.nav.headingOnly()) return this.nav.dest()?.name ?? '';
     const st = this.step();
@@ -246,14 +149,6 @@ export class NavigatePage {
     return (this.nav.route()?.estimated ? '~' : '') + txt;
   });
   protected readonly eta = computed(() => etaClock(this.now.now(), this.nav.state()?.remainingS ?? 0));
-  protected readonly progress = computed(() => {
-    const r = this.nav.route();
-    const s = this.nav.state();
-    return r && s && r.distanceM > 0
-      ? Math.min(100, Math.max(0, Math.round((1 - s.remainingM / r.distanceM) * 100)))
-      : 0;
-  });
-
   /** Sortie volontaire : l'effet ci-dessous ne doit plus renvoyer vers l'aperçu. */
   private leaving = false;
 
@@ -264,8 +159,34 @@ export class NavigatePage {
       if (ph === 'arrived') void this.router.navigate(['/arrived', this.lpId()], { replaceUrl: true });
       else if (ph !== 'navigating') void this.router.navigate(['/route', this.lpId()], { replaceUrl: true });
     });
+    // Voix absente du téléphone : le dire une fois, avec le moyen d'y remédier sur Android.
+    effect(() => {
+      if (!this.voice.failed()) return;
+      untracked(() =>
+        this.toast.show(this.t.translate('nav.voiceUnavailable'), {
+          ...(this.platform.platform === 'android'
+            ? { actionLabel: this.t.translate('nav.voiceInstall'), action: () => this.voice.install() }
+            : {}),
+          ms: 8000,
+        }),
+      );
+    });
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const top = this.topEl()?.nativeElement;
+      const bar = this.barEl()?.nativeElement;
+      if (!top || !bar) return;
+      const ro = new ResizeObserver(() => {
+        this.topH.set(Math.round(top.getBoundingClientRect().height));
+        // Dépliée, la barre recouvre la carte sans la faire bouger.
+        if (!this.expanded()) this.barH.set(Math.round(bar.getBoundingClientRect().height));
+      });
+      ro.observe(top);
+      ro.observe(bar);
+      destroyRef.onDestroy(() => ro.disconnect());
+    });
     // Retour du téléphone : sans cet écran, le guidage continuerait en silence et l'arrivée ne s'afficherait jamais.
-    inject(DestroyRef).onDestroy(() => {
+    destroyRef.onDestroy(() => {
       this.leaving = true;
       if (this.nav.phase() === 'navigating') this.nav.finish();
     });
@@ -274,6 +195,13 @@ export class NavigatePage {
   protected recenter(): void {
     this.overview.set(false);
     this.map().recenter();
+  }
+
+  protected toggleVoice(): void {
+    const on = this.voice.toggle();
+    this.toast.show(this.t.translate(on ? 'nav.soundIsOn' : 'nav.soundIsOff'), { ms: 2000 });
+    // Entendre tout de suite la consigne en cours confirme que la voix fonctionne.
+    if (on) this.nav.repeat();
   }
 
   protected call(): void {

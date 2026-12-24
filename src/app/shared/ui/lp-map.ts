@@ -8,23 +8,29 @@ import {
   inject,
   input,
   output,
+  signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import type { GeoJSONSource, Map as MlMap, Marker } from 'maplibre-gl';
+import { haversineM } from '../../core/geo/geo';
 import { circlePolygon, pharmaciesGeoJson } from '../../core/map/map-geo';
 import { loadMaplibre } from '../../core/map/ml-loader';
 import { MapStyleProvider } from '../../core/map/map-style';
 import { LogService } from '../../core/system/log.service';
 import type { ListItem } from '../../core/proximity/select';
-import { PIN_KINDS, drawPin } from './map-pins';
-import { collapseAttribution } from './route-map-layers';
+import { addPharmacyLayers } from './pharmacy-layers';
+import { collapseAttribution, placeAttribution } from './route-map-layers';
 
 export interface MapUser {
   lat: number;
   lon: number;
   accuracyM: number;
 }
+
+const CITY_JUMP_M = 1500;
+const EASE_MS = 700;
 
 type Maplibre = typeof import('maplibre-gl');
 
@@ -57,6 +63,10 @@ export class LpMap {
   readonly tilt = input(0);
   readonly picked = output<string>();
   readonly gesture = output<void>();
+  /** Appui sur la carte hors d'un repère. */
+  readonly background = output<void>();
+  /** La carte suit la position (vrai) ou l'utilisateur l'explore (faux). */
+  readonly followChange = output<boolean>();
   readonly failed = output<void>();
 
   private readonly hostEl = viewChild.required<ElementRef<HTMLElement>>('host');
@@ -66,9 +76,14 @@ export class LpMap {
   private map: MlMap | undefined;
   private userMarker: Marker | undefined;
   private loaded = false;
+  /** Une sélection demandée avant le chargement de la carte est appliquée dès qu'elle est prête. */
+  private readonly ready = signal(false);
   private destroyed = false;
   private prevSelected: string | null = null;
-  private lastCenterKey = '';
+  private following = true;
+  private aimUntil = 0;
+  private aim: { lat: number; lon: number; zoom: number | undefined } | null = null;
+  private last: { lat: number; lon: number } | null = null;
 
   constructor() {
     afterNextRender(() => void this.init());
@@ -84,37 +99,43 @@ export class LpMap {
     });
     effect(() => {
       const id = this.selectedId();
-      if (!this.loaded || !this.map) return;
-      if (this.prevSelected)
-        this.map.setFeatureState({ source: 'pharmacies', id: this.prevSelected }, { selected: false });
-      if (id) {
-        this.map.setFeatureState({ source: 'pharmacies', id }, { selected: true });
-        const it = this.items().find((i) => i.p.lpId === id);
-        if (it)
-          this.map.easeTo({
-            center: [it.p.lon, it.p.lat],
-            zoom: Math.max(this.map.getZoom(), 15),
-            padding: { bottom: this.bottomPadding() },
-            duration: this.eco() ? 0 : 700,
-          });
-      }
-      this.prevSelected = id;
+      this.ready();
+      const items = this.items();
+      untracked(() => {
+        if (!this.loaded || !this.map) return;
+        if (id === this.prevSelected) return;
+        if (this.prevSelected)
+          this.map.setFeatureState({ source: 'pharmacies', id: this.prevSelected }, { selected: false });
+        if (id) {
+          this.map.setFeatureState({ source: 'pharmacies', id }, { selected: true });
+          const it = items.find((i) => i.p.lpId === id);
+          if (it) {
+            this.setFollowing(false);
+            this.ease(it.p.lat, it.p.lon, Math.max(this.map.getZoom(), 15));
+          }
+        }
+        this.prevSelected = id;
+      });
     });
     effect(() => {
       const c = this.center();
-      const key = `${c.lat.toFixed(4)},${c.lon.toFixed(4)}`;
-      if (this.map && key !== this.lastCenterKey) {
-        this.lastCenterKey = key;
-        this.map.easeTo({
-          center: [c.lon, c.lat],
-          padding: { bottom: this.bottomPadding() },
-          duration: this.eco() ? 0 : 700,
-        });
-      }
+      untracked(() => {
+        const moved = this.last ? haversineM(this.last.lat, this.last.lon, c.lat, c.lon) : Infinity;
+        this.last = c;
+        if (!this.map || moved < 5) return;
+        // Changement de ville ou de quartier : toujours recadrer. Simple déplacement : seulement si la carte suit,
+        // pour ne pas arracher la carte des mains de quelqu'un qui l'explore.
+        if (moved > CITY_JUMP_M) this.setFollowing(true);
+        if (this.following) this.ease(c.lat, c.lon);
+      });
     });
     effect(() => {
-      const bottom = this.bottomPadding();
-      if (this.map && this.loaded) this.map.setPadding({ top: 0, left: 0, right: 0, bottom });
+      this.bottomPadding();
+      if (!this.map || !this.loaded) return;
+      placeAttribution(this.hostEl().nativeElement, this.padding().bottom);
+      // Le panneau change de hauteur pendant un déplacement de carte : poursuivre vers la même cible, sans l'interrompre.
+      if (this.aim && performance.now() < this.aimUntil) this.ease(this.aim.lat, this.aim.lon, this.aim.zoom);
+      else this.map.setPadding(this.padding());
     });
     effect(() => {
       const pitch = this.tilt();
@@ -147,9 +168,12 @@ export class LpMap {
         fadeDuration: this.eco() ? 0 : 150,
       });
       // Le centre de la carte est la zone visible au-dessus de la liste, pas l'écran entier.
-      this.map.setPadding({ top: 0, left: 0, right: 0, bottom: this.bottomPadding() });
+      this.map.setPadding(this.padding());
       this.map.touchZoomRotate.disableRotation();
-      this.map.on('dragstart', () => this.gesture.emit());
+      this.map.on('dragstart', () => {
+        this.setFollowing(false);
+        this.gesture.emit();
+      });
       let errors = 0;
       this.map.on('error', (e) => {
         const err = (e as { error?: { status?: number; message?: string } }).error;
@@ -160,6 +184,7 @@ export class LpMap {
       this.map.on('load', () => {
         this.onStyle();
         collapseAttribution(this.hostEl().nativeElement);
+        placeAttribution(this.hostEl().nativeElement, this.padding().bottom);
       });
     } catch {
       if (!this.destroyed) this.failed.emit();
@@ -180,71 +205,14 @@ export class LpMap {
   private onStyle(): void {
     const map = this.map;
     if (!map || map.getSource('pharmacies')) return;
-    for (const k of PIN_KINDS) {
-      map.addImage(`pin-${k}`, drawPin(k, 1), { pixelRatio: 2 });
-      map.addImage(`pin-${k}-sel`, drawPin(k, 1.3, true), { pixelRatio: 2 });
-    }
-    map.addSource('pharmacies', {
-      type: 'geojson',
-      data: pharmaciesGeoJson(this.items()),
-      cluster: true,
-      clusterRadius: 48,
-      clusterMaxZoom: 15,
-      promoteId: 'id',
-    });
-    map.addLayer({
-      id: 'clusters',
-      type: 'circle',
-      source: 'pharmacies',
-      filter: ['has', 'point_count'],
-      paint: {
-        'circle-color': '#3F5A36',
-        'circle-radius': ['step', ['get', 'point_count'], 18, 10, 22, 50, 28],
-        'circle-stroke-width': 3,
-        'circle-stroke-color': '#C8F000',
-      },
-    });
-    map.addLayer({
-      id: 'cluster-count',
-      type: 'symbol',
-      source: 'pharmacies',
-      filter: ['has', 'point_count'],
-      layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-size': 13, 'text-font': ['Noto Sans Bold'] },
-      paint: { 'text-color': '#FFFFFF' },
-    });
-    map.addLayer({
-      id: 'halo',
-      type: 'circle',
-      source: 'pharmacies',
-      filter: ['!', ['has', 'point_count']],
-      paint: {
-        'circle-radius': 26,
-        'circle-color': '#C8F000',
-        'circle-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 0.35, 0],
-      },
-    });
-    map.addLayer({
-      id: 'pins',
-      type: 'symbol',
-      source: 'pharmacies',
-      filter: ['!', ['has', 'point_count']],
-      layout: {
-        'icon-image': ['concat', 'pin-', ['get', 'kind']],
-        'icon-anchor': 'bottom',
-        'icon-allow-overlap': true,
-      },
-    });
-    map.addSource('accuracy', { type: 'geojson', data: this.accuracyData() });
-    map.addLayer(
-      { id: 'accuracy', type: 'fill', source: 'accuracy', paint: { 'fill-color': '#C8F000', 'fill-opacity': 0.18 } },
-      'clusters',
-    );
+    addPharmacyLayers(map, pharmaciesGeoJson(this.items()), this.accuracyData());
     map.on('click', 'pins', (e) => {
       const id = e.features?.[0]?.properties?.['id'];
       if (typeof id === 'string') this.picked.emit(id);
     });
     map.on('click', 'clusters', (e) => {
       const f = e.features?.[0];
+      this.setFollowing(false);
       const src = map.getSource('pharmacies') as GeoJSONSource;
       const cid = f?.properties?.['cluster_id'] as number | undefined;
       if (f && cid !== undefined)
@@ -252,10 +220,14 @@ export class LpMap {
           .getClusterExpansionZoom(cid)
           .then((z) => map.easeTo({ center: (f.geometry as GeoJSON.Point).coordinates as [number, number], zoom: z }));
     });
+    map.on('click', (e) => {
+      if (map.queryRenderedFeatures(e.point, { layers: ['pins', 'clusters'] }).length === 0) this.background.emit();
+    });
     map.on('mouseenter', 'pins', () => (map.getCanvas().style.cursor = 'pointer'));
     map.on('mouseleave', 'pins', () => (map.getCanvas().style.cursor = ''));
     this.loaded = true;
     this.prevSelected = null;
+    this.ready.set(true);
     this.drawUser(this.user());
   }
 
@@ -286,12 +258,33 @@ export class LpMap {
     } else this.userMarker.setLngLat([u.lon, u.lat]);
   }
 
+  /** Bouton « recentrer » : revient sur le point donné et reprend le suivi. */
   recenter(lat: number, lon: number): void {
+    this.last = { lat, lon };
+    this.setFollowing(true);
+    this.ease(lat, lon, Math.max(this.map?.getZoom() ?? 15, 15));
+  }
+
+  private ease(lat: number, lon: number, zoom?: number): void {
+    this.aim = { lat, lon, zoom };
+    this.aimUntil = performance.now() + EASE_MS;
     this.map?.easeTo({
       center: [lon, lat],
-      zoom: 15,
-      padding: { bottom: this.bottomPadding() },
-      duration: this.eco() ? 0 : 700,
+      ...(zoom === undefined ? {} : { zoom }),
+      padding: this.padding(),
+      duration: this.eco() ? 0 : EASE_MS,
     });
+  }
+
+  /** Liste en plein écran : la marge est plafonnée, sinon le centre de la carte sort de l'écran. */
+  private padding(): { top: number; left: number; right: number; bottom: number } {
+    const max = this.hostEl().nativeElement.clientHeight * 0.6;
+    return { top: 0, left: 0, right: 0, bottom: Math.min(this.bottomPadding(), max) };
+  }
+
+  private setFollowing(v: boolean): void {
+    if (this.following === v) return;
+    this.following = v;
+    this.followChange.emit(v);
   }
 }

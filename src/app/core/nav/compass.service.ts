@@ -22,9 +22,25 @@ export class CompassService {
     this.heading.set(h);
   };
 
+  /** À appeler depuis un appui : iOS n'accorde la boussole qu'à la suite d'un geste de l'utilisateur. */
   start(): void {
     if (this.listening || typeof window === 'undefined') return;
     this.listening = true;
+    const ask = (
+      globalThis.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> } | undefined
+    )?.requestPermission;
+    if (!ask) {
+      this.listen();
+      return;
+    }
+    void ask()
+      .then((r) => {
+        if (r === 'granted' && this.listening) this.listen();
+      })
+      .catch(() => undefined);
+  }
+
+  private listen(): void {
     window.addEventListener('deviceorientationabsolute', this.handler as EventListener, true);
     window.addEventListener('deviceorientation', this.handler as EventListener, true);
   }

@@ -28,6 +28,7 @@ import { PlatformService } from '../../core/system/platform.service';
 import { EcoService } from '../../core/system/eco.service';
 import { SettingsService } from '../../core/system/settings.service';
 import { ThemeService } from '../../core/system/theme.service';
+import { LpSheetHandle } from '../../shared/directives/sheet-handle';
 import { LpBanner } from '../../shared/ui/lp-banner';
 import { LpIcon } from '../../shared/ui/lp-icon';
 import { LpRouteMap, type RouteUser } from '../../shared/ui/lp-route-map';
@@ -41,7 +42,7 @@ const MODES: readonly { id: TravelMode; key: string; icon: string }[] = [
 /** Aperçu de l'itinéraire : tracé réel depuis la position de l'utilisateur, modes, durées, alternatives. */
 @Component({
   selector: 'lp-route-page',
-  imports: [LpRouteMap, LpIcon, LpBanner, TranslocoPipe],
+  imports: [LpRouteMap, LpIcon, LpBanner, LpSheetHandle, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ion-page' },
   templateUrl: './route.page.html',
@@ -64,6 +65,7 @@ export class RoutePage {
   protected readonly modes = MODES;
   protected readonly eco = inject(EcoService).active;
   protected readonly mapFailed = signal(false);
+  protected readonly compact = signal(false);
   /** Hauteur réelle de la feuille : le tracé est cadré dans la zone de carte restée visible. */
   protected readonly sheetH = signal(360);
   private readonly sheet = viewChild<ElementRef<HTMLElement>>('sheet');
@@ -163,6 +165,12 @@ export class RoutePage {
     return d > 0 ? `+${d} min` : '';
   }
 
+  /** Itinéraire touché directement sur la carte. */
+  protected pickRoute(id: string): void {
+    const i = this.nav.routes().findIndex((r) => r.id === id);
+    if (i >= 0) this.nav.alt.set(i);
+  }
+
   protected share(): void {
     const p = this.pharmacy();
     if (p) void this.actions.share(p);
@@ -173,7 +181,9 @@ export class RoutePage {
     if (p) void this.platform.openDirections(p);
   }
 
+  /** Retour à l'écran d'où l'on vient (carte, favoris, fiche), pas toujours à la fiche. */
   protected back(): void {
-    void this.router.navigate(['/pharmacy', this.lpId()], { replaceUrl: true });
+    if (history.length > 1) history.back();
+    else void this.router.navigate(['/pharmacy', this.lpId()], { replaceUrl: true });
   }
 }

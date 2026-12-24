@@ -35,16 +35,18 @@ const MAX_RECENT = 8;
           (valueChange)="setQuery($event)"
           (submitted)="remember($event)"
         >
-          <button
-            type="button"
-            class="flex h-11 w-11 flex-none items-center justify-center rounded-full"
-            [class]="dictation.listening() ? 'bg-brand-lime text-brand-ink' : 'text-lp-fg'"
-            [attr.aria-label]="'search.mic' | transloco"
-            [attr.aria-pressed]="dictation.listening()"
-            (click)="dictate()"
-          >
-            <lp-icon name="mic" [size]="20" />
-          </button>
+          @if (dictation.supported()) {
+            <button
+              type="button"
+              class="flex h-11 w-11 flex-none items-center justify-center rounded-full"
+              [class]="dictation.listening() ? 'bg-brand-lime text-brand-ink' : 'text-lp-fg'"
+              [attr.aria-label]="'search.mic' | transloco"
+              [attr.aria-pressed]="dictation.listening()"
+              (click)="dictate()"
+            >
+              <lp-icon name="mic" [size]="20" />
+            </button>
+          }
         </lp-search-field>
         @if (micNote()) {
           <p class="mt-2 px-2 text-[13px] text-lp-muted" role="status">{{ micNote() | transloco }}</p>

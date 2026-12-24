@@ -30,21 +30,3 @@ export function maneuverInstruction(step: RouteStep): Instruction {
       return { key: `nav.s.${step.side}` };
   }
 }
-
-/** Rotation (degrés) de la flèche « haut » du sprite pour représenter la manœuvre. */
-export function arrowRotation(step: RouteStep): number {
-  const by: Record<string, number> = {
-    straight: 0,
-    slight_right: 45,
-    right: 90,
-    sharp_right: 135,
-    uturn: 180,
-    sharp_left: -135,
-    left: -90,
-    slight_left: -45,
-  };
-  return by[step.side] ?? 0;
-}
-
-export const maneuverIcon = (step: RouteStep): string =>
-  step.kind === 'arrive' ? 'location' : step.kind === 'roundabout' ? 'sync-outline' : 'arrow-up';

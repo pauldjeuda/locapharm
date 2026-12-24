@@ -67,6 +67,12 @@
         (checkedChange)="s.set('haptics', $event)"
       />
       <p class="-mt-3 text-[12px] text-lp-muted">{{ 'settings.hapticsHint' | transloco }}</p>
+      <lp-toggle
+        [label]="'settings.voice' | transloco"
+        [checked]="s.all().voice"
+        (checkedChange)="s.set('voice', $event)"
+      />
+      <p class="-mt-3 text-[12px] text-lp-muted">{{ 'settings.voiceHint' | transloco }}</p>
       <div>
         <p class="mb-1 text-[14px] font-semibold">{{ 'settings.eco' | transloco }}</p>
         <p class="mb-2 text-[12px] text-lp-muted">{{ 'settings.ecoHint' | transloco }}</p>

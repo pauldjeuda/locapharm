@@ -76,6 +76,8 @@ export class EmergencySheet {
   });
 
   protected async shareLocation(): Promise<void> {
+    // Position pas encore connue : la chercher maintenant plutôt que de renoncer.
+    if (!this.loc.position()) await this.loc.locate();
     const p = this.loc.position();
     if (!p) {
       this.toast.show(this.t.translate('emergency.shareNoPosition'));

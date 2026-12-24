@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { DataService } from '../../core/data/data.service';
@@ -25,7 +35,11 @@ import { LpPharmacyRow } from '../../shared/ui/lp-pharmacy-row';
 import { LpSkeleton } from '../../shared/ui/lp-skeleton';
 import { LpSnapPanel } from '../../shared/ui/lp-snap-panel';
 import { LpTopBar } from '../../shared/ui/lp-top-bar';
-import { CITY_NAMES } from '../../core/geo/geo';
+import { CITY_NAMES, haversineM } from '../../core/geo/geo';
+import { MapFocus } from '../../core/map/map-focus';
+import { DictationService } from '../../core/system/dictation.service';
+import { PlatformService } from '../../core/system/platform.service';
+import { ToastService } from '../../core/system/toast.service';
 import { CityPicker } from './city-picker';
 import { FiltersSheet } from './filters-sheet';
 
@@ -103,12 +117,40 @@ export class MapPage {
   /** Une puce sans aucune fiche concernée dans la ville n'est pas proposée. */
   protected readonly chips = computed(() => this.allChips.filter((c) => this.nearby.availableStatuses().has(c.id)));
   protected readonly noData = computed(() => this.data.ready() && this.data.pharmacies().length === 0);
+  /** Ma position réelle, même quand je consulte une autre ville. */
   protected readonly user = computed(() => {
     const p = this.loc.position();
-    return p && this.loc.usingPosition() ? { lat: p.lat, lon: p.lon, accuracyM: p.accuracyM ?? 0 } : null;
+    return p ? { lat: p.lat, lon: p.lon, accuracyM: p.accuracyM ?? 0 } : null;
   });
   protected readonly center = computed(() => this.loc.origin());
   protected readonly items = computed(() => this.result().items);
+  protected readonly following = signal(true);
+  protected readonly micSupported = inject(DictationService).supported();
+  private readonly map = viewChild.required(LpMap);
+  private readonly focus = inject(MapFocus);
+  private readonly toast = inject(ToastService);
+  private readonly platform = inject(PlatformService);
+  /** Pharmacie touchée sur la carte : sa fiche courte passe en tête du panneau. */
+  protected readonly selected = computed(() => {
+    const id = this.selectedId();
+    const p = id ? this.data.byId(id) : undefined;
+    if (!p) return null;
+    const known = this.items().find((i) => i.p.lpId === id);
+    if (known) return known;
+    const o = this.loc.distanceOrigin();
+    return {
+      p,
+      distanceM: o ? haversineM(o.lat, o.lon, p.lat, p.lon) : null,
+      status: this.view.status(p) ?? { kind: 'a_confirmer' as const, reason: 'no_hours' as const },
+      otherBank: false,
+    };
+  });
+  /** Une pharmacie demandée hors du rayon ou des filtres reste visible sur la carte. */
+  protected readonly mapItems = computed(() => {
+    const s = this.selected();
+    const items = this.items();
+    return s && !items.some((i) => i.p.lpId === s.p.lpId) ? [...items, s] : items;
+  });
   protected readonly isDutyEmpty = computed(
     () =>
       this.nearby.filters().statuses.includes('garde') &&
@@ -120,6 +162,14 @@ export class MapPage {
     // Position en direct tant que la carte est ouverte (arrêtée en arrière-plan par LocationService).
     void this.loc.startTracking();
     this.destroyRef.onDestroy(() => this.loc.stopTracking());
+    effect(() => {
+      const id = this.focus.lpId();
+      if (!id) return;
+      untracked(() => {
+        this.focus.lpId.set(null);
+        this.pick(id);
+      });
+    });
   }
 
   protected pick(id: string): void {
@@ -138,8 +188,34 @@ export class MapPage {
   protected openEmergency(): void {
     this.emergency.open.set(true);
   }
-  protected recenter(): void {
-    this.loc.useMyPosition();
+  /** Toujours un effet visible : la carte revient sur moi, ou un message dit pourquoi ce n'est pas possible. */
+  protected async recenter(): Promise<void> {
+    this.selectedId.set(null);
+    this.loc.manual.set(null);
+    const known = this.loc.position();
+    if (known) this.map().recenter(known.lat, known.lon);
+    await this.loc.locate();
+    const p = this.loc.position();
+    if (p && !this.loc.error()) {
+      this.map().recenter(p.lat, p.lon);
+      return;
+    }
+    if (known) return;
+    const denied = this.loc.permission() === 'denied';
+    const key = denied
+      ? 'map.locationDenied'
+      : this.loc.permission() === 'gps_off'
+        ? 'map.locationOff'
+        : 'map.locationFailed';
+    this.toast.show(
+      this.tr.translate(key),
+      denied && this.platform.isNative
+        ? {
+            actionLabel: this.tr.translate('permission.openSettings'),
+            action: () => void this.platform.openAppSettings(),
+          }
+        : {},
+    );
   }
   protected widen(): void {
     this.nearby.patch({ radiusKm: Math.min(20, this.nearby.filters().radiusKm * 2) });

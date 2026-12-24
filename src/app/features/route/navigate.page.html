@@ -1,0 +1,194 @@
+<div class="relative h-full w-full overflow-hidden bg-lp-bg text-lp-fg">
+  <lp-route-map
+    #map
+    class="absolute inset-0"
+    [guidance]="true"
+    [route]="nav.route()"
+    [dest]="nav.dest()"
+    [user]="user()"
+    [dark]="theme.dark()"
+    [mode]="overview() ? 'fit' : 'follow'"
+    [northUp]="northUp()"
+    [along]="along()"
+    [turnAt]="turnAt()"
+    [speedMps]="speed()"
+    [eco]="eco()"
+    [padding]="{ top: topH() + 8, bottom: barH() + 8 }"
+    (followChange)="following.set($event)"
+    (failed)="mapFailed.set(true)"
+  />
+
+  <div #top class="absolute inset-x-0 top-0 space-y-2 px-3 pt-[max(var(--lp-safe-top),12px)]">
+    @if (nav.rerouting()) {
+    <div class="flex items-center gap-4 rounded-3xl bg-lp-ink p-4 text-lp-onink shadow-lg" role="status">
+      <lp-icon name="sync-outline" [size]="34" class="animate-spin" />
+      <span class="text-[18px] font-bold">{{ 'nav.rerouting' | transloco }}</span>
+    </div>
+    } @else if (step(); as st) {
+    <button
+      type="button"
+      class="flex w-full items-center gap-4 rounded-3xl bg-lp-ink p-4 text-left text-lp-onink shadow-lg active:opacity-90"
+      [attr.aria-label]="distNext() + ', ' + instruction() + '. ' + ('nav.repeat' | transloco)"
+      (click)="nav.repeat()"
+    >
+      @if (nav.headingOnly()) {
+      <lp-icon name="arrow-up" [size]="44" [style.transform]="'rotate(' + rotation() + 'deg)'" />
+      } @else {
+      <lp-maneuver [step]="st" [size]="52" />
+      }
+      <span class="min-w-0 flex-1">
+        <span class="block text-[28px] font-extrabold leading-8 tabular">{{ distNext() }}</span>
+        <span class="line-clamp-2 text-[17px] font-semibold leading-[22px]">{{ instruction() }}</span>
+        @if (st.name && !nav.headingOnly()) {
+        <span class="block truncate text-[14px] opacity-75">{{ st.name }}</span>
+        }
+      </span>
+    </button>
+    @if (then(); as th) {
+    <div
+      class="ml-3 inline-flex items-center gap-2 rounded-full bg-lp-ink/90 px-4 py-1.5 text-[13px] font-bold text-lp-onink shadow-md"
+    >
+      {{ 'nav.then' | transloco }}<lp-maneuver [step]="th" [size]="24" />
+    </div>
+    } } @if (nav.headingOnly()) {
+    <lp-banner tone="warning">{{ 'nav.headingGuide' | transloco }}</lp-banner>
+    } @if (nav.state()?.gpsWeak) {
+    <div
+      class="flex w-fit items-center gap-2 rounded-full bg-lp-card px-3 py-1.5 text-[13px] font-semibold shadow-md"
+      role="status"
+    >
+      <lp-icon name="warning" [size]="16" />{{ 'nav.statusGpsWeak' | transloco }}
+    </div>
+    } @if (mapFailed()) {
+    <lp-banner tone="info">{{ 'nav.mapDown' | transloco }}</lp-banner>
+    }
+  </div>
+  <p class="sr-only" aria-live="polite">{{ instruction() }}</p>
+
+  <section
+    #bar
+    class="absolute inset-x-0 bottom-0 rounded-t-3xl bg-lp-card px-4 pb-[max(var(--lp-safe-bottom),12px)] shadow-[0_-8px_24px_rgba(0,0,0,.18)]"
+  >
+    <div
+      class="absolute left-3 flex h-16 w-16 flex-col items-center justify-center rounded-full bg-lp-card shadow-md"
+      style="bottom: calc(100% + 12px)"
+      aria-hidden="true"
+    >
+      <span class="text-[20px] font-bold leading-5 tabular">{{ speedKmh() }}</span>
+      <span class="text-[9px] font-semibold text-lp-muted">{{ 'nav.speedUnit' | transloco }}</span>
+    </div>
+    @if (overview() || !following()) {
+    <button
+      type="button"
+      class="absolute left-1/2 flex min-h-12 -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-lp-ink px-5 text-[15px] font-bold text-lp-onink shadow-lg active:scale-95"
+      style="bottom: calc(100% + 20px)"
+      (click)="recenter()"
+    >
+      <lp-icon name="navigate" [size]="20" />{{ 'nav.recenter' | transloco }}
+    </button>
+    }
+    <div class="absolute right-3 flex flex-col gap-3" style="bottom: calc(100% + 12px)">
+      <button
+        type="button"
+        class="flex h-12 w-12 items-center justify-center rounded-full bg-lp-card shadow-md active:scale-95"
+        [attr.aria-label]="(northUp() ? 'nav.headingUp' : 'nav.northUp') | transloco"
+        (click)="northUp.set(!northUp())"
+      >
+        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" [style.transform]="compassTurn()">
+          <path d="M12 2l4 10H8z" fill="#BA1A1A" />
+          <path d="M12 22l4-10H8z" fill="currentColor" opacity=".45" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="flex h-12 w-12 items-center justify-center rounded-full shadow-md active:scale-95"
+        [class]="voice.enabled() ? 'bg-lp-card' : 'bg-lp-ink text-lp-onink'"
+        [attr.aria-pressed]="voice.enabled()"
+        [attr.aria-label]="(voice.enabled() ? 'nav.soundOn' : 'nav.soundOff') | transloco"
+        (click)="toggleVoice()"
+      >
+        <lp-icon [name]="voice.enabled() ? 'volume-high' : 'volume-mute'" [size]="24" />
+      </button>
+    </div>
+
+    <button
+      type="button"
+      class="flex h-7 w-full items-center justify-center"
+      [attr.aria-expanded]="expanded()"
+      [attr.aria-label]="(expanded() ? 'nav.hideDetails' : 'nav.details') | transloco"
+      (lpSheetHandle)="expanded.set($event === 'up')"
+      (click)="expanded.set(!expanded())"
+    >
+      <span class="h-1.5 w-12 rounded-full bg-lp-line" aria-hidden="true"></span>
+    </button>
+    <div class="flex items-center gap-3">
+      <button
+        type="button"
+        class="flex h-14 w-14 flex-none items-center justify-center rounded-full bg-lp-danger text-white active:scale-95 dark:text-[#3A0A06]"
+        [attr.aria-label]="'nav.finish' | transloco"
+        (click)="finish()"
+      >
+        <lp-icon name="close" [size]="26" />
+      </button>
+      <button type="button" class="min-h-14 min-w-0 flex-1 text-center" (click)="expanded.set(!expanded())">
+        <span class="block text-[24px] font-extrabold leading-7 text-lp-sage tabular">{{ remainingTime() }}</span>
+        <span class="block truncate text-[14px] font-medium text-lp-muted tabular" data-nav="remaining"
+          >{{ remainingDist() }} · {{ eta() }}</span
+        >
+      </button>
+      <button
+        type="button"
+        class="flex h-14 w-14 flex-none items-center justify-center rounded-full active:scale-95"
+        [class]="overview() ? 'bg-lp-ink text-lp-onink' : 'bg-lp-chip'"
+        [attr.aria-pressed]="overview()"
+        [attr.aria-label]="'nav.overview' | transloco"
+        (click)="overview.set(!overview())"
+      >
+        <lp-icon name="map-outline" [size]="24" />
+      </button>
+    </div>
+    @if (nav.near()) {
+    <button
+      type="button"
+      class="mt-3 min-h-12 w-full rounded-full bg-lp-ink py-3 text-[15px] font-semibold text-lp-onink"
+      (click)="nav.arrive()"
+    >
+      {{ 'nav.iArrived' | transloco }}
+    </button>
+    } @if (expanded()) {
+    <div class="mt-3 max-h-[42dvh] overflow-y-auto border-t border-lp-line pt-3">
+      <div class="flex items-center justify-between gap-3">
+        <p class="min-w-0 font-syne text-[17px] font-bold lp-wrap">{{ nav.dest()?.name }}</p>
+        @if (nav.dest()?.phones?.length) {
+        <button
+          type="button"
+          class="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-lp-chip"
+          [attr.aria-label]="'nav.callPharmacy' | transloco"
+          (click)="call()"
+        >
+          <lp-icon name="call" [size]="22" />
+        </button>
+        }
+      </div>
+      <h2 class="mb-1 mt-3 text-[12px] font-semibold uppercase tracking-[0.12em] text-lp-muted">
+        {{ 'nav.steps' | transloco }}
+      </h2>
+      <ol>
+        @for (st of steps(); track st.index) {
+        <li class="flex items-center gap-3 border-b border-lp-line py-2.5 last:border-0">
+          <lp-maneuver [step]="st.step" [size]="28" />
+          <span class="min-w-0 flex-1">
+            <span class="block text-[15px] font-semibold leading-5">{{ st.text }}</span>
+            @if (st.step.name) {
+            <span class="block truncate text-[13px] text-lp-muted">{{ st.step.name }}</span>
+            }
+          </span>
+          <span class="flex-none text-[13px] font-semibold text-lp-muted tabular">{{ st.dist }}</span>
+        </li>
+        }
+      </ol>
+      <p class="mt-3 text-center text-[12px] text-lp-muted">{{ 'nav.noBackground' | transloco }}</p>
+    </div>
+    }
+  </section>
+</div>

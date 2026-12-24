@@ -4,27 +4,32 @@ import {
   DestroyRef,
   ElementRef,
   afterNextRender,
+  computed,
   effect,
   inject,
   input,
   output,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import type { GeoJSONSource, Map as MlMap, Marker } from 'maplibre-gl';
-import { circlePolygon } from '../../core/map/map-geo';
+import type { Map as MlMap, Marker } from 'maplibre-gl';
 import { loadMaplibre } from '../../core/map/ml-loader';
 import { MapStyleProvider } from '../../core/map/map-style';
 import {
   addRouteLayers,
   collapseAttribution,
+  createRouteMap,
   destinationElement,
+  drawAccuracy,
   fitCamera,
-  followZoom,
-  lineCollection,
+  placeAttribution,
+  puckElement,
   updateCone,
   userElement,
 } from './route-map-layers';
+import { RouteCamera } from './route-camera';
+import { RouteTrace, altAt } from './route-trace';
 import type { LngLat, Route } from '../../core/nav/route';
 import { LogService } from '../../core/system/log.service';
 
@@ -36,14 +41,14 @@ export interface RouteUser {
 }
 
 type Maplibre = typeof import('maplibre-gl');
-const FOLLOW_RESUME_MS = 5000;
-
-const line = lineCollection;
+/** En roulant, la carte revient d'elle-même sur la position après ce délai ; à l'arrêt, on peut explorer sans limite. */
+const FOLLOW_RESUME_MS = 10_000;
+const RESUME_SPEED_MPS = 2;
 
 /**
  * Carte d'itinéraire : tracé (liseré blanc + ligne lime), alternatives, destination, position en direct avec cône de cap.
- * Mode `fit` : cadre le tracé ; mode `follow` : l'utilisateur à 65 % de la hauteur, cap en haut, zoom selon la vitesse,
- * reprise du suivi 5 s après le dernier geste (PLAN § 10.2).
+ * Mode `fit` : cadre le tracé. Mode `follow` : la caméra accompagne le repère image par image (cap ou nord en haut, zoom
+ * selon la vitesse et l'approche d'un virage). Un geste de l'utilisateur libère la carte jusqu'à « recentrer » (D-023).
  */
 @Component({
   selector: 'lp-route-map',
@@ -71,7 +76,16 @@ export class LpRouteMap {
   readonly dashed = input(false);
   /** Inclinaison de la vue d'ensemble, en degrés (aperçu 3D). */
   readonly tilt = input(0);
+  /** Guidage : flèche à la place du point, partie parcourue grisée, prochain virage dessiné. */
+  readonly guidance = input(false);
+  /** Distance parcourue sur le tracé, en mètres. */
+  readonly along = input(0);
+  /** Position du prochain virage sur le tracé, en mètres ; null : aucun. */
+  readonly turnAt = input<number | null>(null);
+  readonly northUp = input(false);
   readonly followChange = output<boolean>();
+  /** Alternative touchée sur la carte (identifiant de l'itinéraire). */
+  readonly altPicked = output<string>();
   readonly failed = output<string>();
 
   private readonly hostEl = viewChild.required<ElementRef<HTMLElement>>('host');
@@ -84,17 +98,31 @@ export class LpRouteMap {
   private cone: HTMLElement | undefined;
   private ready = false;
   private destroyed = false;
+  private readonly hasUser = computed(() => !!this.user());
   private following = true;
+  private wasFollow = false;
   private resume: ReturnType<typeof setTimeout> | undefined;
-  private drawn = '';
-  private anim = 0;
+  private readonly trace = new RouteTrace();
+  private readonly camera = new RouteCamera(() => ({
+    map: this.ready && !this.destroyed ? this.map : undefined,
+    marker: this.userMarker,
+    host: this.hostEl().nativeElement,
+    active: this.mode() === 'follow' && this.following,
+    rotateMarker: this.guidance(),
+    eco: this.eco(),
+    speedMps: this.speedMps(),
+    toTurnM: this.turnAt() === null ? null : (this.turnAt() as number) - this.along(),
+    northUp: this.northUp(),
+    padding: this.padding(),
+  }));
 
   constructor() {
     afterNextRender(() => void this.init());
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
       clearTimeout(this.resume);
-      cancelAnimationFrame(this.anim);
+      this.trace.stop();
+      this.camera.destroy();
       this.userMarker?.remove();
       this.destMarker?.remove();
       this.map?.remove();
@@ -102,7 +130,7 @@ export class LpRouteMap {
     effect(() => {
       const r = this.route();
       const alts = this.alternatives();
-      if (this.ready) this.drawRoutes(r, alts);
+      if (this.ready && this.map) this.trace.routes(this.map, r, alts, this.guidance(), this.eco());
     });
     effect(() => {
       const d = this.dest();
@@ -110,19 +138,45 @@ export class LpRouteMap {
     });
     effect(() => {
       const u = this.user();
-      this.drawUser(u);
-      if (this.ready && this.mode() === 'follow' && this.following && u) this.follow(u);
+      untracked(() => this.drawUser(u));
     });
+    // Seul un changement de mode ou de tracé recadre la carte. Lire la position ici relançait le suivi à chaque
+    // position GPS : la carte revenait toute seule et « recentrer » n'avait plus rien à faire.
     effect(() => {
       const m = this.mode();
       this.route();
-      if (!this.ready) return;
-      if (m === 'fit') this.fit();
-      else {
-        this.setFollowing(true);
-        const u = this.user();
-        if (u) this.follow(u);
+      if (m === 'fit') {
+        this.padding();
+        this.hasUser();
       }
+      untracked(() => {
+        if (!this.ready) return;
+        if (m === 'fit') this.fit();
+        else if (this.following || !this.wasFollow) this.recenter();
+        this.wasFollow = m === 'follow';
+      });
+    });
+    effect(() => {
+      this.northUp();
+      untracked(() => {
+        if (!this.ready || this.mode() !== 'follow' || !this.following) return;
+        this.camera.blend();
+        this.camera.wake();
+      });
+    });
+    effect(() => {
+      this.turnAt();
+      this.padding();
+      untracked(() => {
+        this.placeCredits();
+        this.camera.wake();
+      });
+    });
+    effect(() => {
+      this.along();
+      this.turnAt();
+      this.route();
+      untracked(() => this.drawProgress());
     });
     effect(() => {
       const dashed = this.dashed();
@@ -136,9 +190,10 @@ export class LpRouteMap {
 
   /** Reprend le suivi (bouton « recentrer »). */
   recenter(): void {
+    clearTimeout(this.resume);
     this.setFollowing(true);
-    const u = this.user();
-    if (u) this.follow(u);
+    this.camera.blend();
+    this.camera.wake();
   }
 
   /** Cadre tout le tracé et la position. */
@@ -146,17 +201,13 @@ export class LpRouteMap {
     const map = this.map;
     const r = this.route();
     if (!map || !this.ml) return;
-    const u = this.user();
-    const d = this.dest();
-    const pts: LngLat[] = [
-      ...(r?.coords ?? []),
-      ...(u ? [[u.lon, u.lat] as LngLat] : []),
-      ...(d ? [[d.lon, d.lat] as LngLat] : []),
-    ];
+    const ends = [this.user(), this.dest()].flatMap((p): LngLat[] => (p ? [[p.lon, p.lat]] : []));
+    const pts = [...(r?.coords ?? []), ...ends];
     if (pts.length === 0) return;
     const { top, bottom } = this.padding();
     const opts = fitCamera(map, this.ml, pts, { top, bottom, left: 48, right: 48 }, this.tilt());
     if (opts) map.easeTo({ ...opts, duration: this.eco() ? 0 : 600 });
+    this.camera.wake();
   }
 
   private async init(): Promise<void> {
@@ -167,28 +218,21 @@ export class LpRouteMap {
       const u = this.user();
       const d = this.dest();
       const c = u ? [u.lon, u.lat] : d ? [d.lon, d.lat] : [9.7, 4.05];
-      this.map = new ml.Map({
-        container: this.hostEl().nativeElement,
-        style: style as never,
-        center: c as [number, number],
-        zoom: 14,
-        pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
-        attributionControl: { compact: true, customAttribution: '© OpenFreeMap' },
-        dragRotate: false,
-        pitchWithRotate: false,
-        touchPitch: false,
-        fadeDuration: this.eco() ? 0 : 150,
-      });
-      this.map.touchZoomRotate.disableRotation();
+      this.map = createRouteMap(ml, this.hostEl().nativeElement, style, c as LngLat, this.eco());
       const stop = (): void => {
         if (this.mode() !== 'follow') return;
         this.setFollowing(false);
-        clearTimeout(this.resume);
-        this.resume = setTimeout(() => this.recenter(), FOLLOW_RESUME_MS);
+        this.scheduleResume();
       };
+      // Dès que le doigt est posé, la caméra s'arrête : sinon elle interrompait le geste avant qu'il ne commence.
+      this.camera.listen(this.hostEl().nativeElement);
       this.map.on('dragstart', stop);
       this.map.on('zoomstart', (e) => {
         if ((e as { originalEvent?: unknown }).originalEvent) stop();
+      });
+      this.map.on('click', (e) => {
+        const id = this.map ? altAt(this.map, e.point) : null;
+        if (id) this.altPicked.emit(id);
       });
       this.map.on('error', (e) => {
         const err = (e as { error?: { message?: string; status?: number } }).error;
@@ -214,51 +258,18 @@ export class LpRouteMap {
   }
 
   private onStyle(): void {
-    if (this.map && addRouteLayers(this.map)) this.drawn = '';
+    if (this.map && addRouteLayers(this.map)) this.trace.reset();
     this.ready = true;
     collapseAttribution(this.hostEl().nativeElement);
+    this.placeCredits();
     if (this.dashed()) this.map?.setPaintProperty('route', 'line-dasharray', [2, 1.4]);
-    this.drawRoutes(this.route(), this.alternatives());
+    if (this.map) this.trace.routes(this.map, this.route(), this.alternatives(), this.guidance(), this.eco());
     this.drawDest(this.dest());
     this.drawUser(this.user());
+    this.drawProgress();
+    this.wasFollow = this.mode() === 'follow';
     if (this.mode() === 'fit') this.fit();
-    else {
-      const u = this.user();
-      if (u) this.follow(u);
-    }
-  }
-
-  /** Le tracé se dessine progressivement (400 ms), sauf en mode économie ou si l'utilisateur réduit les animations. */
-  private drawRoutes(r: Route | null, alts: readonly Route[]): void {
-    const map = this.map;
-    if (!map) return;
-    const others = alts.length > 1 ? alts.filter((a) => a.id !== r?.id) : [];
-    (map.getSource('alts') as GeoJSONSource | undefined)?.setData({
-      type: 'FeatureCollection',
-      features: others.flatMap((a) => line(a.coords).features),
-    });
-    const src = map.getSource('route') as GeoJSONSource | undefined;
-    if (!src) return;
-    const key = r ? `${r.id}:${r.coords.length}:${r.distanceM}` : '';
-    if (key === this.drawn) return;
-    this.drawn = key;
-    cancelAnimationFrame(this.anim);
-    if (!r) {
-      src.setData(line([]));
-      return;
-    }
-    const reduce = this.eco() || matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce || r.coords.length < 3) {
-      src.setData(line(r.coords));
-      return;
-    }
-    const t0 = performance.now();
-    const step = (now: number): void => {
-      const t = Math.min(1, (now - t0) / 400);
-      src.setData(line(r.coords.slice(0, Math.max(2, Math.ceil(r.coords.length * t)))));
-      if (t < 1) this.anim = requestAnimationFrame(step);
-    };
-    this.anim = requestAnimationFrame(step);
+    else if (this.following) this.recenter();
   }
 
   private drawDest(d: { lat: number; lon: number } | null): void {
@@ -276,44 +287,41 @@ export class LpRouteMap {
   private drawUser(u: RouteUser | null): void {
     const map = this.map;
     if (!map || !this.ml || !this.ready) return;
-    (map.getSource('accuracy') as GeoJSONSource | undefined)?.setData({
-      type: 'FeatureCollection',
-      features: u && u.accuracyM < 1500 ? [circlePolygon(u.lat, u.lon, u.accuracyM)] : [],
-    });
+    drawAccuracy(map, u);
     if (!u) {
       this.userMarker?.remove();
       this.userMarker = undefined;
       return;
     }
+    this.camera.moveTo(u.lon, u.lat, u.headingDeg, this.eco());
     if (!this.userMarker) {
-      const el = userElement();
+      const el = this.guidance() ? puckElement() : userElement();
       this.cone = el.querySelector<HTMLElement>('[data-cone]') ?? undefined;
-      const m = new this.ml.Marker({ element: el, rotationAlignment: 'map' });
-      this.userMarker = m.setLngLat([u.lon, u.lat]).addTo(map);
-    } else this.userMarker.setLngLat([u.lon, u.lat]);
-    updateCone(this.cone, u.headingDeg, this.mode() === 'follow');
+      this.userMarker = new this.ml.Marker({ element: el, rotationAlignment: 'map', pitchAlignment: 'map' })
+        .setLngLat([u.lon, u.lat])
+        .addTo(map);
+    }
+    updateCone(this.cone, u.headingDeg, false);
+    this.camera.wake();
   }
 
-  private follow(u: RouteUser): void {
-    const map = this.map;
-    if (!map) return;
-    const v = this.speedMps();
-    const pad = this.padding();
-    map.easeTo({
-      center: [u.lon, u.lat],
-      zoom: followZoom(v),
-      bearing: u.headingDeg ?? map.getBearing(),
-      pitch: 50,
-      // Utilisateur à 65 % de la hauteur : la marge du haut pousse le centre vers le bas.
-      padding: {
-        top: Math.max(0, pad.top + (innerHeight - pad.top - pad.bottom) * 0.3),
-        bottom: pad.bottom * 0.4,
-        left: 0,
-        right: 0,
-      },
-      duration: this.eco() ? 0 : 900,
-      easing: (t) => t,
-    });
+  private drawProgress(): void {
+    const r = this.route();
+    if (this.map && this.ready && this.guidance() && r) this.trace.progress(this.map, r, this.along(), this.turnAt());
+  }
+
+  private placeCredits(): void {
+    // En guidage, la colonne de droite porte les boutons : les crédits se placent à sa gauche.
+    placeAttribution(this.hostEl().nativeElement, this.padding().bottom - 8, this.guidance() ? 60 : 0);
+  }
+
+  private scheduleResume(): void {
+    clearTimeout(this.resume);
+    this.resume = setTimeout(() => {
+      if (this.following || this.mode() !== 'follow') return;
+      if (this.speedMps() > RESUME_SPEED_MPS && !this.camera.touching) this.recenter();
+      else this.scheduleResume();
+    }, FOLLOW_RESUME_MS);
   }
 
   private setFollowing(v: boolean): void {

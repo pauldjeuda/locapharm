@@ -144,3 +144,15 @@ Le propriétaire n'a ni Mac ni Xcode. Le workflow `ios-ipa` compile sur un Mac d
 ## D-022 — Pipelines fiables
 
 Causes des échecs et corrections : (1) les Mac arm64 de GitHub étaient saturés, tâches annulées : passage à `macos-26-intel` ; (2) le contrôle des messages de commit échouait sur toute PR, faute d'historique : `fetch-depth: 0` ; (3) la collecte OpenStreetMap dépendait d'un serveur souvent en 502 et d'un secours qui renvoyait toujours du XML : trois serveurs, contrôle de complétude et de fraîcheur. Une panne passagère des serveurs publics donne un avertissement ; l'échec est réservé à plus de 7 jours sans collecte. Les actions GitHub sont passées aux versions Node 24. Les branches `fix/**` sont compilées, sans publier d'APK ni de données.
+
+## D-023 — Interface de guidage refaite, commandes de carte réparées
+
+- **Recentrer (guidage)** : l'effet qui changeait de mode lisait aussi la position ; chaque position GPS relançait le suivi. La carte suit désormais image par image (`SmoothPose`), s'arrête dès que le doigt se pose, et reste libre jusqu'à « Recentrer ». En roulant (plus de 2 m/s), elle revient seule après 10 s (5 s auparavant, PLAN § 10.2).
+- **Voix** : le WebView d'Android n'a pas de synthèse vocale. Voix du téléphone via `@capacitor-community/text-to-speech` ; réglage conservé ; message si aucune voix n'est installée.
+- **Boussole iOS** : autorisation demandée au démarrage du trajet (exigée par iOS à la suite d'un geste).
+- **Carte principale** : « Ma position » agit même sans avoir bougé, et explique un refus ; la carte n'est plus recentrée pendant l'exploration ; une pharmacie touchée apparaît en tête du panneau ; « Voir sur la carte » la sélectionne.
+- **Micro** : masqué dans l'application installée (absent du WebView Android ; sur iOS, sans autorisation micro déclarée, l'accès fermerait l'application). Le micro du clavier reste disponible.
+- **Réglages système** : ouverts par un petit plugin natif sur Android (`AppSettingsPlugin`).
+- **Crédits de carte** : toujours dans la partie visible de la carte (ils étaient cachés par les panneaux).
+- Code et dessins d'origine Locapharm : aucun élément de Google Maps n'est repris.
+- À valider sur téléphone : voix, boussole, fluidité, consommation.

@@ -143,7 +143,11 @@
     "you": "Votre position",
     "selected": "Sélectionnée",
     "city": "Ville",
-    "tilesFailed": "Les tuiles de la carte n'ont pas pu être chargées. Vérifiez votre connexion : l'itinéraire reste utilisable."
+    "tilesFailed": "Les tuiles de la carte n'ont pas pu être chargées. Vérifiez votre connexion : l'itinéraire reste utilisable.",
+    "locationDenied": "Localisation refusée : autorisez-la dans les réglages du téléphone.",
+    "locationOff": "Le GPS est coupé : activez la localisation du téléphone.",
+    "locationFailed": "Position introuvable pour le moment. Réessayez à ciel ouvert.",
+    "closeSelection": "Fermer la sélection"
   },
   "filters": {
     "kicker": "Affiner la recherche",
@@ -325,7 +329,9 @@
     "dataSources": "Données de pharmacies : © contributeurs OpenStreetMap (ODbL), Overture Maps (CDLA Permissive 2.0). Carte : OpenFreeMap.",
     "ecoNow": "Actuellement : {{state}}",
     "ecoStateOn": "activé",
-    "ecoStateOff": "désactivé"
+    "ecoStateOff": "désactivé",
+    "voice": "Consignes vocales",
+    "voiceHint": "Pendant le guidage, le téléphone annonce les virages."
   },
   "emergency": {
     "title": "Urgences",
@@ -546,7 +552,7 @@
     "minutes": "{{n}} min",
     "hours": "{{h}} h {{m}} min",
     "straightDistance": "Distance à vol d'oiseau : {{dist}}",
-    "back": "Retour à la fiche",
+    "back": "Retour",
     "destination": "Destination",
     "nextStep": "Prochaine étape : {{name}}",
     "continueFor": "Puis continuer sur {{dist}}",
@@ -578,6 +584,29 @@
     },
     "onStreet": "sur {{name}}",
     "speak": "Dans {{dist}}, {{text}}",
-    "speakNow": "{{text}}"
+    "speakNow": "{{text}}",
+    "reroutingVoice": "Recalcul de l'itinéraire",
+    "rerouting": "Recalcul de l'itinéraire…",
+    "repeat": "Répéter la consigne",
+    "details": "Détails du trajet",
+    "hideDetails": "Masquer les détails",
+    "steps": "Étapes",
+    "headingUp": "Orienter la carte dans le sens de la marche",
+    "northUp": "Orienter la carte vers le nord",
+    "soundIsOn": "Consignes vocales activées",
+    "soundIsOff": "Consignes vocales coupées",
+    "voiceUnavailable": "Votre téléphone n'a pas de voix installée : les consignes restent affichées à l'écran.",
+    "voiceInstall": "Installer",
+    "mapDown": "Fond de carte indisponible : le guidage continue.",
+    "sheetExpand": "Agrandir le panneau",
+    "sheetCollapse": "Réduire le panneau",
+    "voiceM": "{{n}} mètres",
+    "voiceM1": "{{n}} mètre",
+    "voiceKm": "{{n}} kilomètres",
+    "voiceKm1": "{{n}} kilomètre",
+    "voiceMi": "{{n}} miles",
+    "voiceMi1": "{{n}} mile",
+    "voiceFt": "{{n}} pieds",
+    "voiceFt1": "{{n}} pied"
   }
 }

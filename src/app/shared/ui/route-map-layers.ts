@@ -1,4 +1,6 @@
-import type { LngLatBoundsLike, Map as MlMap } from 'maplibre-gl';
+import type { GeoJSONSource, LngLatBoundsLike, Map as MlMap } from 'maplibre-gl';
+import { circlePolygon } from '../../core/map/map-geo';
+import { bearingDeg } from '../../core/nav/geom';
 import type { LngLat } from '../../core/nav/route';
 
 export const lineCollection = (c: readonly LngLat[]): GeoJSON.FeatureCollection => ({
@@ -14,6 +16,8 @@ export function addRouteLayers(map: MlMap): boolean {
   if (map.getSource('route')) return false;
   map.addSource('route', { type: 'geojson', data: lineCollection([]) });
   map.addSource('alts', { type: 'geojson', data: lineCollection([]) });
+  map.addSource('done', { type: 'geojson', data: lineCollection([]) });
+  map.addSource('turn', { type: 'geojson', data: lineCollection([]) });
   map.addSource('accuracy', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({
     id: 'accuracy',
@@ -35,6 +39,14 @@ export function addRouteLayers(map: MlMap): boolean {
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: { 'line-color': '#FFFFFF', 'line-width': 5.5 },
   });
+  // Partie déjà parcourue, sous le tracé restant.
+  map.addLayer({
+    id: 'done',
+    type: 'line',
+    source: 'done',
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': '#9AA3A8', 'line-width': 7, 'line-opacity': 0.75 },
+  });
   map.addLayer({
     id: 'route-casing',
     type: 'line',
@@ -48,6 +60,36 @@ export function addRouteLayers(map: MlMap): boolean {
     source: 'route',
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: { 'line-color': '#C8F000', 'line-width': 7 },
+  });
+  // Prochain virage : trait blanc bordé de noir et pointe, par-dessus le tracé.
+  map.addImage('turn-tip', turnTip(), { pixelRatio: 2 });
+  for (const [id, color, width] of [
+    ['turn-casing', '#0F1110', 9],
+    ['turn', '#FFFFFF', 5],
+  ] as const)
+    map.addLayer({
+      id,
+      type: 'line',
+      source: 'turn',
+      filter: ['==', ['geometry-type'], 'LineString'],
+      minzoom: 15,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': color, 'line-width': width },
+    });
+  map.addLayer({
+    id: 'turn-tip',
+    type: 'symbol',
+    source: 'turn',
+    filter: ['==', ['geometry-type'], 'Point'],
+    minzoom: 15,
+    layout: {
+      'icon-image': 'turn-tip',
+      'icon-rotate': ['get', 'bearing'],
+      'icon-rotation-alignment': 'map',
+      'icon-pitch-alignment': 'map',
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
+    },
   });
   return true;
 }
@@ -71,8 +113,50 @@ export function userElement(): HTMLElement {
   return el;
 }
 
-export const followZoom = (speedMps: number): number =>
-  speedMps > 14 ? 15.5 : speedMps > 6 ? 16.3 : speedMps > 2 ? 17 : 17.5;
+/** Pointe de flèche dessinée une fois (canvas), orientée vers le haut. */
+function turnTip(): ImageData {
+  const c = document.createElement('canvas');
+  c.width = c.height = 48;
+  const x = c.getContext('2d') as CanvasRenderingContext2D;
+  x.beginPath();
+  x.moveTo(24, 5);
+  x.lineTo(42, 34);
+  x.lineTo(6, 34);
+  x.closePath();
+  x.lineJoin = 'round';
+  x.lineWidth = 8;
+  x.strokeStyle = '#0F1110';
+  x.stroke();
+  x.fillStyle = '#FFFFFF';
+  x.fill();
+  return x.getImageData(0, 0, 48, 48);
+}
+
+/** Virage à venir : la portion de tracé et sa pointe. */
+export function turnCollection(line: readonly LngLat[]): GeoJSON.FeatureCollection {
+  const fc = lineCollection(line);
+  const tip = line[line.length - 1];
+  const before = line[line.length - 2];
+  if (tip && before)
+    fc.features.push({
+      type: 'Feature',
+      properties: { bearing: bearingDeg(before, tip) },
+      geometry: { type: 'Point', coordinates: tip },
+    });
+  return fc;
+}
+
+/** Repère de guidage : flèche posée à plat sur la carte, orientée selon le cap. */
+export function puckElement(): HTMLElement {
+  const el = document.createElement('div');
+  el.setAttribute('role', 'img');
+  el.setAttribute('aria-label', 'Position');
+  el.dataset['puck'] = '';
+  el.style.cssText = 'width:56px;height:56px';
+  el.innerHTML =
+    '<svg viewBox="0 0 56 56" width="56" height="56" aria-hidden="true"><circle cx="28" cy="28" r="25" fill="#fff" fill-opacity=".92"/><circle cx="28" cy="28" r="25" fill="none" stroke="#0F1110" stroke-opacity=".12" stroke-width="2"/><path d="M28 9 42 43 28 35.5 14 43Z" fill="#3F5A36" stroke="#C8F000" stroke-width="3" stroke-linejoin="round"/></svg>';
+  return el;
+}
 
 /** Cône de cap : en mode suivi la carte tourne avec le cap, le cône pointe donc vers le haut de l'écran. */
 export function updateCone(cone: HTMLElement | undefined, headingDeg: number | null, follow: boolean): void {
@@ -91,9 +175,29 @@ export function fitCamera(
 ) {
   const first = pts[0] as LngLat;
   const b = pts.reduce((bb, p) => bb.extend(p), new ml.LngLatBounds(first, first));
-  const cam = map.cameraForBounds(b as LngLatBoundsLike, { padding, maxZoom: 17, bearing: 0 });
+  const cam = map.cameraForBounds(b as LngLatBoundsLike, {
+    padding,
+    maxZoom: 17,
+    bearing: 0,
+    // Sans cela, les marges laissées par le suivi s'ajoutent à celles-ci et le tracé sort de l'écran.
+    absolutePadding: true,
+  });
   if (!cam?.center) return null;
-  return { center: cam.center, zoom: Math.max(1, (cam.zoom ?? 14) - (tilt > 0 ? 0.4 : 0)), pitch: tilt, bearing: 0 };
+  return {
+    center: cam.center,
+    zoom: Math.max(1, (cam.zoom ?? 14) - (tilt > 0 ? 0.4 : 0)),
+    pitch: tilt,
+    bearing: 0,
+    padding,
+  };
+}
+
+/** Crédits de carte (obligatoires) : toujours dans la partie visible de la carte, jamais sous ou sur un panneau. */
+export function placeAttribution(host: HTMLElement, bottomPx: number, rightPx = 0): void {
+  const el = host.querySelector<HTMLElement>('.maplibregl-ctrl-bottom-right');
+  if (!el) return;
+  el.style.bottom = `${Math.round(bottomPx)}px`;
+  el.style.right = `${rightPx}px`;
 }
 
 /** Attribution réduite à l'icône ⓘ (obligation de licence conservée, texte déplié sur appui). */
@@ -101,4 +205,35 @@ export function collapseAttribution(host: HTMLElement): void {
   const el = host.querySelector('.maplibregl-ctrl-attrib');
   el?.classList.remove('maplibregl-compact-show');
   el?.removeAttribute('open');
+}
+
+export function createRouteMap(
+  ml: typeof import('maplibre-gl'),
+  container: HTMLElement,
+  style: unknown,
+  center: LngLat,
+  eco: boolean,
+): MlMap {
+  const map = new ml.Map({
+    container,
+    style: style as never,
+    center,
+    zoom: 14,
+    pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+    attributionControl: { compact: true, customAttribution: '© OpenFreeMap' },
+    dragRotate: false,
+    pitchWithRotate: false,
+    touchPitch: false,
+    fadeDuration: eco ? 0 : 150,
+  });
+  map.touchZoomRotate.disableRotation();
+  return map;
+}
+
+/** Cercle de précision ; au-delà de 1,5 km il ne renseigne plus sur rien. */
+export function drawAccuracy(map: MlMap, u: { lat: number; lon: number; accuracyM: number } | null): void {
+  (map.getSource('accuracy') as GeoJSONSource | undefined)?.setData({
+    type: 'FeatureCollection',
+    features: u && u.accuracyM < 1500 ? [circlePolygon(u.lat, u.lon, u.accuracyM)] : [],
+  });
 }

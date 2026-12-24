@@ -143,7 +143,11 @@
     "you": "Your location",
     "selected": "Selected",
     "city": "City",
-    "tilesFailed": "Map tiles could not be loaded. Check your connection: the route is still usable."
+    "tilesFailed": "Map tiles could not be loaded. Check your connection: the route is still usable.",
+    "locationDenied": "Location denied: allow it in your phone settings.",
+    "locationOff": "GPS is off: turn on location on your phone.",
+    "locationFailed": "Position not found for now. Try again outdoors.",
+    "closeSelection": "Close selection"
   },
   "filters": {
     "kicker": "Refine search",
@@ -325,7 +329,9 @@
     "dataSources": "Pharmacy data: © OpenStreetMap contributors (ODbL), Overture Maps (CDLA Permissive 2.0). Map: OpenFreeMap.",
     "ecoNow": "Currently: {{state}}",
     "ecoStateOn": "on",
-    "ecoStateOff": "off"
+    "ecoStateOff": "off",
+    "voice": "Voice guidance",
+    "voiceHint": "During guidance, the phone announces turns."
   },
   "emergency": {
     "title": "Emergency",
@@ -546,7 +552,7 @@
     "minutes": "{{n}} min",
     "hours": "{{h}} h {{m}} min",
     "straightDistance": "Straight-line distance: {{dist}}",
-    "back": "Back to details",
+    "back": "Back",
     "destination": "Destination",
     "nextStep": "Next: {{name}}",
     "continueFor": "Then continue for {{dist}}",
@@ -578,6 +584,29 @@
     },
     "onStreet": "onto {{name}}",
     "speak": "In {{dist}}, {{text}}",
-    "speakNow": "{{text}}"
+    "speakNow": "{{text}}",
+    "reroutingVoice": "Recalculating the route",
+    "rerouting": "Recalculating the route…",
+    "repeat": "Repeat the instruction",
+    "details": "Trip details",
+    "hideDetails": "Hide details",
+    "steps": "Steps",
+    "headingUp": "Turn the map to face your direction",
+    "northUp": "Turn the map to face north",
+    "soundIsOn": "Voice guidance on",
+    "soundIsOff": "Voice guidance off",
+    "voiceUnavailable": "Your phone has no voice installed: instructions stay on screen.",
+    "voiceInstall": "Install",
+    "mapDown": "Map background unavailable: guidance continues.",
+    "sheetExpand": "Expand the panel",
+    "sheetCollapse": "Collapse the panel",
+    "voiceM": "{{n}} meters",
+    "voiceM1": "{{n}} meter",
+    "voiceKm": "{{n}} kilometers",
+    "voiceKm1": "{{n}} kilometer",
+    "voiceMi": "{{n}} miles",
+    "voiceMi1": "{{n}} mile",
+    "voiceFt": "{{n}} feet",
+    "voiceFt1": "{{n}} foot"
   }
 }
