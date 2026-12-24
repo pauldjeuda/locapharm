@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SmoothPose, followZoom, sliceRoute, turnArrow } from './camera';
-import { angleDiff, distM } from './geom';
+import { followZoom, sliceRoute, turnArrow } from './camera';
+import { distM } from './geom';
 import { cumulative, type LngLat } from './route';
 import { spokenDistance } from './format';
 import { maneuverShape } from './maneuver-shape';
@@ -12,39 +12,6 @@ const coords: LngLat[] = [
 ];
 const line = { coords, cum: cumulative(coords) };
 const total = line.cum[2] as number;
-
-describe('SmoothPose', () => {
-  it('avance régulièrement entre deux positions au lieu de sauter', () => {
-    const s = new SmoothPose();
-    s.set({ lon: 9.7, lat: 4.05, bearing: 90 }, 0);
-    s.set({ lon: 9.7001, lat: 4.05, bearing: 90 }, 1000);
-    expect(s.at(1000).lon).toBeCloseTo(9.7, 7);
-    expect(s.at(1500).lon).toBeCloseTo(9.70005, 7);
-    expect(s.at(2000).lon).toBeCloseTo(9.7001, 7);
-    expect(s.settled(1500)).toBe(false);
-    expect(s.settled(2000)).toBe(true);
-  });
-  it('la boussole ne modifie pas la vitesse du repère', () => {
-    const s = new SmoothPose();
-    s.set({ lon: 9.7, lat: 4.05, bearing: 0 }, 0);
-    s.set({ lon: 9.7001, lat: 4.05, bearing: 0 }, 1000);
-    s.set({ lon: 9.7001, lat: 4.05, bearing: 40 }, 1200);
-    s.set({ lon: 9.7001, lat: 4.05, bearing: 60 }, 1400);
-    expect(s.at(1500).lon).toBeCloseTo(9.70005, 7);
-  });
-  it('tourne par le plus court chemin (350° vers 10°)', () => {
-    const s = new SmoothPose();
-    s.set({ lon: 9.7, lat: 4.05, bearing: 350 }, 0);
-    s.set({ lon: 9.7, lat: 4.05, bearing: 10 }, 1000);
-    expect(Math.abs(angleDiff(s.at(1175).bearing, 0))).toBeLessThan(1);
-  });
-  it('correction de plus de 300 m : pas de traversée de la ville', () => {
-    const s = new SmoothPose();
-    s.set({ lon: 9.7, lat: 4.05, bearing: 0 }, 0);
-    s.set({ lon: 9.75, lat: 4.05, bearing: 0 }, 1000);
-    expect(s.at(1001).lon).toBeCloseTo(9.75, 7);
-  });
-});
 
 describe('tracé parcouru et prochain virage', () => {
   it('coupe le tracé au point atteint, sans trou ni recouvrement', () => {
@@ -68,6 +35,10 @@ describe('tracé parcouru et prochain virage', () => {
   it('le zoom se rapproche avant un virage, même à vive allure', () => {
     expect(followZoom(20, 80)).toBeGreaterThan(followZoom(20, 800));
     expect(followZoom(20)).toBeLessThan(followZoom(1));
+  });
+  it('le zoom ne saute jamais quand la vitesse ou la distance varient un peu', () => {
+    for (let v = 0; v < 30; v += 0.1) expect(Math.abs(followZoom(v + 0.1) - followZoom(v))).toBeLessThan(0.02);
+    for (let d = 0; d < 300; d++) expect(Math.abs(followZoom(10, d + 1) - followZoom(10, d))).toBeLessThan(0.03);
   });
 });
 

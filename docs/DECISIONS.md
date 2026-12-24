@@ -193,3 +193,11 @@ Causes des échecs et corrections : (1) les Mac arm64 de GitHub étaient saturé
 ## D-027 — APK et IPA dans la même release
 
 À chaque fusion dans la branche par défaut, `apk-latest` reçoit l'APK (`android.yml`) et `Locapharm-iPhone.ipa` (`ios-ipa.yml`), toujours non signé : la signature se fait avec 3uTools ou Sideloadly.
+
+## D-028 — Départ, voix et mouvement du repère
+
+- **Mouvement** (`smooth-pose.ts`) : relier les positions une à une arrêtait le repère à chaque retard du GPS, et le repère était arrondi au pixel. Il a maintenant une vitesse propre, corrigée en douceur ; le cap suit la rue à chaque image ; zoom continu. Simulation sur les mêmes trajets : à-coups divisés par 5 à 14 environ, écart à la position réelle inchangé. Le mode économie (batterie faible, « Réduire les animations ») ne fige plus le repère pendant un guidage.
+- **Départ** : tant que le tracé n'est pas rejoint, la position réelle est affichée, reliée au tracé par des pointillés, sans « hors itinéraire ». Avant, elle était aimantée sur la rue. Aperçu : une position par seconde, 3 s laissées à une position ancienne ou floue, recalcul dès 20 m d'écart, y compris au moment de démarrer.
+- **Voix** : première phrase complète (rue à suivre ou à rejoindre, puis premier virage), non coupée par une annonce voisine. iPhone : `GuidanceVoice.swift`, session audio de navigation (mode silencieux, écran verrouillé, musique baissée), d'où le mode d'arrière-plan `audio`. Android : nouveaux essais tant que le moteur vocal démarre.
+- Le départ reste arrondi à 11 m pour le service d'itinéraire (vie privée) ; l'affichage utilise la position exacte.
+- À valider sur téléphone : voix en mode silencieux et écran verrouillé, fluidité ressentie.

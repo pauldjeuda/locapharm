@@ -1,4 +1,4 @@
-import type { GeoJSONSource, LngLatBoundsLike, Map as MlMap } from 'maplibre-gl';
+import type { GeoJSONSource, LngLatBoundsLike, Map as MlMap, Marker } from 'maplibre-gl';
 import { circlePolygon } from '../../core/map/map-geo';
 import { bearingDeg } from '../../core/nav/geom';
 import type { LngLat } from '../../core/nav/route';
@@ -16,6 +16,7 @@ export function addRouteLayers(map: MlMap): boolean {
   if (map.getSource('route')) return false;
   map.addSource('route', { type: 'geojson', data: lineCollection([]) });
   map.addSource('alts', { type: 'geojson', data: lineCollection([]) });
+  map.addSource('join', { type: 'geojson', data: lineCollection([]) });
   map.addSource('done', { type: 'geojson', data: lineCollection([]) });
   map.addSource('turn', { type: 'geojson', data: lineCollection([]) });
   map.addSource('accuracy', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
@@ -38,6 +39,13 @@ export function addRouteLayers(map: MlMap): boolean {
     source: 'alts',
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: { 'line-color': '#FFFFFF', 'line-width': 5.5 },
+  });
+  map.addLayer({
+    id: 'join',
+    type: 'line',
+    source: 'join',
+    layout: { 'line-cap': 'round' },
+    paint: { 'line-color': '#7C868B', 'line-width': 6, 'line-dasharray': [0, 1.8] },
   });
   // Partie déjà parcourue, sous le tracé restant.
   map.addLayer({
@@ -236,4 +244,12 @@ export function drawAccuracy(map: MlMap, u: { lat: number; lon: number; accuracy
     type: 'FeatureCollection',
     features: u && u.accuracyM < 1500 ? [circlePolygon(u.lat, u.lon, u.accuracyM)] : [],
   });
+}
+
+/** Repère de la position. Au demi-pixel près : arrondi au pixel, il tremblerait à chaque image. */
+export function createUserMarker(ml: typeof import('maplibre-gl'), map: MlMap, guidance: boolean, at: LngLat): Marker {
+  const element = guidance ? puckElement() : userElement();
+  return new ml.Marker({ element, rotationAlignment: 'map', pitchAlignment: 'map', subpixelPositioning: true })
+    .setLngLat(at)
+    .addTo(map);
 }

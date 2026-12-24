@@ -610,7 +610,11 @@
     "voiceFt": "{{n}} feet",
     "voiceFt1": "{{n}} foot",
     "imprecise": "Your position is imprecise (± {{dist}}): the distances shown are approximate.",
-    "lockedOk": "You can lock the screen: guidance continues and you will be told when you arrive."
+    "lockedOk": "You can lock the screen: guidance continues and you will be told when you arrive.",
+    "voiceStart": "Let's go.",
+    "voiceFollow": "Follow {{name}}.",
+    "voiceJoin": "Join the route, {{dist}} away.",
+    "voiceJoinStreet": "Go to {{name}}, {{dist}} away."
   },
   "notify": {
     "title": "Notifications",

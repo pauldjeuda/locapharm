@@ -3,6 +3,7 @@ import { remainingSeconds } from './estimate';
 import type { LngLat, Route, TravelMode } from './route';
 import { JumpGuard } from './jump-guard';
 import { LeavingWatch } from './leaving-watch';
+import { FixGate, StartGate } from './gates';
 import { ProgressFilter } from './progress-filter';
 import { matchRoute } from './route-matcher';
 
@@ -43,6 +44,10 @@ export interface NavState {
   offsetM: number;
   /** Position assez proche du tracé pour y être affichée ; sinon on montre la position brute. */
   onStreet: boolean;
+  /** Le trajet est commencé : l'utilisateur a rejoint le tracé (il peut partir d'une cour ou d'un immeuble en retrait) */
+  joined: boolean;
+  /** La flèche s'oriente comme la rue */
+  aligned: boolean;
   /** Position à afficher : sur la rue suivie, sinon position mesurée (ou estimée pendant un rebond du signal). */
   shown: LngLat;
   gpsWeak: boolean;
@@ -69,7 +74,6 @@ export interface EngineOptions {
 }
 
 const MAX_ACCURACY_M = 100;
-const MAX_SPEED_MPS = 70;
 const WRONG_WAY_M = 30;
 const PASSED_M = 20;
 /** Au-delà, la flèche quitte le tracé et montre la position réelle. */
@@ -96,7 +100,8 @@ export const thresholdsFor = (mode: TravelMode): readonly number[] => THRESHOLDS
 export class NavigationEngine {
   private seg = 0;
   private next = 0;
-  private onStreet = true;
+  private onStreet = false;
+  private aligned = true;
   private along = 0;
   private last: Fix | null = null;
   private lastAt = 0;
@@ -105,7 +110,8 @@ export class NavigationEngine {
   private arrivedCount = 0;
   private heading = 0;
   private lastSpeed = 0;
-  private rejected: Fix | null = null;
+  private readonly gate = new FixGate();
+  private readonly start = new StartGate();
   /** Point le plus avancé atteint : repère un trajet pris à contresens. */
   private peak = 0;
   private readonly filter = new ProgressFilter();
@@ -138,14 +144,13 @@ export class NavigationEngine {
    */
   update(fix: Fix, compassDeg?: number | null): NavState {
     if (this.state.phase === 'arrived') return this.state;
-    if (fix.accuracyM > MAX_ACCURACY_M || !this.plausible(fix)) {
+    if (fix.accuracyM > MAX_ACCURACY_M || !this.gate.accept(this.last, fix)) {
       this.state = { ...this.state, gpsWeak: true, announce: null, fixAccepted: false };
       return this.state;
     }
     const prev = this.last;
     this.last = fix;
     this.lastAt = fix.at;
-    this.rejected = null;
 
     const p: LngLat = [fix.lon, fix.lat];
     const from: LngLat | null = prev && [prev.lon, prev.lat];
@@ -193,22 +198,27 @@ export class NavigationEngine {
       this.heading = lerpAngle(this.heading, compassDeg, 0.35);
     } else this.heading = lerpAngle(this.heading, street, 0.35);
 
+    this.aligned = moving && d <= limit && (forward || course === null);
+
+    const free = this.start.waiting(d, this.along, fix.accuracyM, this.opts.offRouteMinM);
+
     // Hors tracé : écart > max(40 m, 2 × précision) sur 3 positions et 5 s. Contresens : même règle après 30 m de recul.
     const backwards = moving && this.peak - this.along > WRONG_WAY_M + fix.accuracyM;
-    if (d > limit || backwards) {
+    if (!free && (d > limit || backwards)) {
       this.offCount++;
       this.offSince ??= fix.at;
     } else {
       this.offCount = 0;
       this.offSince = null;
     }
-    const away = moving || speed > 0.5 ? this.leaving.check(d, speed * dt, fix.accuracyM, course, this.along) : false;
+    const away =
+      !free && (moving || speed > 0.5) ? this.leaving.check(d, speed * dt, fix.accuracyM, course, this.along) : false;
     const off =
       away ||
       (this.offCount >= this.opts.offRouteCount &&
         this.offSince !== null &&
         fix.at - this.offSince >= this.opts.offRouteMs);
-    this.onStreet = !off && d <= Math.max(SNAP_M, fix.accuracyM * 1.3);
+    this.onStreet = this.start.joined && !off && d <= Math.max(SNAP_M, Math.min(35, fix.accuracyM * 1.3));
 
     const remaining = Math.max(0, this.totalM - this.along);
     const arrivalR = fix.accuracyM > WEAK_ACCURACY_M ? 50 : 30;
@@ -234,6 +244,12 @@ export class NavigationEngine {
       true,
     );
     return this.state;
+  }
+
+  /** La consigne vient d'être dite à cette distance : les annonces toutes proches feraient doublon et la couperaient. */
+  said(distM: number): void {
+    for (const t of thresholdsFor(this.route.mode))
+      if (t >= distM * 0.7) this.announced.add(`${this.nextIndex(this.along)}:${t}`);
   }
 
   /** Boussole seule (aucune nouvelle position) : tourne la flèche à l'arrêt, sans toucher à l'état du GPS. */
@@ -280,21 +296,6 @@ export class NavigationEngine {
       speedMps: s.speedMps,
     };
     return this.state;
-  }
-
-  private plausible(fix: Fix): boolean {
-    if (!this.last) return true;
-    if (fix.at <= this.last.at) return false;
-    if (this.reachable(this.last, fix)) return true;
-    // Deux positions d'accord entre elles contre la précédente : c'est la précédente qui était fausse.
-    if (this.rejected && fix.at > this.rejected.at && this.reachable(this.rejected, fix)) return true;
-    this.rejected = fix;
-    return false;
-  }
-
-  private reachable(a: Fix, b: Fix): boolean {
-    const gap = distM([a.lon, a.lat], [b.lon, b.lat]) - a.accuracyM - b.accuracyM;
-    return gap / ((b.at - a.at) / 1000) <= MAX_SPEED_MPS;
   }
 
   /**
@@ -368,6 +369,8 @@ export class NavigationEngine {
       distToNextM: nextStep ? Math.max(0, nextStep.startAlongM - along) : 0,
       offsetM: offset,
       onStreet: this.onStreet,
+      joined: this.start.joined,
+      aligned: this.aligned,
       shown: this.onStreet || !this.last ? snapped : (this.guard.ref ?? [this.last.lon, this.last.lat]),
       gpsWeak: weak,
       headingDeg: this.heading,

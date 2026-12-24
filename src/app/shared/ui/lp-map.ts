@@ -16,6 +16,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import type { GeoJSONSource, Map as MlMap, Marker } from 'maplibre-gl';
 import { haversineM } from '../../core/geo/geo';
 import { circlePolygon, pharmaciesGeoJson } from '../../core/map/map-geo';
+import { MarkerGlide } from './marker-glide';
 import { loadMaplibre } from '../../core/map/ml-loader';
 import { MapStyleProvider } from '../../core/map/map-style';
 import { LogService } from '../../core/system/log.service';
@@ -75,6 +76,7 @@ export class LpMap {
   private ml: Maplibre | undefined;
   private map: MlMap | undefined;
   private userMarker: Marker | undefined;
+  private readonly glide = new MarkerGlide(() => this.userMarker);
   private loaded = false;
   /** Une sélection demandée avant le chargement de la carte est appliquée dès qu'elle est prête. */
   private readonly ready = signal(false);
@@ -89,6 +91,7 @@ export class LpMap {
     afterNextRender(() => void this.init());
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
+      this.glide.stop();
       this.userMarker?.remove();
       this.map?.remove();
       this.map = undefined;
@@ -254,8 +257,11 @@ export class LpMap {
       el.setAttribute('aria-label', 'Position');
       el.style.cssText =
         'width:20px;height:20px;border-radius:9999px;background:#C8F000;border:4px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25),inset 0 0 0 3px #0F1110';
-      this.userMarker = new this.ml.Marker({ element: el }).setLngLat([u.lon, u.lat]).addTo(this.map);
-    } else this.userMarker.setLngLat([u.lon, u.lat]);
+      this.userMarker = new this.ml.Marker({ element: el, subpixelPositioning: true })
+        .setLngLat([u.lon, u.lat])
+        .addTo(this.map);
+    }
+    this.glide.to(u.lon, u.lat, this.eco());
   }
 
   /** Bouton « recentrer » : revient sur le point donné et reprend le suivi. */

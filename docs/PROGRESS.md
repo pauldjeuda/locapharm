@@ -61,3 +61,7 @@
 ## 2026-12-24 — Notifications
 
 - Notification d'arrivée écran verrouillé (D-026). Compilation native et essai sur téléphone à faire.
+
+## 2026-12-24 — Départ, voix et fluidité
+
+- Voir D-028. Compilation iOS de `GuidanceVoice.swift` et essai sur téléphone à faire.

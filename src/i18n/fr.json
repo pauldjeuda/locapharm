@@ -610,7 +610,11 @@
     "voiceFt": "{{n}} pieds",
     "voiceFt1": "{{n}} pied",
     "imprecise": "Position imprécise (± {{dist}}) : les distances affichées sont approximatives.",
-    "lockedOk": "Vous pouvez verrouiller l'écran : le guidage continue et vous serez prévenu à l'arrivée."
+    "lockedOk": "Vous pouvez verrouiller l'écran : le guidage continue et vous serez prévenu à l'arrivée.",
+    "voiceStart": "C'est parti.",
+    "voiceFollow": "Suivez {{name}}.",
+    "voiceJoin": "Rejoignez l'itinéraire, à {{dist}}.",
+    "voiceJoinStreet": "Rejoignez {{name}}, à {{dist}}."
   },
   "notify": {
     "title": "Notifications",

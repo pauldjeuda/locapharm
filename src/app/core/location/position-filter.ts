@@ -28,6 +28,11 @@ export class PositionFilter {
       // Incertitude de l'ancienne position, qui grandit avec le déplacement possible depuis.
       const drift = prev.accuracyM + age * Math.max(2, (prev.speedMps ?? 0) * 1.5);
       if (p.accuracyM > 50 && p.accuracyM > drift) return false;
+      // À l'arrêt, une mesure nettement moins précise qui englobe la précédente n'apprend rien : elle ferait bouger le départ.
+      const still = (p.speedMps ?? 0) < 0.5 && (prev.speedMps ?? 0) < 0.5;
+      const gap = distM([prev.lon, prev.lat], [p.lon, p.lat]);
+      if (still && age < 10 && p.accuracyM > 15 && p.accuracyM > prev.accuracyM * 1.5 && gap < p.accuracyM)
+        return false;
       if (p.at > prev.at && !this.reachable(prev, p)) {
         // Un saut impossible n'est cru que si une seconde position le confirme.
         const confirmed = this.held !== null && p.at > this.held.at && this.reachable(this.held, p);

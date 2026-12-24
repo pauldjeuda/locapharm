@@ -140,7 +140,9 @@ test('guidage : vue d’ensemble, orientation et détails du trajet', async ({ p
 
 test('guidage : la voix parle au départ, se coupe, se réactive, et le choix est conservé', async ({ page }) => {
   await guide(page);
-  await expect.poll(() => calls(page)).toContainEqual(expect.stringMatching(/Dans 1,1 kilomètre, Tournez à gauche/));
+  await expect
+    .poll(() => calls(page))
+    .toContainEqual(expect.stringMatching(/^C'est parti\. Suivez Rue Test\. Dans 1,1 kilomètre, tournez à gauche/));
   await page.getByRole('button', { name: 'Couper la voix' }).click();
   await expect(page.getByText('Consignes vocales coupées')).toBeVisible();
   expect((await calls(page)).at(-1)).toBe('STOP');
@@ -149,7 +151,7 @@ test('guidage : la voix parle au départ, se coupe, se réactive, et le choix es
   expect((await calls(page)).length).toBe(n);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lp.settings') ?? '{}').voice)).toBe(false);
   await page.getByRole('button', { name: 'Activer la voix' }).click();
-  await expect.poll(async () => (await calls(page)).at(-1)).toMatch(/Tournez à gauche/);
+  await expect.poll(async () => (await calls(page)).at(-1)).toMatch(/tournez à gauche/);
 });
 
 test('carte : la liste ne ramène pas la carte pendant l’exploration, « Ma position » recentre', async ({
@@ -222,4 +224,41 @@ test('guidage : distances affichées conformes à la position (WGS84)', async ({
     });
     await expect(page.locator('[data-nav="remaining"]')).toContainText(left);
   }
+});
+
+test('départ en retrait de la rue : position réelle, consigne pour rejoindre, pas de recalcul', async ({
+  page,
+  context,
+}) => {
+  // 44 m au sud du tracé : une cour, un immeuble.
+  await context.setGeolocation({ latitude: START.lat - 0.0004, longitude: START.lon, accuracy: 8 });
+  await guide(page);
+  await expect.poll(() => calls(page)).toContainEqual(expect.stringMatching(/Rejoignez Rue Test, à 40 mètres/));
+  await page.waitForTimeout(8000);
+  expect((await calls(page)).filter((c) => /recalcul/i.test(c))).toEqual([]);
+});
+
+test('le repère glisse : aucune image avec un saut, même entre deux positions espacées', async ({ page, context }) => {
+  await guide(page);
+  await page.getByRole('button', { name: "Vue d'ensemble" }).click();
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => {
+    const el = document.querySelector('[data-puck]') as HTMLElement;
+    const xs: number[] = ((window as unknown as { xs: number[] }).xs = []);
+    const f = (): void => {
+      const b = el.getBoundingClientRect();
+      xs.push(b.x + b.width / 2);
+      requestAnimationFrame(f);
+    };
+    f();
+  });
+  for (let i = 5; i <= 30; i += 5) await move(context, i);
+  await page.waitForTimeout(2500);
+  const xs = await page.evaluate(() => (window as unknown as { xs: number[] }).xs);
+  const jumps = xs.slice(1).map((x, i) => Math.abs(x - (xs[i] as number)));
+  const total = Math.abs((xs.at(-1) as number) - (xs[0] as number));
+  expect(total).toBeGreaterThan(20);
+  expect(Math.max(...jumps)).toBeLessThan(total / 8);
+  // Au demi-pixel près : arrondi au pixel entier, le repère tremblerait.
+  expect(xs.some((x) => Math.abs(x - Math.round(x)) > 0.05)).toBe(true);
 });

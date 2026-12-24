@@ -74,6 +74,9 @@ export class LocationService {
   private watchers = 0;
   private starting = false;
   private guidance = false;
+  /** Aperçu d'un itinéraire : une position par seconde, pour partir du bon endroit */
+  private fine = false;
+  private fixSeen = -Infinity;
   /** Le suivi en cours continue écran verrouillé */
   private locked = false;
   private lockedFailed = false;
@@ -112,6 +115,18 @@ export class LocationService {
     if (!this.stopWatch) this.tracking.set(false);
   }
 
+  /** Aperçu : le GPS a besoin de quelques secondes de mesures rapprochées pour se préciser. */
+  async setFine(on: boolean): Promise<void> {
+    if (this.fine === on) return;
+    this.fine = on;
+    if (this.stopWatch && !this.guidance) await this.restart();
+  }
+
+  /** Dernière position reçue il y a moins de `ms` et assez précise pour servir de départ. */
+  fresh(ms: number, accuracyM: number): boolean {
+    return performance.now() - this.fixSeen < ms && (this.position()?.accuracyM ?? Infinity) <= accuracyM;
+  }
+
   /**
    * Démarre le suivi si quelqu'un le demande et que c'est permis. Sans autorisation, la demande reste en attente :
    * le suivi démarre dès que l'autorisation est accordée (voir `locate`).
@@ -119,7 +134,7 @@ export class LocationService {
   private async ensureWatch(): Promise<void> {
     if (this.watchers === 0 || this.stopWatch || this.starting || this.paused()) return;
     this.starting = true;
-    const guidance = this.guidance;
+    const { guidance, fine } = this;
     try {
       if (!this.allowed()) this.permission.set(await this.port.check());
       if (!this.allowed()) return;
@@ -127,7 +142,7 @@ export class LocationService {
       const onError = (e: AppError): void => this.onError(e);
       const stop = guidance && this.wantsLocked() ? await this.port.watchLocked(onFix, onError, this.notice) : null;
       this.locked = stop !== null;
-      this.stopWatch = stop ?? (await this.port.watch(onFix, onError, guidance ? 1000 : 5000));
+      this.stopWatch = stop ?? (await this.port.watch(onFix, onError, guidance || fine ? 1000 : 5000));
       this.tracking.set(true);
     } catch (e) {
       this.error.set(AppError.from(e));
@@ -136,7 +151,7 @@ export class LocationService {
     }
     if (!this.stopWatch) return;
     // La demande a pu changer pendant le démarrage.
-    if (this.watchers === 0 || this.paused() || guidance !== this.guidance) {
+    if (this.watchers === 0 || this.paused() || guidance !== this.guidance || (!guidance && fine !== this.fine)) {
       this.stopWatch();
       this.stopWatch = undefined;
       this.tracking.set(false);
@@ -185,9 +200,11 @@ export class LocationService {
   /** Ignore les mises à jour sans intérêt (moins de 3 m en moins de 2 s) pour ne pas redessiner pour rien. En guidage, tout sert au calcul. */
   private onFix(p: GeoPosition): void {
     if (!this.filter.accept(p, performance.now())) return;
+    this.fixSeen = performance.now();
     const prev = this.position();
     if (
       !this.guidance &&
+      !this.fine &&
       prev &&
       p.at - prev.at < 2000 &&
       haversineM(prev.lat, prev.lon, p.lat, p.lon) < 3 &&
@@ -206,7 +223,10 @@ export class LocationService {
     this.error.set(null);
     try {
       const p = await this.port.current();
-      if (this.filter.accept(p, performance.now()) || !this.position()) this.position.set(p);
+      if (this.filter.accept(p, performance.now()) || !this.position()) {
+        this.position.set(p);
+        this.fixSeen = performance.now();
+      }
       this.manual.set(null);
       // La demande de position a pu accorder l'autorisation : le suivi en attente démarre maintenant.
       if (!this.allowed()) this.permission.set(await this.port.check());

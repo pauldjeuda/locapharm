@@ -1,21 +1,40 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Capacitor } from '@capacitor/core';
+import { registerPlugin } from '@capacitor/core';
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
 import { LogService } from '../system/log.service';
+import { PlatformService } from '../system/platform.service';
 import { SettingsService } from '../system/settings.service';
+
+/** iPhone (`GuidanceVoice.swift`) : parle aussi en mode silencieux et écran verrouillé, et baisse la musique le temps de parler. */
+interface GuidanceVoicePlugin {
+  prepare(o: { lang: string }): Promise<void>;
+  speak(o: { text: string; lang: string }): Promise<void>;
+  stop(): Promise<void>;
+}
+const GuidanceVoice = registerPlugin<GuidanceVoicePlugin>('GuidanceVoice');
+
+/** Android : le moteur vocal met jusqu'à quelques secondes à démarrer après l'ouverture de l'application. */
+const RETRY_MS = [300, 600, 1000, 1500, 2000];
 
 /**
  * Consignes vocales, en français ou en anglais. Dans l'application : voix du téléphone (le WebView d'Android n'a pas de
- * synthèse vocale, les consignes étaient donc muettes). Dans un navigateur : synthèse du navigateur.
+ * synthèse vocale). Dans un navigateur : synthèse du navigateur.
  */
 @Injectable({ providedIn: 'root' })
 export class VoiceService {
   private readonly settings = inject(SettingsService);
   private readonly log = inject(LogService);
-  private readonly native = Capacitor.isNativePlatform();
+  private readonly platform = inject(PlatformService).platform;
   readonly enabled = computed(() => this.settings.all().voice);
   /** La voix a été demandée mais le téléphone n'a pas pu la produire (aucune voix installée, par exemple). */
   readonly failed = signal(false);
+  /** Moteurs natifs, remplaçables dans les tests */
+  api: { ios: GuidanceVoicePlugin; android: Pick<typeof TextToSpeech, 'speak' | 'stop' | 'isLanguageSupported'> } = {
+    ios: GuidanceVoice,
+    android: TextToSpeech,
+  };
+  /** Numéro de la dernière consigne : une consigne remplacée n'est ni retentée ni signalée en échec. */
+  private turn = 0;
 
   toggle(): boolean {
     const on = !this.enabled();
@@ -24,34 +43,61 @@ export class VoiceService {
     return on;
   }
 
-  speak(text: string): void {
-    if (!this.enabled() || !text) return;
-    void this.say(text);
+  /** Réveille le moteur vocal avant le départ, pour que la première consigne parte sans attendre. */
+  prepare(): void {
+    if (!this.enabled()) return;
+    if (this.platform === 'ios') void this.api.ios.prepare({ lang: this.lang() }).catch(() => undefined);
+    else if (this.platform === 'android')
+      void this.api.android.isLanguageSupported({ lang: this.lang() }).catch(() => undefined);
   }
 
-  private async say(text: string): Promise<void> {
-    const lang = this.settings.all().lang === 'en' ? 'en-GB' : 'fr-FR';
+  speak(text: string): void {
+    if (!this.enabled() || !text) return;
+    void this.say(text, ++this.turn);
+  }
+
+  private lang(): string {
+    return this.settings.all().lang === 'en' ? 'en-GB' : 'fr-FR';
+  }
+
+  private async say(text: string, turn: number): Promise<void> {
     try {
-      if (this.native) {
-        // Une nouvelle consigne remplace l'ancienne (file vidée par défaut).
-        await TextToSpeech.speak({ text, lang, rate: 1, category: 'playback' });
-      } else {
+      if (this.platform === 'ios') await this.api.ios.speak({ text, lang: this.lang() });
+      else if (this.platform === 'android') await this.sayAndroid(text, turn);
+      else {
         if (typeof speechSynthesis === 'undefined') throw new Error('synthèse vocale absente');
         speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
-        u.lang = lang;
+        u.lang = this.lang();
         speechSynthesis.speak(u);
       }
-      this.failed.set(false);
+      if (turn === this.turn) this.failed.set(false);
     } catch (e) {
+      if (turn !== this.turn) return;
       // La voix est un confort : jamais bloquante, mais l'utilisateur est prévenu.
       this.log.warn(`voix : ${e instanceof Error ? e.message : 'indisponible'}`);
       this.failed.set(true);
     }
   }
 
+  private async sayAndroid(text: string, turn: number): Promise<void> {
+    for (let i = 0; ; i++) {
+      try {
+        // Une nouvelle consigne remplace l'ancienne (file vidée par défaut).
+        return await this.api.android.speak({ text, lang: this.lang(), rate: 1, category: 'playback' });
+      } catch (e) {
+        const wait = RETRY_MS[i];
+        if (wait === undefined) throw e;
+        await new Promise((r) => setTimeout(r, wait));
+        if (turn !== this.turn || !this.enabled()) return;
+      }
+    }
+  }
+
   stop(): void {
-    if (this.native) void TextToSpeech.stop().catch(() => undefined);
+    this.turn++;
+    if (this.platform === 'ios') void this.api.ios.stop().catch(() => undefined);
+    else if (this.platform === 'android') void this.api.android.stop().catch(() => undefined);
     else if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
   }
 
