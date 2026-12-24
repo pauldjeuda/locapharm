@@ -216,3 +216,10 @@ Causes des échecs et corrections : (1) les Mac arm64 de GitHub étaient saturé
 - **iPhone** : `PrivacyInfo.xcprivacy`, version limitée à l'iPhone.
 - **Arrêt à distance** (`data/app.json`, `features.service.ts`) : `route`, `navigation`, `voice`, `duty`, `update`. Message et version minimale affichés. **Sans effet tant que GitHub Pages n'est pas activé** (A_FAIRE n° 19 et 25).
 - Non vérifié ici : compilation Android et iOS (GitHub seulement), demandes d'autorisation sur un vrai téléphone.
+
+## D-030 — Une voix plus humaine
+
+- **Voix** : femme d'abord, puis la plus naturelle installée. iPhone : premium, améliorée, puis d'origine ; les voix Siri sont réservées à Apple et la voix d'origine reste mécanique : Réglages l'explique et permet d'écouter. Android : voix de femme de Google installées (identifiants de la liste Readium Speech), sinon celle du téléphone. Jamais de voix « réseau », qui enverrait les noms de rues à un serveur.
+- **Phrases** (`speech.ts`, `street-name.ts`) : « dans la rue Joss » et non « sur Rue Joss », futur de loin et impératif de près, deux virages rapprochés dans la même phrase, confirmation après un virage suivi d'une longue portion.
+- **Moment** (`announcer.ts`) : en véhicule, les distances suivent la vitesse (remplace 400, 150 et 30 m du PLAN § 10.2) ; 30 m ne laissaient que 2 s à 50 km/h. Jamais deux phrases à moins de 4 s.
+- À valider sur la route : ton et moment.

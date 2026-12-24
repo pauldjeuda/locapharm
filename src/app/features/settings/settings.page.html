@@ -73,6 +73,7 @@
         (checkedChange)="s.set('voice', $event)"
       />
       <p class="-mt-3 text-[12px] text-lp-muted">{{ 'settings.voiceHint' | transloco }}</p>
+      @if (notify.arrivalSupported) { <lp-voice-card /> }
       <div>
         <p class="mb-1 text-[14px] font-semibold">{{ 'settings.eco' | transloco }}</p>
         <p class="mb-2 text-[12px] text-lp-muted">{{ 'settings.ecoHint' | transloco }}</p>

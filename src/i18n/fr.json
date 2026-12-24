@@ -335,7 +335,12 @@
     "syncNothing": "Aucune mise à jour publiée pour l'instant : vos données actuelles sont conservées",
     "routing": "Itinéraire",
     "routingConsent": "Calculer l'itinéraire en ligne",
-    "routingConsentHint": "Envoie votre point de départ et la pharmacie choisie à {{service}}. Désactivé : rien n'est envoyé, et l'accord est redemandé au prochain itinéraire."
+    "routingConsentHint": "Envoie votre point de départ et la pharmacie choisie à {{service}}. Désactivé : rien n'est envoyé, et l'accord est redemandé au prochain itinéraire.",
+    "voiceSample": "Écouter la voix",
+    "voiceSampleText": "Dans 200 mètres, tournez à gauche sur l'avenue, puis tout de suite à droite. Vous y êtes presque.",
+    "voiceUsed": "Voix utilisée : {{name}}",
+    "voiceNatural": "naturelle",
+    "voiceBetter": "Pour une voix de femme beaucoup plus naturelle, téléchargez gratuitement Audrey ou Aurélie (« améliorée » ou « premium ») : Réglages de l'iPhone > Accessibilité > Lire et énoncer (ou Contenu énoncé) > Voix > Français. Locapharm l'utilisera toute seule."
   },
   "emergency": {
     "title": "Urgences",
@@ -591,8 +596,7 @@
     },
     "onStreet": "sur {{name}}",
     "speak": "Dans {{dist}}, {{text}}",
-    "speakNow": "{{text}}",
-    "reroutingVoice": "Recalcul de l'itinéraire",
+    "reroutingVoice": "Pas de souci, je cherche un autre chemin.",
     "rerouting": "Recalcul de l'itinéraire…",
     "repeat": "Répéter la consigne",
     "details": "Détails du trajet",
@@ -618,9 +622,37 @@
     "imprecise": "Position imprécise (± {{dist}}) : les distances affichées sont approximatives.",
     "lockedOk": "Vous pouvez verrouiller l'écran : le guidage continue et vous serez prévenu à l'arrivée.",
     "voiceStart": "C'est parti.",
-    "voiceFollow": "Suivez {{name}}.",
-    "voiceJoin": "Rejoignez l'itinéraire, à {{dist}}.",
-    "voiceJoinStreet": "Rejoignez {{name}}, à {{dist}}."
+    "voiceFollow": "Prenez {{name}}.",
+    "voiceJoin": "Rejoignez d'abord l'itinéraire, à {{dist}}.",
+    "voiceJoinStreet": "Rejoignez d'abord {{name}}, à {{dist}}.",
+    "voiceArrived": "Vous êtes arrivé. La pharmacie est tout près.",
+    "voiceAlmost": "Vous y êtes presque.",
+    "voiceArriveIn": "Vous arrivez dans {{dist}}.",
+    "voiceCruise": "Très bien. Continuez comme ça pendant {{dist}}.",
+    "voiceRoundabout": "Au rond-point, prenez la {{exit}} sortie",
+    "voiceThen": {
+      "left": ", puis tout de suite à gauche",
+      "right": ", puis tout de suite à droite"
+    },
+    "f": {
+      "straight": "vous continuerez tout droit",
+      "slight_left": "vous tournerez légèrement à gauche",
+      "left": "vous tournerez à gauche",
+      "sharp_left": "vous tournerez franchement à gauche",
+      "slight_right": "vous tournerez légèrement à droite",
+      "right": "vous tournerez à droite",
+      "sharp_right": "vous tournerez franchement à droite",
+      "uturn": "vous ferez demi-tour"
+    },
+    "ord": {
+      "2": "deuxième",
+      "3": "troisième",
+      "4": "quatrième",
+      "5": "cinquième",
+      "6": "sixième",
+      "7": "septième",
+      "8": "huitième"
+    }
   },
   "notify": {
     "title": "Notifications",

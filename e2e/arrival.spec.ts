@@ -181,7 +181,7 @@ test('l’arrivée est annoncée à voix haute, sans être coupée aussitôt', a
   await expect(title(page)).toBeVisible({ timeout: 8000 });
   await page.waitForTimeout(1000);
   const calls = await page.evaluate(() => (window as unknown as { calls: string[] }).calls);
-  expect(calls.at(-1)).toBe('Vous êtes arrivé');
+  expect(calls.at(-1)).toBe('Vous êtes arrivé. La pharmacie est tout près.');
 });
 
 test('retour du téléphone sur l’écran d’arrivée, puis nouveau trajet vers la même pharmacie', async ({

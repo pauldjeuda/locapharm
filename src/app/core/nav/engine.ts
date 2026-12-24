@@ -1,6 +1,7 @@
+import { Announcer, type Announcement } from './announcer';
 import { angleDiff, bearingDeg, distM, lerpAngle, pointAlong } from './geom';
 import { remainingSeconds } from './estimate';
-import type { LngLat, Route, TravelMode } from './route';
+import type { LngLat, Route } from './route';
 import { JumpGuard } from './jump-guard';
 import { LeavingWatch } from './leaving-watch';
 import { FixGate, StartGate } from './gates';
@@ -23,12 +24,6 @@ export interface Fix {
 }
 
 export type NavPhase = 'navigating' | 'offRoute' | 'arrived';
-
-export interface Announcement {
-  stepIndex: number;
-  /** Seuil franchi, en mètres */
-  atM: number;
-}
 
 export interface NavState {
   phase: NavPhase;
@@ -93,10 +88,6 @@ const ALIGNED_DEG = 45;
 /** Temps de réponse de la flèche en mouvement. */
 const TURN_TAU_S = 0.6;
 
-const THRESHOLDS: Record<'walk' | 'vehicle', readonly number[]> = { walk: [50, 15], vehicle: [400, 150, 30] };
-
-export const thresholdsFor = (mode: TravelMode): readonly number[] => THRESHOLDS[mode === 'foot' ? 'walk' : 'vehicle'];
-
 export class NavigationEngine {
   private seg = 0;
   private next = 0;
@@ -119,7 +110,7 @@ export class NavigationEngine {
   private readonly leaving: LeavingWatch;
   /** Longueur géométrique du tracé : seule référence cohérente avec la progression (celle annoncée par le service diffère). */
   private readonly totalM: number;
-  private readonly announced = new Set<string>();
+  private readonly announcer: Announcer;
   private readonly opts: Required<EngineOptions>;
   private state: NavState;
 
@@ -129,6 +120,7 @@ export class NavigationEngine {
   ) {
     this.opts = { offRouteMinM: 40, offRouteCount: 3, offRouteMs: 5000, dest: null, ...opts };
     this.leaving = new LeavingWatch(route);
+    this.announcer = new Announcer(route);
     this.totalM = route.cum[route.cum.length - 1] ?? route.distanceM;
     this.heading = route.coords.length > 1 ? bearingDeg(route.coords[0] as LngLat, route.coords[1] as LngLat) : 0;
     this.state = this.build('navigating', route.coords[0] as LngLat, 0, 0, false, null, true);
@@ -248,8 +240,7 @@ export class NavigationEngine {
 
   /** La consigne vient d'être dite à cette distance : les annonces toutes proches feraient doublon et la couperaient. */
   said(distM: number): void {
-    for (const t of thresholdsFor(this.route.mode))
-      if (t >= distM * 0.7) this.announced.add(`${this.nextIndex(this.along)}:${t}`);
+    this.announcer.said(this.nextIndex(this.along), distM, this.lastSpeed);
   }
 
   /** Boussole seule (aucune nouvelle position) : tourne la flèche à l'arrêt, sans toucher à l'état du GPS. */
@@ -320,20 +311,7 @@ export class NavigationEngine {
   }
 
   private announcement(along: number): Announcement | null {
-    const steps = this.route.steps;
-    const next = this.nextIndex(along);
-    const step = steps[next];
-    if (!step) return null;
-    const dist = step.startAlongM - along;
-    // Le seuil le plus proche franchi, une seule fois ; un seuil plus court annule les plus longs.
-    const th = thresholdsFor(this.route.mode);
-    let hit: number | null = null;
-    for (const t of th) if (dist <= t) hit = t;
-    if (hit === null) return null;
-    const key = `${next}:${hit}`;
-    if (this.announced.has(key)) return null;
-    for (const t of th) if (t >= hit) this.announced.add(`${next}:${t}`);
-    return { stepIndex: next, atM: hit };
+    return this.announcer.check(this.nextIndex(along), along, this.lastSpeed);
   }
 
   /** Prochaine manœuvre. Un virage passé ne revient pas pour quelques mètres d'imprécision du GPS. */

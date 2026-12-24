@@ -335,7 +335,12 @@
     "syncNothing": "No update published yet: your current data is kept",
     "routing": "Directions",
     "routingConsent": "Compute routes online",
-    "routingConsentHint": "Sends your starting point and the chosen pharmacy to {{service}}. Off: nothing is sent, and consent is asked again for the next route."
+    "routingConsentHint": "Sends your starting point and the chosen pharmacy to {{service}}. Off: nothing is sent, and consent is asked again for the next route.",
+    "voiceSample": "Listen to the voice",
+    "voiceSampleText": "In 200 meters, turn left onto the avenue, then immediately right. You're almost there.",
+    "voiceUsed": "Voice in use: {{name}}",
+    "voiceNatural": "natural",
+    "voiceBetter": "For a much more natural female voice, download Kate or Serena (“Enhanced” or “Premium”) for free: iPhone Settings > Accessibility > Read & Speak (or Spoken Content) > Voices > English. Locapharm will use it automatically."
   },
   "emergency": {
     "title": "Emergency",
@@ -591,8 +596,7 @@
     },
     "onStreet": "onto {{name}}",
     "speak": "In {{dist}}, {{text}}",
-    "speakNow": "{{text}}",
-    "reroutingVoice": "Recalculating the route",
+    "reroutingVoice": "No problem, I'm looking for another way.",
     "rerouting": "Recalculating the route…",
     "repeat": "Repeat the instruction",
     "details": "Trip details",
@@ -618,9 +622,37 @@
     "imprecise": "Your position is imprecise (± {{dist}}): the distances shown are approximate.",
     "lockedOk": "You can lock the screen: guidance continues and you will be told when you arrive.",
     "voiceStart": "Let's go.",
-    "voiceFollow": "Follow {{name}}.",
-    "voiceJoin": "Join the route, {{dist}} away.",
-    "voiceJoinStreet": "Go to {{name}}, {{dist}} away."
+    "voiceFollow": "Take {{name}}.",
+    "voiceJoin": "First, join the route, {{dist}} away.",
+    "voiceJoinStreet": "First, head to {{name}}, {{dist}} away.",
+    "voiceArrived": "You have arrived. The pharmacy is very close.",
+    "voiceAlmost": "You're almost there.",
+    "voiceArriveIn": "You'll arrive in {{dist}}.",
+    "voiceCruise": "Very good. Keep going for {{dist}}.",
+    "voiceRoundabout": "At the roundabout, take the {{exit}} exit",
+    "voiceThen": {
+      "left": ", then immediately left",
+      "right": ", then immediately right"
+    },
+    "f": {
+      "straight": "you'll continue straight",
+      "slight_left": "you'll turn slightly left",
+      "left": "you'll turn left",
+      "sharp_left": "you'll turn sharp left",
+      "slight_right": "you'll turn slightly right",
+      "right": "you'll turn right",
+      "sharp_right": "you'll turn sharp right",
+      "uturn": "you'll make a U-turn"
+    },
+    "ord": {
+      "2": "second",
+      "3": "third",
+      "4": "fourth",
+      "5": "fifth",
+      "6": "sixth",
+      "7": "seventh",
+      "8": "eighth"
+    }
   },
   "notify": {
     "title": "Notifications",

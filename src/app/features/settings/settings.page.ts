@@ -17,6 +17,7 @@ import { ToastService } from '../../core/system/toast.service';
 import type { Lang } from '../../core/i18n/format';
 import { UpdateService } from '../../core/update/update.service';
 import { UpdateSheet } from './update-sheet';
+import { VoiceCard } from './voice-card';
 import { LpDatePipe, LpDateYearPipe } from '../../shared/pipes/format.pipes';
 import { LpButton } from '../../shared/ui/lp-button';
 import { LpIcon } from '../../shared/ui/lp-icon';
@@ -43,6 +44,7 @@ interface LinkRow {
     LpDatePipe,
     LpDateYearPipe,
     UpdateSheet,
+    VoiceCard,
     TranslocoPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

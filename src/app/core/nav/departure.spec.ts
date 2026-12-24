@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import fr from '../../../i18n/fr.json';
 import { NavigationEngine, type Fix } from './engine';
 import { angleDiff, distM, offsetPoint, pointAlong } from './geom';
-import { startInstruction } from './instructions';
+import { sayStreet } from './street-name';
+import { spokenInstruction, startInstruction } from './speech';
 import { cumulative, type LngLat, type Route } from './route';
 import { SmoothPose } from './smooth-pose';
 
@@ -85,9 +86,11 @@ describe('position au départ', () => {
 
 describe('première consigne', () => {
   it('sur la rue : la rue à suivre, puis le premier virage', () =>
-    expect(say(0)).toBe('Suivez Rue Test. Dans 230 mètres, tournez à gauche sur Avenue Fin.'));
+    expect(say(0)).toBe("Prenez la rue Test. Dans 230 mètres, tournez à gauche sur l'avenue Fin."));
   it('en retrait : dit d’abord de rejoindre la rue', () =>
-    expect(say(45)).toBe('Rejoignez Rue Test, à 50 mètres. Dans 230 mètres, tournez à gauche sur Avenue Fin.'));
+    expect(say(45)).toBe(
+      "Rejoignez d'abord la rue Test, à 50 mètres. Dans 230 mètres, tournez à gauche sur l'avenue Fin.",
+    ));
   it('départ à 55 m du virage : pas de seconde annonce qui couperait la première', () => {
     const e = new NavigationEngine(route);
     e.update(fix(pointAlong(route, 175), 0, 1.4));
@@ -101,6 +104,39 @@ describe('première consigne', () => {
     expect(said).toHaveLength(1);
     expect(said[0]).toBeLessThanOrEqual(15);
   });
+});
+
+describe('phrases du guidage', () => {
+  const near: Route = {
+    ...route,
+    mode: 'car',
+    steps: [
+      step('depart', 0, ''),
+      step('turn', 23, 'Rue Joss'),
+      { ...step('turn', 28, ''), side: 'right' as never },
+      { ...step('turn', 40, 'Bd de la Liberté'), kind: 'roundabout', exit: 2 },
+      step('arrive', 43, ''),
+    ],
+  };
+  const at = (i: number, m: number, tier: 'far' | 'mid' | 'now' | 'cruise'): string =>
+    spokenInstruction(near, i, m, tier, { units: 'km', lang: 'fr' }, tr);
+  it.each([
+    [1, 400, 'far', 'Dans 400 mètres, vous tournerez à gauche dans la rue Joss.'],
+    [1, 148, 'mid', 'Dans 150 mètres, tournez à gauche dans la rue Joss, puis tout de suite à droite.'],
+    [1, 60, 'now', 'Tournez à gauche dans la rue Joss, puis tout de suite à droite.'],
+    [3, 150, 'mid', 'Dans 150 mètres, au rond-point, prenez la deuxième sortie sur le boulevard de la Liberté.'],
+    [4, 150, 'mid', 'Vous arrivez dans 150 mètres.'],
+    [4, 40, 'now', 'Vous y êtes presque.'],
+    [4, 1240, 'cruise', 'Très bien. Continuez comme ça pendant 1,2 kilomètre.'],
+  ] as const)('manœuvre %i à %i m (%s)', (i, m, tier, text) => expect(at(i, m, tier)).toBe(text));
+  it.each([
+    ['Avenue Kennedy', "sur l'avenue Kennedy"],
+    ['Av. Dr Jamot', "sur l'avenue Docteur Jamot"],
+    ['Rue St Paul', 'dans la rue Saint Paul'],
+    ['Rte de Kribi', 'sur la route de Kribi'],
+    ['Nouvelle Route Bastos', 'sur Nouvelle Route Bastos'],
+    ['N3', 'sur N3'],
+  ])('%s', (raw, said) => expect(sayStreet(raw, 'fr').into).toBe(said));
 });
 
 describe('mouvement du repère', () => {
