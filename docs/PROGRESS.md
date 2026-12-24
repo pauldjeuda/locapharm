@@ -55,3 +55,4 @@
 - Guidage refait : recentrer, voix, boussole, vue d'ensemble, liste des étapes, compteur, caméra continue (D-023).
 - Audit écran par écran : carte, aperçu, fiche, recherche, urgences, réglages et permission corrigés ; gardes, favoris, signalement, mentions, diagnostic et accueil sans commande morte.
 - À valider sur téléphone : voix, boussole, fluidité, batterie.
+- Calculs de position et d'avancement revus et comparés à une référence (D-024).

@@ -8,8 +8,8 @@ describe('haversineM', () => {
     expect(d).toBeGreaterThan(190);
     expect(d).toBeLessThan(205);
   });
-  it('1 degré de latitude ≈ 111,2 km', () => {
-    expect(haversineM(0, 0, 1, 0) / 1000).toBeCloseTo(111.19, 1);
+  it('1 degré de latitude à l’équateur : 110,574 km sur l’ellipsoïde (111,195 sur une sphère)', () => {
+    expect(haversineM(0, 0, 1, 0) / 1000).toBeCloseTo(110.574, 2);
   });
   it('symétrique', () => {
     expect(haversineM(4, 9.7, 3.9, 9.8)).toBeCloseTo(haversineM(3.9, 9.8, 4, 9.7), 6);
@@ -31,7 +31,9 @@ describe('formatDistance', () => {
   it.each([
     [45, 'km', 'fr', '50 m'],
     [450, 'km', 'fr', '450 m'],
-    [999, 'km', 'fr', '1000 m'],
+    [994, 'km', 'fr', '990 m'],
+    [999, 'km', 'fr', '1,0 km'],
+    [9960, 'km', 'fr', '10 km'],
     [1200, 'km', 'fr', '1,2 km'],
     [1200, 'km', 'en', '1.2 km'],
     [12_400, 'km', 'fr', '12 km'],

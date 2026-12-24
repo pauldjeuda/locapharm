@@ -28,17 +28,10 @@ import {
   updateCone,
   userElement,
 } from './route-map-layers';
-import { RouteCamera } from './route-camera';
+import { RouteCamera, type RouteUser } from './route-camera';
 import { RouteTrace, altAt } from './route-trace';
 import type { LngLat, Route } from '../../core/nav/route';
 import { LogService } from '../../core/system/log.service';
-
-export interface RouteUser {
-  lat: number;
-  lon: number;
-  accuracyM: number;
-  headingDeg: number | null;
-}
 
 type Maplibre = typeof import('maplibre-gl');
 /** En roulant, la carte revient d'elle-même sur la position après ce délai ; à l'arrêt, on peut explorer sans limite. */
@@ -113,6 +106,7 @@ export class LpRouteMap {
     speedMps: this.speedMps(),
     toTurnM: this.turnAt() === null ? null : (this.turnAt() as number) - this.along(),
     northUp: this.northUp(),
+    onProgress: () => this.drawProgress(),
     padding: this.padding(),
   }));
 
@@ -293,7 +287,9 @@ export class LpRouteMap {
       this.userMarker = undefined;
       return;
     }
-    this.camera.moveTo(u.lon, u.lat, u.headingDeg, this.eco());
+    const line = this.route();
+    const on = line && u.alongM != null ? { line, along: u.alongM, speedMps: this.speedMps() } : undefined;
+    this.camera.moveTo({ lon: u.lon, lat: u.lat, path: on }, u.headingDeg, this.eco());
     if (!this.userMarker) {
       const el = this.guidance() ? puckElement() : userElement();
       this.cone = el.querySelector<HTMLElement>('[data-cone]') ?? undefined;
@@ -307,7 +303,8 @@ export class LpRouteMap {
 
   private drawProgress(): void {
     const r = this.route();
-    if (this.map && this.ready && this.guidance() && r) this.trace.progress(this.map, r, this.along(), this.turnAt());
+    if (this.map && this.ready && this.guidance() && r)
+      this.trace.progress(this.map, r, this.camera.progress ?? this.along(), this.turnAt());
   }
 
   private placeCredits(): void {

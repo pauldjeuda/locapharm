@@ -3,14 +3,22 @@ import { Geolocation, type Position } from '@capacitor/geolocation';
 import { AppError } from '../errors/app-error';
 import { LocationPort, type GeoPosition, type PermissionLevel } from './location.port';
 
-function toPosition(p: Position): GeoPosition {
+const valid = (v: number | null | undefined): number | null =>
+  typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null;
+
+/**
+ * `heading` contient désormais la boussole du téléphone quand elle existe : couché sur un siège, il indiquerait une fausse
+ * direction de déplacement. La direction du déplacement est `course`. iOS signale une valeur inconnue par un nombre négatif.
+ */
+export function toPosition(p: Position): GeoPosition {
+  const c = p.coords;
   return {
-    lat: p.coords.latitude,
-    lon: p.coords.longitude,
-    accuracyM: p.coords.accuracy,
+    lat: c.latitude,
+    lon: c.longitude,
+    accuracyM: c.accuracy,
     at: p.timestamp,
-    headingDeg: p.coords.heading ?? null,
-    speedMps: p.coords.speed ?? null,
+    headingDeg: valid(c.course === undefined ? c.heading : c.course),
+    speedMps: valid(c.speed),
   };
 }
 
@@ -34,7 +42,8 @@ export const watchOptions = (intervalMs: number) => ({
   timeout: 15_000,
   maximumAge: 0,
   interval: intervalMs,
-  minimumUpdateInterval: intervalMs,
+  // Moitié de l'intervalle : à égalité, une position en avance de quelques millisecondes serait jetée (une sur deux perdue).
+  minimumUpdateInterval: Math.round(intervalMs / 2),
 });
 
 @Injectable({ providedIn: 'root' })

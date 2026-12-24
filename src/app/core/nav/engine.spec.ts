@@ -237,7 +237,8 @@ describe('NavigationEngine : scénarios du simulateur', () => {
   it('arrivée : exige 2 positions consécutives', () => {
     const route = makeRoute('car');
     const e = new NavigationEngine(route);
-    const fixes = traceAlong(route, { speedMps: 20, toM: route.distanceM, hz: 0.2 });
+    const moving = traceAlong(route, { speedMps: 20, toM: route.distanceM, hz: 0.2 });
+    const fixes = [...moving, { ...last(moving), at: last(moving).at + 1000, speedMps: 0 }];
     const states = fixes.map((f) => e.update(f));
     const idx = states.findIndex((s) => s.phase === 'arrived');
     expect(idx).toBeGreaterThan(0);

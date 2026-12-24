@@ -31,7 +31,8 @@ import { ThemeService } from '../../core/system/theme.service';
 import { LpSheetHandle } from '../../shared/directives/sheet-handle';
 import { LpBanner } from '../../shared/ui/lp-banner';
 import { LpIcon } from '../../shared/ui/lp-icon';
-import { LpRouteMap, type RouteUser } from '../../shared/ui/lp-route-map';
+import { LpRouteMap } from '../../shared/ui/lp-route-map';
+import type { RouteUser } from '../../shared/ui/route-camera';
 
 const MODES: readonly { id: TravelMode; key: string; icon: string }[] = [
   { id: 'foot', key: 'nav.modeFoot', icon: 'walk' },

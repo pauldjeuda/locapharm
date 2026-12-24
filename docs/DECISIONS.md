@@ -156,3 +156,16 @@ Causes des échecs et corrections : (1) les Mac arm64 de GitHub étaient saturé
 - **Crédits de carte** : toujours dans la partie visible de la carte (ils étaient cachés par les panneaux).
 - Code et dessins d'origine Locapharm : aucun élément de Google Maps n'est repris.
 - À valider sur téléphone : voix, boussole, fluidité, consommation.
+
+## D-024 — Exactitude des positions et de l'avancement
+
+- **Distances** : ellipsoïde WGS84 (celui du GPS) au lieu d'une sphère, qui se trompait de 0,56 % du nord au sud. Un seul calcul pour tous les écrans ; valeurs comparées à GeographicLib.
+- **Accrochage** (`route-matcher.ts`) : le point du tracé le plus proche ne suffit pas quand l'itinéraire repasse au même endroit (erreurs mesurées jusqu'à 1 km, définitives). On tient compte de la distance réellement parcourue et du sens de déplacement.
+- **Avancement** (`progress-filter.ts`) : vitesse GPS et position combinées selon la précision annoncée.
+- **Recul** : l'ancienne règle « pas de recul de plus de 30 m » (PLAN § 10.2) figeait un avancement faux. Un recul réel est suivi ; au-delà de 30 m à contresens, l'itinéraire est recalculé.
+- **Silence du GPS** : prolongé 10 s au plus, jamais au-delà du prochain virage (prévu au PLAN, absent du code).
+- **Longueur** : celle du tracé partout ; virages placés sur le bon passage d'un carrefour emprunté deux fois.
+- **Direction** : `course` et non `heading` (boussole du téléphone depuis le plugin de localisation 8) ; valeurs négatives d'iOS écartées ; boussole juste téléphone incliné ou en paysage.
+- **Voix** : distance réelle annoncée, plus le seuil (« dans 400 m » à 200 m du virage).
+- **Destination** envoyée au service d'itinéraire sans arrondi (adresse publique). Le départ reste arrondi à environ 11 m (vie privée).
+- **Limite** : la précision finale est celle du GPS du téléphone et de la carte OpenStreetMap. À valider sur la route.

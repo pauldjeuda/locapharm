@@ -1,10 +1,14 @@
-import { distM, lerpAngle } from './geom';
+import { distM, lerpAngle, pointAlong } from './geom';
 import type { LngLat, Route } from './route';
+
+type Line = Pick<Route, 'coords' | 'cum'>;
 
 export interface Pose {
   lon: number;
   lat: number;
   bearing: number;
+  /** Sur le tracé : le repère suit la rue, virages compris, au lieu de couper en ligne droite. */
+  path?: { line: Line; along: number; speedMps: number } | undefined;
 }
 
 const POS_MIN_MS = 250;
@@ -30,6 +34,11 @@ export class SmoothPose {
   private turnTo = 0;
   private turnAt = 0;
   private started = false;
+  private line: Line | null = null;
+  private alongFrom = 0;
+  private alongTo = 0;
+  private lastAlong = NaN;
+  private lastSpeed = 0;
 
   get active(): boolean {
     return this.started;
@@ -41,14 +50,31 @@ export class SmoothPose {
       this.started = true;
       this.from = this.to = to;
       this.posAt = this.lastFixAt = this.turnAt = now;
+      this.line = p.path?.line ?? null;
+      this.alongFrom = this.alongTo = this.lastAlong = p.path?.along ?? 0;
       this.turnFrom = this.turnTo = p.bearing;
       return;
     }
-    if (to[0] !== this.to[0] || to[1] !== this.to[1]) {
+    const { path } = p;
+    const moved = to[0] !== this.to[0] || to[1] !== this.to[1] || path?.line !== (this.line ?? undefined);
+    if (moved || (path && (path.along !== this.lastAlong || path.speedMps !== this.lastSpeed))) {
       const cur = this.at(now);
+      const ms = Math.min(POS_MAX_MS, Math.max(POS_MIN_MS, now - this.lastFixAt));
+      if (path) {
+        const total = path.line.cum[path.line.cum.length - 1] ?? 0;
+        const same = this.line === path.line;
+        const shown = this.along(now);
+        // Où l'on sera à la fin de l'animation : sans cela le repère a toujours une seconde de retard (14 m à 50 km/h).
+        const goal = Math.min(total, path.along + (path.speedMps * ms) / 1000);
+        this.alongFrom = same && Math.abs(shown - goal) <= TELEPORT_M ? shown : path.along;
+        this.alongTo = goal;
+        this.lastAlong = path.along;
+        this.lastSpeed = path.speedMps;
+      }
+      this.line = path?.line ?? null;
       this.from = distM([cur.lon, cur.lat], to) > TELEPORT_M ? to : [cur.lon, cur.lat];
       this.to = to;
-      this.posMs = Math.min(POS_MAX_MS, Math.max(POS_MIN_MS, now - this.lastFixAt));
+      this.posMs = ms;
       this.posAt = this.lastFixAt = now;
     }
     if (p.bearing !== this.turnTo) {
@@ -59,13 +85,25 @@ export class SmoothPose {
   }
 
   at(now: number): Pose {
-    const t = this.posMs > 0 ? clamp01((now - this.posAt) / this.posMs) : 1;
+    const t = this.ratio(now);
     const k = clamp01((now - this.turnAt) / TURN_MS);
-    return {
-      lon: this.from[0] + (this.to[0] - this.from[0]) * t,
-      lat: this.from[1] + (this.to[1] - this.from[1]) * t,
-      bearing: lerpAngle(this.turnFrom, this.turnTo, k),
-    };
+    const [lon, lat] = this.line
+      ? pointAlong(this.line, this.along(now))
+      : [this.from[0] + (this.to[0] - this.from[0]) * t, this.from[1] + (this.to[1] - this.from[1]) * t];
+    return { lon, lat, bearing: lerpAngle(this.turnFrom, this.turnTo, k) };
+  }
+
+  /** Distance parcourue affichée ; null hors du tracé. */
+  progress(now: number): number | null {
+    return this.line ? this.along(now) : null;
+  }
+
+  private ratio(now: number): number {
+    return this.posMs > 0 ? clamp01((now - this.posAt) / this.posMs) : 1;
+  }
+
+  private along(now: number): number {
+    return this.alongFrom + (this.alongTo - this.alongFrom) * this.ratio(now);
   }
 
   settled(now: number): boolean {
@@ -75,24 +113,10 @@ export class SmoothPose {
   /** Mode économie : aller directement à la dernière position. */
   finish(): void {
     this.from = this.to;
+    this.alongFrom = this.alongTo = this.lastAlong;
     this.posMs = 0;
     this.turnFrom = this.turnTo;
   }
-}
-
-type Line = Pick<Route, 'coords' | 'cum'>;
-
-function pointAt({ coords, cum }: Line, along: number): LngLat {
-  const last = coords.length - 1;
-  if (along <= 0) return coords[0] as LngLat;
-  if (along >= (cum[last] as number)) return coords[last] as LngLat;
-  let i = 1;
-  while ((cum[i] as number) < along) i++;
-  const a = coords[i - 1] as LngLat;
-  const b = coords[i] as LngLat;
-  const len = (cum[i] as number) - (cum[i - 1] as number);
-  const t = len > 0 ? (along - (cum[i - 1] as number)) / len : 0;
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 }
 
 /** Portion du tracé entre deux distances parcourues ; vide si elle est nulle. */
@@ -102,7 +126,7 @@ export function sliceRoute(line: Line, fromM: number, toM: number): LngLat[] {
   const b = Math.min(total, toM);
   if (line.coords.length < 2 || b <= a) return [];
   const inside = line.coords.filter((_, i) => (line.cum[i] as number) > a && (line.cum[i] as number) < b);
-  return [pointAt(line, a), ...inside, pointAt(line, b)];
+  return [pointAlong(line, a), ...inside, pointAlong(line, b)];
 }
 
 /** Zoom du suivi : plus large quand on roule vite, rapproché à l'approche d'une manœuvre. */

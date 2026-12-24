@@ -1,8 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { watchOptions } from './capacitor-location';
+import { toPosition, watchOptions } from './capacitor-location';
 
 describe('watchOptions', () => {
   it("fixe l'intervalle Android : sans lui, le plugin n'envoie qu'une position toutes les 15 s", () => {
-    expect(watchOptions(1000)).toMatchObject({ interval: 1000, minimumUpdateInterval: 1000 });
+    expect(watchOptions(1000)).toMatchObject({ interval: 1000, minimumUpdateInterval: 500 });
   });
+});
+
+describe('toPosition', () => {
+  const pos = (c: object) =>
+    toPosition({ timestamp: 1, coords: { latitude: 4, longitude: 9, accuracy: 5, ...c } } as never);
+  it('direction du déplacement, jamais la boussole du téléphone', () =>
+    expect(pos({ heading: 200, course: 90, speed: 3 }).headingDeg).toBe(90));
+  it('déplacement inconnu sur iPhone : la boussole ne le remplace pas', () =>
+    expect(pos({ heading: 200, course: null }).headingDeg).toBeNull());
+  it('navigateur : cap standard', () => expect(pos({ heading: 45 }).headingDeg).toBe(45));
+  it('vitesse et cap négatifs (iOS : inconnus) : jamais affichés', () =>
+    expect(pos({ course: -1, speed: -1 })).toMatchObject({ headingDeg: null, speedMps: null }));
 });

@@ -150,10 +150,11 @@ export class LocationService {
     this.tracking.set(false);
   }
 
-  /** Ignore les mises à jour sans intérêt (moins de 3 m en moins de 2 s) pour ne pas redessiner pour rien. */
+  /** Ignore les mises à jour sans intérêt (moins de 3 m en moins de 2 s) pour ne pas redessiner pour rien. En guidage, tout sert au calcul. */
   private onFix(p: GeoPosition): void {
     const prev = this.position();
     if (
+      !this.guidance &&
       prev &&
       p.at - prev.at < 2000 &&
       haversineM(prev.lat, prev.lon, p.lat, p.lon) < 3 &&

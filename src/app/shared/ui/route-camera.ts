@@ -5,6 +5,16 @@ import type { LngLat } from '../../core/nav/route';
 
 /** Durée de la transition vers le suivi (démarrage, « recentrer », changement d'orientation). */
 const BLEND_MS = 700;
+const PROGRESS_MS = 150;
+
+export interface RouteUser {
+  lat: number;
+  lon: number;
+  accuracyM: number;
+  headingDeg: number | null;
+  /** Avancement sur le tracé ; null ou absent : position brute. */
+  alongM?: number | null;
+}
 
 interface View {
   center: LngLat;
@@ -26,6 +36,7 @@ export interface CameraContext {
   speedMps: number;
   toTurnM: number | null;
   northUp: boolean;
+  onProgress: () => void;
   padding: { top: number; bottom: number };
 }
 
@@ -40,6 +51,7 @@ export class RouteCamera {
   private readonly pose = new SmoothPose();
   private frame = 0;
   private lastFrame = 0;
+  private lastDraw = 0;
   private from: View | null = null;
   private fromAt = 0;
   private zoom: number | null = null;
@@ -64,10 +76,15 @@ export class RouteCamera {
     window.removeEventListener('pointercancel', this.release);
   }
 
-  moveTo(lon: number, lat: number, headingDeg: number | null, eco: boolean): void {
+  moveTo(u: Omit<Pose, 'bearing'>, headingDeg: number | null, eco: boolean): void {
     const now = performance.now();
-    this.pose.set({ lon, lat, bearing: headingDeg ?? this.pose.at(now).bearing }, now);
+    this.pose.set({ ...u, bearing: headingDeg ?? this.pose.at(now).bearing }, now);
     if (eco) this.pose.finish();
+  }
+
+  /** Avancement du repère tel qu'il est dessiné ; null hors du tracé. */
+  get progress(): number | null {
+    return this.pose.active ? this.pose.progress(performance.now()) : null;
   }
 
   /** Part de la vue actuelle pour rejoindre le suivi en douceur. */
@@ -103,6 +120,11 @@ export class RouteCamera {
     if (c.rotateMarker) c.marker?.setRotation(p.bearing);
     let moving = !this.pose.settled(now);
     if (c.active && !this.touching) moving = this.follow(c.map, c, p, now) || moving;
+    // La partie grisée s'arrête sous le repère, pas à la dernière position reçue.
+    if (!moving || now - this.lastDraw >= PROGRESS_MS) {
+      this.lastDraw = now;
+      c.onProgress();
+    }
     this.lastFrame = now;
     if (moving) this.frame = requestAnimationFrame(() => this.step());
   }

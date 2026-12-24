@@ -247,7 +247,7 @@ export class NavigationService {
     };
     const s = e.update(fix, compass);
     this.state.set(s);
-    if (s.announce && !this.headingOnly()) this.speakStep(e.route, s.announce.stepIndex, s.announce.atM);
+    if (s.announce && !this.headingOnly()) this.speakStep(e.route, s.announce.stepIndex, s.distToNextM);
     if (s.phase === 'arrived') {
       this.arrive();
       return;

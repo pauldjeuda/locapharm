@@ -32,7 +32,8 @@ import { LpSheetHandle } from '../../shared/directives/sheet-handle';
 import { LpBanner } from '../../shared/ui/lp-banner';
 import { LpIcon } from '../../shared/ui/lp-icon';
 import { LpManeuver } from '../../shared/ui/lp-maneuver';
-import { LpRouteMap, type RouteUser } from '../../shared/ui/lp-route-map';
+import { LpRouteMap } from '../../shared/ui/lp-route-map';
+import type { RouteUser } from '../../shared/ui/route-camera';
 
 /** Guidage en direct : la carte suit la position réelle, le moteur accroche la position au tracé et recalcule si besoin. */
 @Component({
@@ -117,11 +118,16 @@ export class NavigatePage {
       lon: on ? s.snapped[0] : p.lon,
       accuracyM: p.accuracyM,
       headingDeg: s ? s.headingDeg : (p.headingDeg ?? null),
+      alongM: on ? s.alongM : null,
     };
   });
   protected readonly eco = inject(EcoService).active;
-  protected readonly speed = computed(() => this.loc.position()?.speedMps ?? 0);
-  protected readonly speedKmh = computed(() => Math.round(this.speed() * 3.6));
+  protected readonly speed = computed(() => this.nav.state()?.speedMps ?? 0);
+  /** « – » quand le récepteur se tait : l'ancienne vitesse serait fausse. */
+  protected readonly speedKmh = computed(() => {
+    const v = this.nav.state()?.speedMps ?? null;
+    return v === null ? '–' : String(Math.round(v * 3.6));
+  });
   protected readonly step = computed(() => {
     const s = this.nav.state();
     return s ? (this.nav.route()?.steps[s.nextStep] ?? null) : null;
@@ -148,7 +154,9 @@ export class NavigatePage {
     const txt = h > 0 ? this.t.translate('nav.hours', { h, m }) : this.t.translate('nav.minutes', { n: m });
     return (this.nav.route()?.estimated ? '~' : '') + txt;
   });
-  protected readonly eta = computed(() => etaClock(this.now.now(), this.nav.state()?.remainingS ?? 0));
+  protected readonly eta = computed(() =>
+    etaClock((this.now.now$(), this.now.now()), this.nav.state()?.remainingS ?? 0),
+  );
   /** Sortie volontaire : l'effet ci-dessous ne doit plus renvoyer vers l'aperçu. */
   private leaving = false;
 

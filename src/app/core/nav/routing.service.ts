@@ -11,7 +11,7 @@ export type Plan = Record<TravelMode, Route[] | null>;
 
 /**
  * Calcul d'itinéraire sur demande uniquement : annule la requête précédente, cache local 30 min, délai 10 s,
- * coordonnées arrondies à 4 décimales (environ 11 m) avant l'envoi. Aucune clé, aucun identifiant n'est envoyé.
+ * position de départ arrondie à 4 décimales (environ 11 m) avant l'envoi. Aucune clé, aucun identifiant n'est envoyé.
  */
 @Injectable({ providedIn: 'root' })
 export class RoutingService {
@@ -19,17 +19,17 @@ export class RoutingService {
   private readonly cache = new Map<string, { at: number; json: unknown }>();
   private ctl: AbortController | undefined;
 
-  private key(profile: Profile, a: LngLat, b: LngLat): string {
-    const r = (n: number): string => n.toFixed(4);
-    return `${profile}|${r(a[0])},${r(a[1])}|${r(b[0])},${r(b[1])}`;
+  /** Départ arrondi (vie privée) ; destination exacte : adresse publique, et 8 m d'écart suffisent à changer de rue. */
+  private path(a: LngLat, b: LngLat): string {
+    return `${a[0].toFixed(4)},${a[1].toFixed(4)};${b[0].toFixed(6)},${b[1].toFixed(6)}`;
   }
 
   private async raw(profile: Profile, from: LngLat, to: LngLat, signal: AbortSignal): Promise<unknown> {
-    const k = this.key(profile, from, to);
+    const path = this.path(from, to);
+    const k = `${profile}|${path}`;
     const hit = this.cache.get(k);
     if (hit && Date.now() - hit.at < CACHE_MS) return hit.json;
-    const r = (n: number): string => n.toFixed(4);
-    const url = `${this.cfg.routingEndpoints[profile]}${r(from[0])},${r(from[1])};${r(to[0])},${r(to[1])}?overview=full&geometries=geojson&steps=true&alternatives=true`;
+    const url = `${this.cfg.routingEndpoints[profile]}${path}?overview=full&geometries=geojson&steps=true&alternatives=true`;
     let res: Response;
     try {
       res = await fetch(url, {
