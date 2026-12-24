@@ -30,7 +30,8 @@ export class ProgressFilter {
   /** Avancement corrigé ; `usable` : faux si la position est trop loin du tracé pour être mêlée à la prédiction. */
   correct(measured: number, predicted: number, accuracyM: number, dt: number, usable: boolean): number {
     const r = Math.max(2, accuracyM * 0.7) ** 2;
-    const variance = this.variance + (0.5 + dt) ** 2;
+    // À l'arrêt, la position dérive sans que l'on bouge : on ne la suit presque plus.
+    const variance = this.variance + (this.still ? 0.02 : 0.5 + dt) ** 2;
     const gap = measured - predicted;
     if (!usable || !this.trusted || gap * gap > 9 * (variance + r)) {
       this.variance = r;

@@ -159,6 +159,57 @@ describe('avancement', () => {
   });
 });
 
+describe('stabilité', () => {
+  const withTurn = (at: number): Route => {
+    const r = walk([90, 1000]);
+    const i = r.cum.findIndex((x) => x >= at - 0.01);
+    const [first, end] = r.steps as [Route['steps'][number], Route['steps'][number]];
+    const turn = {
+      ...first,
+      kind: 'turn' as const,
+      at: r.coords[i] as LngLat,
+      startIndex: i,
+      startAlongM: r.cum[i] as number,
+    };
+    return { ...r, steps: [first, turn, end] };
+  };
+  const fix = (m: number, t: number, speedMps: number): Fix => ({
+    ...(traceAlong(STRAIGHT, { speedMps, fromM: m, toM: m, accuracyM: 8 })[0] as Fix),
+    at: t * 1000,
+  });
+
+  it('virage passé : la consigne ne revient pas pour quelques mètres d’imprécision', () => {
+    const e = new NavigationEngine(withTurn(500));
+    for (let i = 0; i <= 51; i++) e.update(fix(i * 10, i, 10));
+    expect(e.current.nextStep).toBe(2);
+    for (let i = 0; i < 10; i++) expect(e.update(fix(495, 52 + i, 0)).nextStep).toBe(2);
+  });
+
+  it('silence du GPS avant un virage : la consigne reste celle du virage', () => {
+    const e = new NavigationEngine(withTurn(500));
+    for (let i = 0; i <= 47; i++) e.update(fix(i * 10, i, 10));
+    expect(e.tick(47_000 + 9000)).toMatchObject({ nextStep: 1 });
+  });
+
+  it('arrêté : une dérive du GPS de 8 m déplace à peine l’avancement', () => {
+    const e = new NavigationEngine(STRAIGHT);
+    for (let i = 0; i <= 30; i++) e.update(fix(i * 10, i, 10));
+    for (let i = 0; i < 20; i++) e.update(fix(300, 31 + i, 0));
+    const before = e.current.alongM;
+    for (let i = 0; i < 20; i++) e.update(fix(308, 51 + i, 0));
+    expect(Math.abs(e.current.alongM - before)).toBeLessThan(4);
+  });
+
+  it('voiture arrêtée à côté de la pharmacie, trajet loin d’être fini : pas « arrivé »', () => {
+    const e = new NavigationEngine(BACK, { dest: offsetPoint(O, 90, 100) });
+    const at = traceAlong(BACK, { speedMps: 10, toM: 100 });
+    at.forEach((f) => e.update(f));
+    const f = at.at(-1) as Fix;
+    for (let i = 1; i < 30; i++) e.update({ ...f, at: f.at + i * 1000, speedMps: 0 });
+    expect(e.current.phase).toBe('navigating');
+  });
+});
+
 describe('manœuvres placées sur le bon passage', () => {
   it('itinéraire qui repasse au même carrefour : chaque virage à sa distance réelle', () => {
     const c = offsetPoint(O, 90, 200);

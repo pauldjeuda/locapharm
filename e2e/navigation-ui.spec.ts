@@ -201,3 +201,25 @@ test('aperçu : le panneau se replie et le retour ramène à l’écran d’orig
   await page.getByRole('button', { name: 'Retour' }).click();
   await expect(page).toHaveURL(/tabs\/map/);
 });
+
+test('guidage : distances affichées conformes à la position (WGS84)', async ({ page, context }) => {
+  await guide(page);
+  let at = 0;
+  // Valeurs calculées à part : virage à 1 110,4 m du départ, puis 1 105,8 m jusqu'au bout.
+  for (const [lon, toTurn, left] of [
+    [0.0025, '830 m', '1,9 km'],
+    [0.0055, '500 m', '1,6 km'],
+    [0.008, '220 m', '1,3 km'],
+  ] as const) {
+    // Par bonds de 33 m : un saut de plusieurs centaines de mètres serait écarté comme une erreur du GPS.
+    while (at < lon - 1e-9) {
+      at = Math.min(lon, at + 0.0003);
+      await context.setGeolocation({ latitude: START.lat, longitude: START.lon + at, accuracy: 5 });
+      await page.waitForTimeout(700);
+    }
+    await expect(page.getByRole('button', { name: new RegExp(`^${toTurn}, Tournez à gauche`) })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.locator('[data-nav="remaining"]')).toContainText(left);
+  }
+});

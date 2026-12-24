@@ -63,6 +63,7 @@ export interface EngineOptions {
 const MAX_ACCURACY_M = 100;
 const MAX_SPEED_MPS = 70;
 const WRONG_WAY_M = 30;
+const PASSED_M = 20;
 const WEAK_ACCURACY_M = 50;
 const WEAK_SILENCE_MS = 8000;
 const COMPASS_SPEED_MPS = 1.5;
@@ -84,6 +85,7 @@ export const thresholdsFor = (mode: TravelMode): readonly number[] => THRESHOLDS
 
 export class NavigationEngine {
   private seg = 0;
+  private next = 0;
   private along = 0;
   private last: Fix | null = null;
   private lastAt = 0;
@@ -179,12 +181,13 @@ export class NavigationEngine {
     const remaining = Math.max(0, this.totalM - this.along);
     const arrivalR = fix.accuracyM > WEAK_ACCURACY_M ? 50 : 30;
     const onRoute = remaining <= arrivalR && d <= Math.max(arrivalR, limit);
-    // Devant la pharmacie par un autre chemin que le tracé. En roulant loin de la fin du tracé (voie opposée), on ne conclut pas.
+    // Devant la pharmacie par un autre chemin que le tracé. En véhicule loin de la fin du tracé
+    // (feu rouge sur la voie opposée), on ne conclut pas : le bouton « Je suis arrivé » reste proposé.
     const dest = this.opts.dest;
     const direct =
       !!dest &&
       distM(p, dest) <= arrivalR &&
-      (remaining <= DIRECT_ARRIVAL_REMAINING_M || off || speed <= COMPASS_SPEED_MPS);
+      (remaining <= DIRECT_ARRIVAL_REMAINING_M || off || (this.route.mode === 'foot' && !moving));
     this.arrivedCount = onRoute || direct ? this.arrivedCount + 1 : 0;
     const arrived = this.arrivedCount >= 2;
 
@@ -230,8 +233,9 @@ export class NavigationEngine {
     if (!this.last || silenceMs < EXTRAPOLATE_AFTER_MS || s.phase !== 'navigating' || this.offCount > 0) return s;
     if (this.lastSpeed < 0.5) return s;
     const turn = this.route.steps[this.nextIndex(this.along)]?.startAlongM ?? this.totalM;
+    // Un mètre avant : la consigne du virage reste affichée tant qu'il n'est pas confirmé.
     const ahead = (this.lastSpeed * Math.min(silenceMs, EXTRAPOLATE_MAX_MS)) / 1000;
-    const along = Math.max(this.along, Math.min(this.along + ahead, turn));
+    const along = Math.max(this.along, Math.min(this.along + ahead, turn - 1));
     this.state = {
       ...this.build(s.phase, pointAlong(this.route, along), along, s.offsetM, s.gpsWeak, null, s.fixAccepted),
       speedMps: s.speedMps,
@@ -277,11 +281,15 @@ export class NavigationEngine {
     return { stepIndex: next, atM: hit };
   }
 
+  /** Prochaine manœuvre. Un virage passé ne revient pas pour quelques mètres d'imprécision du GPS. */
   private nextIndex(along: number): number {
     const steps = this.route.steps;
-    for (let i = 1; i < steps.length; i++)
-      if ((steps[i] as { startAlongM: number }).startAlongM > along + 0.5) return i;
-    return steps.length - 1;
+    let next = steps.findIndex((s, i) => i > 0 && s.startAlongM > along + 0.5);
+    if (next < 0) next = steps.length - 1;
+    const back = (steps[next]?.startAlongM ?? 0) - along;
+    if (next < this.next && back < Math.max(PASSED_M, this.last?.accuracyM ?? 0)) return this.next;
+    this.next = next;
+    return next;
   }
 
   private build(

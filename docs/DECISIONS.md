@@ -169,3 +169,4 @@ Causes des échecs et corrections : (1) les Mac arm64 de GitHub étaient saturé
 - **Voix** : distance réelle annoncée, plus le seuil (« dans 400 m » à 200 m du virage).
 - **Destination** envoyée au service d'itinéraire sans arrondi (adresse publique). Le départ reste arrondi à environ 11 m (vie privée).
 - **Limite** : la précision finale est celle du GPS du téléphone et de la carte OpenStreetMap. À valider sur la route.
+- **Seconde passe** (1 350 trajets aléatoires, GPS à dérive lente, arrêts, coupures) : un virage passé ne revient plus ; avancement presque immobile à l'arrêt ; en véhicule, s'arrêter près de la pharmacie alors qu'il reste plus de 200 m de trajet ne conclut plus à l'arrivée. L'erreur restante est celle du GPS.
