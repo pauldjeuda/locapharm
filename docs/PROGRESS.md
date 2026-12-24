@@ -56,3 +56,4 @@
 - Audit écran par écran : carte, aperçu, fiche, recherche, urgences, réglages et permission corrigés ; gardes, favoris, signalement, mentions, diagnostic et accueil sans commande morte.
 - À valider sur téléphone : voix, boussole, fluidité, batterie.
 - Calculs de position et d'avancement revus et comparés à une référence (D-024).
+- Fausses alertes et fausses localisations traitées, trajet complet comparé à l'écran (D-025). Essai sur la route à faire.

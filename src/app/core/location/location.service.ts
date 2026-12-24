@@ -5,6 +5,7 @@ import { CITY_CENTERS, cityAt, haversineM } from '../geo/geo';
 import type { CityId } from '../models/types';
 import { SettingsService } from '../system/settings.service';
 import { CapacitorLocation } from './capacitor-location';
+import { PositionFilter } from './position-filter';
 import type { GeoPosition, PermissionLevel } from './location.port';
 
 export interface ManualPlace {
@@ -49,7 +50,11 @@ export class LocationService {
   });
   readonly usingPosition = computed(() => !this.manual() && !!this.position() && !!this.positionCity());
   readonly approximate = computed(() => this.permission() === 'approximate' && this.usingPosition());
-  readonly lowAccuracy = computed(() => (this.position()?.accuracyM ?? 0) > 500);
+  /** Rayon d'incertitude à annoncer (m) quand les distances affichées ne sont plus fiables ; null si la position est bonne. */
+  readonly imprecision = computed(() => {
+    const a = this.position()?.accuracyM ?? 0;
+    return a > 100 ? a : null;
+  });
 
   async init(): Promise<void> {
     this.permission.set(await this.port.check());
@@ -64,6 +69,7 @@ export class LocationService {
   }
 
   private stopWatch: (() => void) | undefined;
+  private readonly filter = new PositionFilter();
   private watchers = 0;
   private starting = false;
   private guidance = false;
@@ -152,6 +158,7 @@ export class LocationService {
 
   /** Ignore les mises à jour sans intérêt (moins de 3 m en moins de 2 s) pour ne pas redessiner pour rien. En guidage, tout sert au calcul. */
   private onFix(p: GeoPosition): void {
+    if (!this.filter.accept(p, performance.now())) return;
     const prev = this.position();
     if (
       !this.guidance &&
@@ -170,7 +177,8 @@ export class LocationService {
     this.locating.set(true);
     this.error.set(null);
     try {
-      this.position.set(await this.port.current());
+      const p = await this.port.current();
+      if (this.filter.accept(p, performance.now()) || !this.position()) this.position.set(p);
       this.manual.set(null);
       // La demande de position a pu accorder l'autorisation : le suivi en attente démarre maintenant.
       if (!this.allowed()) this.permission.set(await this.port.check());

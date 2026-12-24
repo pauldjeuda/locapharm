@@ -30,6 +30,7 @@ import { LpButton } from '../../shared/ui/lp-button';
 import { LpChip } from '../../shared/ui/lp-chip';
 import { LpEmptyState } from '../../shared/ui/lp-empty-state';
 import { LpIconButton } from '../../shared/ui/lp-icon-button';
+import { LpDistancePipe } from '../../shared/pipes/format.pipes';
 import { LpMap } from '../../shared/ui/lp-map';
 import { LpPharmacyRow } from '../../shared/ui/lp-pharmacy-row';
 import { LpSkeleton } from '../../shared/ui/lp-skeleton';
@@ -46,6 +47,7 @@ import { FiltersSheet } from './filters-sheet';
 @Component({
   selector: 'lp-map-page',
   imports: [
+    LpDistancePipe,
     LpMap,
     LpSnapPanel,
     LpPharmacyRow,

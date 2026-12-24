@@ -288,7 +288,7 @@ export class LpRouteMap {
       return;
     }
     const line = this.route();
-    const on = line && u.alongM != null ? { line, along: u.alongM, speedMps: this.speedMps() } : undefined;
+    const on = line && u.alongM != null ? { line, along: u.alongM, speedMps: u.leadMps ?? 0 } : undefined;
     this.camera.moveTo({ lon: u.lon, lat: u.lat, path: on }, u.headingDeg, this.eco());
     if (!this.userMarker) {
       const el = this.guidance() ? puckElement() : userElement();

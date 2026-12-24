@@ -3,6 +3,7 @@ import { Geolocation, type Position } from '@capacitor/geolocation';
 import { AppError } from '../errors/app-error';
 import { LocationPort, type GeoPosition, type PermissionLevel } from './location.port';
 
+const UNKNOWN_ACCURACY_M = 50;
 const valid = (v: number | null | undefined): number | null =>
   typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null;
 
@@ -15,7 +16,8 @@ export function toPosition(p: Position): GeoPosition {
   return {
     lat: c.latitude,
     lon: c.longitude,
-    accuracyM: c.accuracy,
+    // 0 ou absente : le récepteur ne sait pas. Ne pas la prendre pour une précision parfaite.
+    accuracyM: c.accuracy > 0 ? c.accuracy : UNKNOWN_ACCURACY_M,
     at: p.timestamp,
     headingDeg: valid(c.course === undefined ? c.heading : c.course),
     speedMps: valid(c.speed),
@@ -75,7 +77,8 @@ export class CapacitorLocation extends LocationPort {
       const p = await Geolocation.getCurrentPosition({
         enableHighAccuracy: true,
         timeout: timeoutMs,
-        maximumAge: 30_000,
+        // 30 s auparavant : en voiture, la position pouvait dater de 400 m.
+        maximumAge: 5000,
       });
       return toPosition(p);
     } catch (e) {

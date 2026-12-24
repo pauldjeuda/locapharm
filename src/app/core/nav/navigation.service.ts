@@ -7,12 +7,12 @@ import { LogService } from '../system/log.service';
 import { NowService } from '../system/now.service';
 import { SettingsService } from '../system/settings.service';
 import { CompassService } from './compass.service';
-import { NavigationEngine, type Fix, type NavState } from './engine';
-import { maneuverInstruction } from './instructions';
+import { NavigationEngine, type NavState } from './engine';
+import { PlanOrigin } from './plan-origin';
+import { spokenInstruction } from './instructions';
 import { bearingDeg, distM } from './geom';
 import { straightLine, type LngLat, type Route, type TravelMode } from './route';
 import { RoutingService, type Plan } from './routing.service';
-import { spokenDistance } from './format';
 import { ScreenWake } from './screen-wake';
 import { VoiceService } from './voice.service';
 
@@ -76,6 +76,7 @@ export class NavigationService {
   readonly consented = signal(localStorage.getItem(CONSENT_KEY) === '1');
 
   private engine: NavigationEngine | undefined;
+  private readonly origin = new PlanOrigin();
   private lastReroute = 0;
   private failures = 0;
   private readonly wake = new ScreenWake();
@@ -92,6 +93,11 @@ export class NavigationService {
       const p = this.loc.position();
       const c = this.compass.heading();
       if (p && this.phase() === 'navigating') untracked(() => this.onPosition(p, c));
+    });
+    // Aperçu : si l'on a bougé, ou si la première position était mauvaise, l'itinéraire affiché part du mauvais endroit.
+    effect(() => {
+      const p = this.loc.position();
+      if (p && this.phase() === 'preview' && this.origin.outdated(p)) untracked(() => void this.calculate(true));
     });
   }
 
@@ -114,6 +120,8 @@ export class NavigationService {
       await this.loc.locate();
       for (let i = 0; i < 16 && !this.loc.position(); i++) await new Promise((r) => setTimeout(r, 500));
     }
+    // Position grossière (antenne-relais) : laisser 4 s au GPS, sinon l'itinéraire partirait du mauvais quartier.
+    for (let i = 0; i < 8 && (this.loc.imprecision() ?? 0) > 0; i++) await new Promise((r) => setTimeout(r, 500));
     // L'écran a pu être quitté, ou une autre pharmacie choisie, pendant l'attente.
     if (this.dest()?.lpId !== p.lpId) return;
     if (!this.loc.position()) {
@@ -125,7 +133,8 @@ export class NavigationService {
     else this.phase.set('preview');
   }
 
-  async calculate(): Promise<void> {
+  /** `refresh` : mise à jour discrète de l'aperçu, sans changer le mode choisi. */
+  async calculate(refresh = false): Promise<void> {
     const from = this.startPoint();
     const d = this.dest();
     if (!from || !d) {
@@ -133,17 +142,25 @@ export class NavigationService {
       return;
     }
     const to: LngLat = [d.lon, d.lat];
-    this.phase.set('planning');
-    this.errorKey.set(null);
-    this.straight.set(false);
+    this.origin.set(from);
+    if (!refresh) this.phase.set('planning');
+    if (!refresh) {
+      this.errorKey.set(null);
+      this.straight.set(false);
+    }
     try {
       const plan = await this.routing.plan(from, to);
+      if (this.phase() !== 'planning' && this.phase() !== 'preview') return;
       this.plan.set(plan);
+      this.straight.set(false);
+      this.errorKey.set(null);
       this.alt.set(0);
+      if (refresh && plan[this.mode()]) return;
       const short = straightLine(from, to, 'foot').distanceM < 1200;
       this.mode.set(short && plan.foot ? 'foot' : plan.car ? 'car' : 'foot');
     } catch (e) {
       if (e instanceof AppError && e.code === 'CANCELLED') return;
+      if (refresh) return;
       this.log.warn(`itinéraire : ${e instanceof Error ? e.message : 'inconnu'}`);
       this.plan.set({
         foot: [straightLine(from, to, 'foot')],
@@ -237,15 +254,7 @@ export class NavigationService {
     this.lastFed = p;
     this.fixAt = p.at;
     this.receivedAt = this.now.now();
-    const fix: Fix = {
-      lat: p.lat,
-      lon: p.lon,
-      accuracyM: p.accuracyM,
-      at: p.at,
-      headingDeg: p.headingDeg ?? null,
-      speedMps: p.speedMps ?? null,
-    };
-    const s = e.update(fix, compass);
+    const s = e.update(p, compass);
     this.state.set(s);
     if (s.announce && !this.headingOnly()) this.speakStep(e.route, s.announce.stepIndex, s.distToNextM);
     if (s.phase === 'arrived') {
@@ -290,15 +299,8 @@ export class NavigationService {
   private speakStep(route: Route, index: number, atM: number): void {
     const step = route.steps[index];
     if (!step) return;
-    const ins = maneuverInstruction(step);
-    let text = this.t.translate(ins.key, ins.params);
-    if (step.name && step.kind !== 'arrive') text += ` ${this.t.translate('nav.onStreet', { name: step.name })}`;
     this.spoken = true;
-    const { units, lang } = this.settings.all();
-    const d = spokenDistance(atM, units, lang);
-    this.voice.speak(
-      atM <= 30 ? text : this.t.translate('nav.speak', { dist: this.t.translate(d.key, { n: d.n }), text }),
-    );
+    this.voice.speak(spokenInstruction(step, atM, this.settings.all(), (k, p) => this.t.translate(k, p)));
   }
 
   private endGuidance(keepState = true): void {
@@ -326,6 +328,7 @@ export class NavigationService {
     this.headingOnly.set(false);
     this.lastFed = null;
     this.fixAt = 0;
+    this.origin.set(null);
   }
 
   private async beginTracking(): Promise<void> {

@@ -122,7 +122,6 @@
     "sheet": "Liste des pharmacies",
     "seeOthers": "Voir les autres ({{count}})",
     "locating": "Localisation en cours…",
-    "lowAccuracy": "Précision faible",
     "outOfCoverage": "Vous êtes hors de Douala et Yaoundé. Choisissez une ville.",
     "tilesDown": "Carte indisponible : la liste reste utilisable.",
     "source": "Données mises à jour le {{date}}",
@@ -570,7 +569,9 @@
       "roundaboutNoExit": "Entrez dans le rond-point",
       "forkLeft": "Serrez à gauche",
       "forkRight": "Serrez à droite",
-      "forkStraight": "Restez au centre"
+      "forkStraight": "Restez au centre",
+      "roundaboutFirst": "Au rond-point, prenez la première sortie",
+      "roundaboutExit": "Sortez du rond-point"
     },
     "s": {
       "straight": "Continuez tout droit",
@@ -607,6 +608,7 @@
     "voiceMi": "{{n}} miles",
     "voiceMi1": "{{n}} mile",
     "voiceFt": "{{n}} pieds",
-    "voiceFt1": "{{n}} pied"
+    "voiceFt1": "{{n}} pied",
+    "imprecise": "Position imprécise (± {{dist}}) : les distances affichées sont approximatives."
   }
 }

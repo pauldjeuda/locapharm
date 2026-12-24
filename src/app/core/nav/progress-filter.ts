@@ -12,7 +12,8 @@ export class ProgressFilter {
   private variance = Infinity;
   /** Première position reçue avec une vitesse nulle */
   private still: Fix | null = null;
-  private trusted = false;
+  /** Vitesse mesurée par le récepteur, et non déduite de deux positions imprécises */
+  trusted = false;
 
   /** Vitesse en m/s : celle du récepteur, sinon déduite du déplacement. */
   speed(prev: Fix | null, fix: Fix, shiftM: number): number {

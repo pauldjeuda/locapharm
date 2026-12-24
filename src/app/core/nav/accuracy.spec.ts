@@ -151,6 +151,14 @@ describe('avancement', () => {
     expect(e.current.alongM).toBeCloseTo(600, 0);
   });
 
+  it('vitesse non mesurée par le téléphone : jamais utilisée pour avancer sans nouvelle position', () => {
+    const e = new NavigationEngine(STRAIGHT);
+    const fixes = traceAlong(STRAIGHT, { speedMps: 10, toM: 300 }).map((f) => ({ ...f, speedMps: null }));
+    fixes.forEach((f) => e.update(f));
+    expect(e.current.leadMps).toBe(0);
+    expect(e.tick((fixes.at(-1) as Fix).at + 5000).alongM).toBeCloseTo(300, 0);
+  });
+
   it('flèche : alignée sur la nouvelle rue 2 s après un virage à angle droit', () => {
     const r = walk([90, 200], [180, 200]);
     const e = new NavigationEngine(r);

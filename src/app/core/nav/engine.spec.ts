@@ -183,13 +183,13 @@ describe('NavigationEngine : scénarios du simulateur', () => {
     expect(e.current.phase).toBe('arrived');
   });
 
-  it('sortie de route de 120 m : détectée après 3 positions et 5 s', () => {
+  it('saut soudain de 120 m qui persiste : tenu pour douteux, puis confirmé en 15 s environ', () => {
     const route = makeRoute('car');
     const base = traceAlong(route, { speedMps: 10, toM: 500 });
     const states = run(route, deviate(base, 20, 40, 120));
     const first = states.findIndex((s) => s.phase === 'offRoute');
     expect(first).toBeGreaterThanOrEqual(22);
-    expect(first).toBeLessThanOrEqual(30);
+    expect(first).toBeLessThanOrEqual(37);
   });
 
   it('écart bref de 2 positions : pas de recalcul', () => {

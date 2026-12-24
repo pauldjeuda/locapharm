@@ -78,6 +78,10 @@
         </button></lp-banner
       >
     </div>
+    } @else if (loc.imprecision(); as m) {
+    <div class="pointer-events-auto px-5">
+      <lp-banner tone="warning">{{ 'nav.imprecise' | transloco: { dist: (m | lpDistance) } }}</lp-banner>
+    </div>
     } @if (mapFailed()) {
     <div class="pointer-events-auto px-5"><lp-banner tone="info">{{ 'map.tilesDown' | transloco }}</lp-banner></div>
     }

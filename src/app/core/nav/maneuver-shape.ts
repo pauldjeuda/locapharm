@@ -13,6 +13,8 @@ export function maneuverShape(step: Pick<RouteStep, 'kind' | 'side'>): { shape: 
       return { shape: 'depart', mirrored: false };
     case 'roundabout':
       return { shape: 'roundabout', mirrored: false };
+    case 'roundaboutExit':
+      return { shape: 'slight', mirrored: false };
     case 'uturn':
       return { shape: 'uturn', mirrored: true };
     case 'merge':

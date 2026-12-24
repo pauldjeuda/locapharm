@@ -14,6 +14,7 @@ export interface RouteUser {
   headingDeg: number | null;
   /** Avancement sur le tracé ; null ou absent : position brute. */
   alongM?: number | null;
+  leadMps?: number;
 }
 
 interface View {

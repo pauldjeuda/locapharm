@@ -17,4 +17,5 @@ describe('toPosition', () => {
   it('navigateur : cap standard', () => expect(pos({ heading: 45 }).headingDeg).toBe(45));
   it('vitesse et cap négatifs (iOS : inconnus) : jamais affichés', () =>
     expect(pos({ course: -1, speed: -1 })).toMatchObject({ headingDeg: null, speedMps: null }));
+  it('précision absente (0) : jamais prise pour parfaite', () => expect(pos({ accuracy: 0 }).accuracyM).toBe(50));
 });

@@ -31,12 +31,16 @@ export class PharmacyIndex {
       lon,
       lat,
       maxResults,
-      radiusKm,
+      // La bibliothèque compte sur une sphère : marge de 1 %, puis tri et rayon exacts ci-dessous.
+      radiusKm * 1.01,
       predicate ? (i: number) => predicate(this.items[i] as Pharmacy) : undefined,
     );
-    return ids.map((i: number) => {
-      const p = this.items[i] as Pharmacy;
-      return { item: p, distanceM: haversineM(lat, lon, p.lat, p.lon) };
-    });
+    return ids
+      .map((i: number) => {
+        const p = this.items[i] as Pharmacy;
+        return { item: p, distanceM: haversineM(lat, lon, p.lat, p.lon) };
+      })
+      .filter((x) => x.distanceM <= radiusKm * 1000)
+      .sort((a, b) => a.distanceM - b.distanceM);
   }
 }

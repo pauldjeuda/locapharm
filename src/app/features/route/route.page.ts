@@ -82,6 +82,11 @@ export class RoutePage {
     const p = this.loc.position();
     return p ? { lat: p.lat, lon: p.lon, accuracyM: p.accuracyM, headingDeg: p.headingDeg ?? null } : null;
   });
+  /** « ± 800 m » : annoncé plutôt que de laisser croire à un départ exact. */
+  protected readonly imprecision = computed(() => {
+    const m = this.loc.imprecision();
+    return m === null ? null : this.distance(m);
+  });
   private asked = false;
 
   constructor() {
@@ -127,7 +132,7 @@ export class RoutePage {
   }
 
   protected eta(r: Route): string {
-    return etaClock(this.now.now(), r.durationS);
+    return etaClock((this.now.now$(), this.now.now()), r.durationS);
   }
 
   protected async askConsent(): Promise<void> {

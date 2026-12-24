@@ -1,6 +1,8 @@
 import { angleDiff, bearingDeg, distM, lerpAngle, pointAlong } from './geom';
 import { remainingSeconds } from './estimate';
 import type { LngLat, Route, TravelMode } from './route';
+import { JumpGuard } from './jump-guard';
+import { LeavingWatch } from './leaving-watch';
 import { ProgressFilter } from './progress-filter';
 import { matchRoute } from './route-matcher';
 
@@ -39,10 +41,16 @@ export interface NavState {
   distToNextM: number;
   /** Écart au tracé en mètres */
   offsetM: number;
+  /** Position assez proche du tracé pour y être affichée ; sinon on montre la position brute. */
+  onStreet: boolean;
+  /** Position à afficher : sur la rue suivie, sinon position mesurée (ou estimée pendant un rebond du signal). */
+  shown: LngLat;
   gpsWeak: boolean;
   headingDeg: number;
   /** Vitesse en m/s ; null si inconnue (récepteur silencieux) */
   speedMps: number | null;
+  /** Vitesse utilisable pour devancer la prochaine position ; 0 si elle n'est pas mesurée */
+  leadMps: number;
   /** Consigne vocale à émettre maintenant, une seule fois */
   announce: Announcement | null;
   /** Dernière position acceptée */
@@ -64,6 +72,8 @@ const MAX_ACCURACY_M = 100;
 const MAX_SPEED_MPS = 70;
 const WRONG_WAY_M = 30;
 const PASSED_M = 20;
+/** Au-delà, la flèche quitte le tracé et montre la position réelle. */
+const SNAP_M = 18;
 const WEAK_ACCURACY_M = 50;
 const WEAK_SILENCE_MS = 8000;
 const COMPASS_SPEED_MPS = 1.5;
@@ -86,6 +96,7 @@ export const thresholdsFor = (mode: TravelMode): readonly number[] => THRESHOLDS
 export class NavigationEngine {
   private seg = 0;
   private next = 0;
+  private onStreet = true;
   private along = 0;
   private last: Fix | null = null;
   private lastAt = 0;
@@ -98,6 +109,8 @@ export class NavigationEngine {
   /** Point le plus avancé atteint : repère un trajet pris à contresens. */
   private peak = 0;
   private readonly filter = new ProgressFilter();
+  private readonly guard = new JumpGuard();
+  private readonly leaving: LeavingWatch;
   /** Longueur géométrique du tracé : seule référence cohérente avec la progression (celle annoncée par le service diffère). */
   private readonly totalM: number;
   private readonly announced = new Set<string>();
@@ -109,6 +122,7 @@ export class NavigationEngine {
     opts: EngineOptions = {},
   ) {
     this.opts = { offRouteMinM: 40, offRouteCount: 3, offRouteMs: 5000, dest: null, ...opts };
+    this.leaving = new LeavingWatch(route);
     this.totalM = route.cum[route.cum.length - 1] ?? route.distanceM;
     this.heading = route.coords.length > 1 ? bearingDeg(route.coords[0] as LngLat, route.coords[1] as LngLat) : 0;
     this.state = this.build('navigating', route.coords[0] as LngLat, 0, 0, false, null, true);
@@ -137,12 +151,27 @@ export class NavigationEngine {
     const from: LngLat | null = prev && [prev.lon, prev.lat];
     const dt = prev ? (fix.at - prev.at) / 1000 : 0;
     const shift = from ? distM(from, p) : 0;
+    const before = this.lastSpeed;
     const speed = this.filter.speed(prev, fix, shift);
     this.lastSpeed = speed;
     const moving = speed > COMPASS_SPEED_MPS;
     // Direction du déplacement : cap GPS, sinon déduite de deux positions assez éloignées pour être fiable.
     const gps = fix.headingDeg != null && Number.isFinite(fix.headingDeg) ? fix.headingDeg : null;
     const course = !moving ? null : (gps ?? (from && shift > Math.max(5, fix.accuracyM) ? bearingDeg(from, p) : null));
+
+    const expected = Math.min(this.totalM, this.along + speed * dt);
+    const steadySpeed = fix.speedMps == null ? before : speed;
+    if (
+      this.guard.suspect(
+        prev,
+        fix,
+        steadySpeed,
+        gps === null ? null : course,
+        distM(p, pointAlong(this.route, expected)),
+      )
+    ) {
+      return this.hold(expected, fix.at);
+    }
 
     const movedM = Math.max(shift, speed * dt);
     const m = matchRoute(this.route, p, { along: this.along, movedM, accuracyM: fix.accuracyM, courseDeg: course });
@@ -173,10 +202,13 @@ export class NavigationEngine {
       this.offCount = 0;
       this.offSince = null;
     }
+    const away = moving || speed > 0.5 ? this.leaving.check(d, speed * dt, fix.accuracyM, course, this.along) : false;
     const off =
-      this.offCount >= this.opts.offRouteCount &&
-      this.offSince !== null &&
-      fix.at - this.offSince >= this.opts.offRouteMs;
+      away ||
+      (this.offCount >= this.opts.offRouteCount &&
+        this.offSince !== null &&
+        fix.at - this.offSince >= this.opts.offRouteMs);
+    this.onStreet = !off && d <= Math.max(SNAP_M, fix.accuracyM * 1.3);
 
     const remaining = Math.max(0, this.totalM - this.along);
     const arrivalR = fix.accuracyM > WEAK_ACCURACY_M ? 50 : 30;
@@ -222,6 +254,12 @@ export class NavigationEngine {
       this.state = { ...this.state, phase: 'arrived', announce: null };
       return this.state;
     }
+    // Position jugée douteuse puis silence, sans rouler : le récepteur se tait parce qu'on est arrêté, elle était donc juste.
+    const still = this.lastSpeed < 0.5 || !this.filter.trusted;
+    if (this.last && this.guard.ref && still && now - this.lastAt >= ARRIVAL_DWELL_MS) {
+      this.guard.clear();
+      return this.update({ ...this.last, at: now, speedMps: 0 });
+    }
     if (this.last && now - this.lastAt > WEAK_SILENCE_MS && !this.state.gpsWeak) {
       this.state = { ...this.state, gpsWeak: true, speedMps: null, announce: null };
     }
@@ -231,7 +269,8 @@ export class NavigationEngine {
   private extrapolate(silenceMs: number): NavState {
     const s = this.state;
     if (!this.last || silenceMs < EXTRAPOLATE_AFTER_MS || s.phase !== 'navigating' || this.offCount > 0) return s;
-    if (this.lastSpeed < 0.5) return s;
+    // Une vitesse déduite des positions est trop incertaine pour faire avancer sans nouvelle position.
+    if (this.lastSpeed < 0.5 || !this.filter.trusted) return s;
     const turn = this.route.steps[this.nextIndex(this.along)]?.startAlongM ?? this.totalM;
     // Un mètre avant : la consigne du virage reste affichée tant qu'il n'est pas confirmé.
     const ahead = (this.lastSpeed * Math.min(silenceMs, EXTRAPOLATE_MAX_MS)) / 1000;
@@ -256,6 +295,21 @@ export class NavigationEngine {
   private reachable(a: Fix, b: Fix): boolean {
     const gap = distM([a.lon, a.lat], [b.lon, b.lat]) - a.accuracyM - b.accuracyM;
     return gap / ((b.at - a.at) / 1000) <= MAX_SPEED_MPS;
+  }
+
+  /**
+   * Position aberrante : on avance à la vitesse mesurée, en signalant le GPS faible, sans conclure ni sortie ni arrivée. Le
+   * temps passé compte tout de même : si le saut se confirme, la sortie de route est immédiate.
+   */
+  private hold(along: number, at: number): NavState {
+    this.leaving.reset();
+    this.offCount++;
+    this.offSince ??= at;
+    if (this.onStreet) this.along = along;
+    const a = this.along;
+    const announce = this.onStreet ? this.announcement(a) : null;
+    this.state = this.build('navigating', pointAlong(this.route, a), a, 0, true, announce, true);
+    return this.state;
   }
 
   private routeBearing(): number {
@@ -313,9 +367,12 @@ export class NavigationEngine {
       nextStep: next,
       distToNextM: nextStep ? Math.max(0, nextStep.startAlongM - along) : 0,
       offsetM: offset,
+      onStreet: this.onStreet,
+      shown: this.onStreet || !this.last ? snapped : (this.guard.ref ?? [this.last.lon, this.last.lat]),
       gpsWeak: weak,
       headingDeg: this.heading,
       speedMps: this.last ? this.lastSpeed : null,
+      leadMps: this.filter.trusted && this.onStreet ? this.lastSpeed : 0,
       announce,
       fixAccepted: accepted,
     };

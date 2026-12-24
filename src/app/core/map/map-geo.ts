@@ -1,4 +1,5 @@
 import type { Feature, FeatureCollection, Point, Polygon } from 'geojson';
+import { offsetPoint } from '../nav/geom';
 import type { ListItem } from '../proximity/select';
 
 /** Fonctions pures de la carte : GeoJSON des pharmacies, cercle de précision, style sombre dérivé. */
@@ -21,11 +22,8 @@ export function pharmaciesGeoJson(
 /** Disque de précision autour d'un point (rayon en mètres), approximé par un polygone. */
 export function circlePolygon(lat: number, lon: number, radiusM: number, steps = 48): Feature<Polygon> {
   const coords: [number, number][] = [];
-  const dLat = radiusM / 111_320;
-  const dLon = radiusM / (111_320 * Math.cos((lat * Math.PI) / 180));
   for (let i = 0; i <= steps; i++) {
-    const a = (i / steps) * 2 * Math.PI;
-    coords.push([lon + dLon * Math.cos(a), lat + dLat * Math.sin(a)]);
+    coords.push(offsetPoint([lon, lat], (i / steps) * 360, radiusM));
   }
   return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [coords] } };
 }

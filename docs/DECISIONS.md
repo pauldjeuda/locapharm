@@ -170,3 +170,13 @@ Causes des échecs et corrections : (1) les Mac arm64 de GitHub étaient saturé
 - **Destination** envoyée au service d'itinéraire sans arrondi (adresse publique). Le départ reste arrondi à environ 11 m (vie privée).
 - **Limite** : la précision finale est celle du GPS du téléphone et de la carte OpenStreetMap. À valider sur la route.
 - **Seconde passe** (1 350 trajets aléatoires, GPS à dérive lente, arrêts, coupures) : un virage passé ne revient plus ; avancement presque immobile à l'arrêt ; en véhicule, s'arrêter près de la pharmacie alors qu'il reste plus de 200 m de trajet ne conclut plus à l'arrivée. L'erreur restante est celle du GPS.
+
+## D-025 — Fausses alertes et fausses localisations
+
+- **Localisations** (`position-filter.ts`) : une position grossière (antenne-relais, Wi-Fi), plus ancienne, impossible à atteindre ou « 0, 0 » ne remplace plus une bonne position récente. Au-delà de 100 m d'incertitude, la carte et l'aperçu l'annoncent.
+- **Rebonds du signal** (`jump-guard.ts`) : un saut que la vitesse n'explique pas est ignoré 15 s au plus, avec « GPS faible ». Simulation (600 trajets par cas) : fausses sorties de route de 460 à 0 à pied, de 55 à 0 en voiture.
+- **Mauvaise rue** (`leaving-watch.ts`) : détectée quand l'écart grandit aussi vite que l'on avance, en 3 s environ en véhicule (10 s avant). La flèche quitte alors le tracé pour la position réelle. Complète la règle des 40 m et 5 s du PLAN § 10.2.
+- **Vitesse** : seule une vitesse mesurée par le récepteur fait avancer la flèche entre deux positions.
+- **Consignes** : « continue » et « new name » avec un vrai virage donnent un virage ; sortie de rond-point et petit rond-point distingués ; « première sortie ».
+- **Aperçu** : recalculé si l'on s'est déplacé de plus de 80 m ; 4 s laissées au GPS si la première position est grossière.
+- `e2e/full-trip.spec.ts` compare chaque valeur affichée à une valeur calculée à part, tous les 40 m d'un trajet.

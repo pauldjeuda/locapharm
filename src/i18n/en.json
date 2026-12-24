@@ -122,7 +122,6 @@
     "sheet": "Pharmacy list",
     "seeOthers": "See the others ({{count}})",
     "locating": "Locating…",
-    "lowAccuracy": "Low accuracy",
     "outOfCoverage": "You are outside Douala and Yaoundé. Pick a city.",
     "tilesDown": "Map unavailable: the list still works.",
     "source": "Data updated {{date}}",
@@ -570,7 +569,9 @@
       "roundaboutNoExit": "Enter the roundabout",
       "forkLeft": "Keep left",
       "forkRight": "Keep right",
-      "forkStraight": "Stay in the middle"
+      "forkStraight": "Stay in the middle",
+      "roundaboutFirst": "At the roundabout, take the first exit",
+      "roundaboutExit": "Leave the roundabout"
     },
     "s": {
       "straight": "Continue straight",
@@ -607,6 +608,7 @@
     "voiceMi": "{{n}} miles",
     "voiceMi1": "{{n}} mile",
     "voiceFt": "{{n}} feet",
-    "voiceFt1": "{{n}} foot"
+    "voiceFt1": "{{n}} foot",
+    "imprecise": "Your position is imprecise (± {{dist}}): the distances shown are approximate."
   }
 }

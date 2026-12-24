@@ -112,13 +112,14 @@ export class NavigatePage {
     const p = this.loc.position();
     if (!p) return null;
     // La position affichée est accrochée au tracé tant qu'on est dessus ; sinon la position brute.
-    const on = s && s.phase === 'navigating' && !this.nav.headingOnly();
+    const on = s && s.phase === 'navigating' && s.onStreet && !this.nav.headingOnly();
     return {
-      lat: on ? s.snapped[1] : p.lat,
-      lon: on ? s.snapped[0] : p.lon,
+      lat: s && !this.nav.headingOnly() ? s.shown[1] : p.lat,
+      lon: s && !this.nav.headingOnly() ? s.shown[0] : p.lon,
       accuracyM: p.accuracyM,
       headingDeg: s ? s.headingDeg : (p.headingDeg ?? null),
       alongM: on ? s.alongM : null,
+      leadMps: s?.leadMps ?? 0,
     };
   });
   protected readonly eco = inject(EcoService).active;
