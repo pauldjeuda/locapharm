@@ -4,10 +4,10 @@ name: ios-ipa
 on:
   workflow_dispatch:
   push:
-    branches: ['fix/**']
-    paths: ['ios/**', 'capacitor.config.ts', '.github/workflows/ios-ipa.yml']
+    branches: [main, 'claude/**', 'fix/**']
+    paths: ['ios/**', 'src/**', 'public/**', 'package*.json', 'capacitor.config.ts', '.github/workflows/ios-ipa.yml']
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: ios-ipa-${{ github.ref }}
   cancel-in-progress: true
@@ -51,6 +51,14 @@ jobs:
           path: out/Locapharm-iPhone.ipa
           if-no-files-found: error
           retention-days: 30
+      - name: Ajouter l'IPA à la release de l'APK
+        # Comme pour l'APK : une branche de correctif est compilée mais ne remplace jamais le fichier des testeurs.
+        if: ${{ !startsWith(github.ref_name, 'fix/') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view apk-latest >/dev/null 2>&1 || gh release create apk-latest --latest --target "$GITHUB_SHA" --title "Locapharm (dernier APK)" --notes "Locapharm"
+          gh release upload apk-latest out/Locapharm-iPhone.ipa --clobber
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
