@@ -14,13 +14,13 @@ import { FixClock } from './fix-clock';
 import { GuidanceSpeaker } from './guidance-speaker';
 import { directTo, isNear } from './direct';
 import { straightLine, straightPlan, type LngLat, type Route, type TravelMode } from './route';
+import { RoutingConsent } from './routing-consent';
 import { RerouteBudget } from './reroute-budget';
 import { RoutingService, type Plan } from './routing.service';
 import { settlePosition } from './settle-position';
 import { ScreenWake } from './screen-wake';
 
 export type NavPhase = 'idle' | 'planning' | 'preview' | 'navigating' | 'arrived';
-const CONSENT_KEY = 'lp.routeConsent';
 
 /**
  * Orchestration : itinéraire depuis la position réelle jusqu'à la pharmacie choisie, puis guidage en temps réel.
@@ -63,7 +63,8 @@ export class NavigationService {
   readonly direct = computed(() => directTo(this.startPoint(), this.dest()));
   /** Assez près pour confirmer l'arrivée à la main (GPS imprécis, entrée en retrait). */
   readonly near = computed(() => isNear(this.direct(), this.loc.position()?.accuracyM ?? 0));
-  readonly consented = signal(localStorage.getItem(CONSENT_KEY) === '1');
+  private readonly agreement = inject(RoutingConsent);
+  readonly consented = this.agreement.given;
 
   private engine: NavigationEngine | undefined;
   private readonly origin = new PlanOrigin();
@@ -87,8 +88,7 @@ export class NavigationService {
   }
 
   consent(): void {
-    localStorage.setItem(CONSENT_KEY, '1');
-    this.consented.set(true);
+    this.agreement.set(true);
   }
 
   /** Ouvre l'aperçu pour une pharmacie : démarre le suivi et attend la position (8 s au plus). */
@@ -98,6 +98,8 @@ export class NavigationService {
       this.reset();
       this.dest.set(p);
     }
+    // Seul moment où la position précise est nécessaire (D-029).
+    await this.loc.askPrecise();
     await this.beginTracking();
     void this.loc.setFine(true);
     this.speaker.voice.prepare();

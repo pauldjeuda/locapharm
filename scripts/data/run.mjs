@@ -4,7 +4,9 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { fromOsm, fromOverture } from './lib/sources.mjs';
 import { missingFromSources, reconcile } from './lib/match.mjs';
 import { applyOverrides } from './lib/overrides.mjs';
-import { dropGuard, validateDuty, validatePharmacies } from './lib/validate-lib.mjs';
+import { applyQuarantine, quarantineMarkdown } from './lib/quarantine.mjs';
+import { parse } from 'yaml';
+import { checkApp, dropGuard, validateDuty, validatePharmacies } from './lib/validate-lib.mjs';
 import { buildPublication } from './lib/publish-lib.mjs';
 import { coverageMarkdown, reviewCsv } from './lib/coverage.mjs';
 
@@ -43,10 +45,13 @@ let {
   review,
 } = records.length ? reconcile(records, registry, { now: now.getTime() }) : { pharmacies: [], registry, review: [] };
 
+// Fiches en attente : elles ne sont plus publiées, leur contenu est relu ici pour pouvoir être remises en ligne.
+const heldBefore = read('data/held.json', { held: [] }).held.map((h) => h.pharmacy);
 // Une fiche absente de la collecte n'est pas supprimée : elle est conservée et marquée pour revue.
-const previousPharmacies = prev
-  ? prev.files.flatMap((f) => read(`data/published/${f.path}`, { pharmacies: [] }).pharmacies ?? [])
-  : [];
+const previousPharmacies = [
+  ...(prev ? prev.files.flatMap((f) => read(`data/published/${f.path}`, { pharmacies: [] }).pharmacies ?? []) : []),
+  ...heldBefore,
+].sort((a, b) => a.lpId.localeCompare(b.lpId));
 const gone = new Set(missingFromSources(newRegistry, pharmacies));
 const kept = previousPharmacies.filter((p) => gone.has(p.lpId));
 pharmacies = records.length ? [...pharmacies, ...kept] : previousPharmacies;
@@ -57,7 +62,9 @@ const overrideTexts = existsSync('data/overrides')
       .map((f) => readFileSync(`data/overrides/${f}`, 'utf8'))
   : [];
 const ov = applyOverrides(pharmacies, overrideTexts);
-const v = validatePharmacies(ov.pharmacies);
+const decisions = existsSync('data/quarantine.yml') ? parse(readFileSync('data/quarantine.yml', 'utf8')) : {};
+const q = applyQuarantine(ov.pharmacies, { hold: decisions.hold ?? [], release: decisions.release ?? [] });
+const v = validatePharmacies(q.published);
 
 // Gardes : uniquement des dépôts avec autorisation (data/duty/inbox/*.json).
 const duty = { coverages: [], duties: [] };
@@ -74,7 +81,11 @@ for (const f of inbox) {
   }
 }
 
-const errors = [...ov.errors, ...v.errors, ...dutyErrors];
+// Arrêt à distance, version minimale et message : décidés dans data/app.json.
+const app = read('data/app.json', { minSupported: '1.0.0', disabled: [], notice: null });
+const appErrors = checkApp(app);
+
+const errors = [...appErrors, ...ov.errors, ...q.errors, ...v.errors, ...dutyErrors];
 const counts = {};
 for (const p of v.pharmacies) counts[p.city] = (counts[p.city] ?? 0) + 1;
 const drops = dropGuard(previousCounts, counts);
@@ -87,7 +98,10 @@ if (errors.length || drops.length) {
   process.exit(1);
 }
 for (const w of v.warnings) console.warn(`avertissement : ${w}`);
-writeFileSync('data/review.csv', reviewCsv(review));
+if (records.length) writeFileSync('data/review.csv', reviewCsv(review));
+const reviewCount = records.length
+  ? review.length
+  : readFileSync('data/review.csv', 'utf8').trim().split('\n').length - 1;
 
 const holidays = read('data/holidays.json', { years: {} });
 const emergency = read('data/emergency.json', { numbers: [] });
@@ -100,10 +114,10 @@ const { files, manifest } = buildPublication({
   generatedAt: now.toISOString(),
   version: now.toISOString().slice(0, 16).replace(/[-:T]/g, ''),
   app: {
-    minSupported: '1.0.0',
+    minSupported: app.minSupported,
     latest: pkg.version,
-    disabled: [],
-    ...(prev?.app?.notice ? { notice: prev.app.notice } : {}),
+    disabled: app.disabled,
+    ...(app.notice ? { notice: app.notice } : {}),
   },
 });
 const out = (dir) => {
@@ -114,7 +128,10 @@ const out = (dir) => {
 };
 out('data/published');
 if (process.argv.includes('--embed')) out('src/assets/data');
+writeFileSync('data/held.json', JSON.stringify({ held: q.held }, null, 2) + '\n');
 const notes = [];
+if (q.held.length)
+  notes.push(`${q.held.length} fiches en attente de vérification, non publiées : \`docs/LIEUX_A_VERIFIER.md\`.`);
 if (!records.length)
   notes.push(
     "Aucune collecte dans data/raw pour cette exécution : les fiches publiées précédemment sont reprises telles quelles. La collecte (Overpass, Overture) s'exécute dans le workflow quotidien « data » ; elle n'est pas joignable depuis l'environnement de développement.",
@@ -127,9 +144,10 @@ writeFileSync(
   coverageMarkdown(v.pharmacies, {
     generatedAt: now.toISOString(),
     coverages: duty.coverages.length,
-    review: review.length,
+    review: reviewCount,
     notes,
   }),
 );
+writeFileSync('docs/LIEUX_A_VERIFIER.md', quarantineMarkdown(q.held, v.pharmacies));
 if (records.length) writeFileSync('data/registry.json', JSON.stringify(newRegistry, null, 2) + '\n');
 console.log(`publié : ${v.pharmacies.length} fiches (${JSON.stringify(counts)}), ${duty.coverages.length} couvertures`);

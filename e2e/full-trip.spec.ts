@@ -49,7 +49,7 @@ async function guide(page: Page): Promise<void> {
       'lp.settings',
       JSON.stringify({ lang: 'fr', onboardingDone: true, termsAcceptedAt: '2026-01-01T00:00:00Z' }),
     );
-    localStorage.setItem('lp.routeConsent', '1');
+    localStorage.setItem('lp.routeConsent', 'routing.openstreetmap.de');
   });
   await page.route(/github\.io/, (r) => r.abort());
   await page.route(/tiles\.openfreemap\.org/, (r) =>

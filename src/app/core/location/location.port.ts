@@ -16,12 +16,15 @@ export interface GeoPosition {
 /** Accès à la localisation (plugin Capacitor sur appareil, navigator.geolocation sur le web). */
 export abstract class LocationPort {
   abstract check(): Promise<PermissionLevel>;
-  abstract request(): Promise<PermissionLevel>;
-  abstract current(timeoutMs?: number): Promise<GeoPosition>;
+  /** `precise` faux : position approximative seulement (Android 12 et plus) ; iOS laisse ce choix à l'utilisateur. */
+  abstract request(precise: boolean): Promise<PermissionLevel>;
+  /** `precise` vrai sans l'autorisation correspondante ferait apparaître la demande d'Android : seulement si elle est acquise. */
+  abstract current(precise: boolean, timeoutMs?: number): Promise<GeoPosition>;
   /** Suivi continu ; renvoie la fonction d'arrêt. Les erreurs ponctuelles sont signalées sans interrompre le suivi. */
   abstract watch(
     onPosition: (p: GeoPosition) => void,
     onError: (e: AppError) => void,
+    precise: boolean,
     intervalMs?: number,
   ): Promise<() => void>;
   /**

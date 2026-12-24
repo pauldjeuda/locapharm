@@ -65,3 +65,7 @@
 ## 2026-12-24 — Départ, voix et fluidité
 
 - Voir D-028. Compilation iOS de `GuidanceVoice.swift` et essai sur téléphone à faire.
+
+## 2026-12-24 — Corrections de l'audit (partie A)
+
+- 18 corrections : voir D-029. 245 fiches publiées (Douala 87, Yaoundé 158), 22 en attente. Compilation native et essai sur téléphone à faire.

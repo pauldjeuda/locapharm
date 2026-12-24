@@ -51,7 +51,7 @@ async function boot(page: Page): Promise<void> {
         'lp.settings',
         JSON.stringify({ lang: 'fr', onboardingDone: true, termsAcceptedAt: '2026-01-01T00:00:00Z' }),
       );
-    localStorage.setItem('lp.routeConsent', '1');
+    localStorage.setItem('lp.routeConsent', 'routing.openstreetmap.de');
     const calls: string[] = [];
     (window as unknown as { calls: string[] }).calls = calls;
     speechSynthesis.speak = (u) => void calls.push(u.text);
@@ -252,7 +252,8 @@ test('le repère glisse : aucune image avec un saut, même entre deux positions 
     };
     f();
   });
-  for (let i = 5; i <= 30; i += 5) await move(context, i);
+  // 11 m toutes les demi-secondes (80 km/h) : à une vitesse impossible, le garde-fou des sauts GPS fausserait la mesure.
+  for (let i = 1; i <= 16; i++) await move(context, i);
   await page.waitForTimeout(2500);
   const xs = await page.evaluate(() => (window as unknown as { xs: number[] }).xs);
   const jumps = xs.slice(1).map((x, i) => Math.abs(x - (xs[i] as number)));

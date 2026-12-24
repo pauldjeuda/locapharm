@@ -19,10 +19,24 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: npm ci
+      # Contrôlé en premier : inutile de compiler vingt minutes pour refuser à la fin.
+      - name: Éditeur et contact obligatoires
+        run: node scripts/ci/gen-env.mjs && git checkout -- src/app/core/config/env.generated.ts
+        env:
+          RELEASE: '1'
+          CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
+          PUBLISHER_NAME: ${{ vars.PUBLISHER_NAME }}
+      - name: Numéro de version (toujours croissant - minutes depuis 1970, comme l'APK de test)
+        run: |
+          NAME="$(node -p "require('./package.json').version")"
+          [ "v$NAME" = "$GITHUB_REF_NAME" ] || { echo "::error::Étiquette $GITHUB_REF_NAME et package.json ($NAME) différents."; exit 1; }
+          echo "VERSION_NAME=$NAME" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$(( $(date +%s) / 60 ))" >> "$GITHUB_ENV"
       - run: npm run verify
       - name: Build de version (échoue si l'éditeur ou le contact manquent)
-        run: RELEASE=1 npm run build
+        run: npm run build:release
         env:
+          RELEASE: '1'
           CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
           PUBLISHER_NAME: ${{ vars.PUBLISHER_NAME }}
       - run: npx cap sync android
@@ -33,15 +47,17 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-      - run: ./gradlew bundleRelease
+      - run: ./gradlew bundlePlayRelease -PlpVersionName=$VERSION_NAME -PlpVersionCode=$VERSION_CODE
         working-directory: android
+      - name: Aucune installation d'APK dans la version Play
+        run: bash scripts/ci/check-play-manifest.sh
       - uses: actions/upload-artifact@v7
         with:
           name: locapharm-aab
-          path: android/app/build/outputs/bundle/release/*.aab
+          path: android/app/build/outputs/bundle/playRelease/*.aab
       - name: Joindre l'AAB à la release GitHub
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes
-          gh release upload "$GITHUB_REF_NAME" android/app/build/outputs/bundle/release/*.aab --clobber
+          gh release upload "$GITHUB_REF_NAME" android/app/build/outputs/bundle/playRelease/*.aab --clobber

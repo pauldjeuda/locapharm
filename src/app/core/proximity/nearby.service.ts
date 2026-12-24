@@ -16,6 +16,8 @@ import {
 } from './select';
 
 const KEY = 'lp.filters';
+/** Part minimale de fiches renseignées pour proposer un filtre d'horaires : en dessous, il cacherait des pharmacies ouvertes. */
+const MIN_HOURS_SHARE = 0.5;
 
 /** Filtres + résultat de proximité partagés par la carte, la liste et la feuille de filtres. */
 @Injectable({ providedIn: 'root' })
@@ -25,7 +27,13 @@ export class NearbyService {
   private readonly now = inject(NowService);
   private readonly settings = inject(SettingsService);
 
-  readonly filters = signal<Filters>(this.read());
+  private readonly chosen = signal<Filters>(this.read());
+  /** Filtres réellement appliqués : un filtre mémorisé qui n'est plus proposé ne doit pas vider la liste en silence. */
+  readonly filters = computed<Filters>(() => {
+    const f = this.chosen();
+    const offered = this.availableStatuses();
+    return f.statuses.every((s) => offered.has(s)) ? f : { ...f, statuses: f.statuses.filter((s) => offered.has(s)) };
+  });
   readonly hours = computed(() => new OsmHoursEvaluator(this.data.isHoliday()));
 
   readonly result = computed(() =>
@@ -47,7 +55,7 @@ export class NearbyService {
 
   /**
    * Puces et filtres proposés : seulement ceux qui ont au moins une fiche dans la ville consultée
-   * (gardes actives, horaires lisibles, horaires 24/7).
+   * (gardes actives), et les horaires seulement si la moitié des fiches au moins en ont de lisibles.
    */
   readonly availableStatuses = computed<ReadonlySet<StatusFilter>>(() => {
     const city = this.loc.city();
@@ -55,12 +63,20 @@ export class NearbyService {
     const d = this.data.data();
     const hours = this.hours();
     const out = new Set<StatusFilter>();
+    let total = 0;
+    let readable = 0;
+    let h24 = false;
     for (const p of this.data.pharmacies()) {
       if (p.city !== city) continue;
-      if (p.openingHours?.replace(/\s/g, '') === '24/7') out.add('h24');
+      total++;
+      if (p.openingHours?.replace(/\s/g, '') === '24/7') h24 = true;
       const s = resolveStatus(p, now, d.coverages, d.duties, hours, this.data.isHoliday());
       if (s?.kind === 'garde') out.add('garde');
-      if (s?.kind === 'ouverte' || s?.kind === 'fermee') out.add('ouverte');
+      if (s?.kind === 'ouverte' || s?.kind === 'fermee') readable++;
+    }
+    if (total > 0 && readable / total >= MIN_HOURS_SHARE) {
+      out.add('ouverte');
+      if (h24) out.add('h24');
     }
     return out;
   });
@@ -84,7 +100,7 @@ export class NearbyService {
     });
     effect(() => {
       try {
-        localStorage.setItem(KEY, JSON.stringify(this.filters()));
+        localStorage.setItem(KEY, JSON.stringify(this.chosen()));
       } catch {
         /* sans importance */
       }
@@ -117,18 +133,18 @@ export class NearbyService {
   }
 
   patch(p: Partial<Filters>): void {
-    this.filters.update((f) => ({ ...f, ...p }));
+    this.chosen.update((f) => ({ ...f, ...p }));
   }
 
   /** Puces : « Toutes » vide la sélection ; les autres s'ajoutent ou se retirent (OU). */
   toggleStatus(s: Filters['statuses'][number]): void {
-    this.filters.update((f) => ({
+    this.chosen.update((f) => ({
       ...f,
       statuses: f.statuses.includes(s) ? f.statuses.filter((x) => x !== s) : [...f.statuses, s],
     }));
   }
 
   reset(): void {
-    this.filters.set({ ...DEFAULT_FILTERS, radiusKm: this.settings.all().radiusKm });
+    this.chosen.set({ ...DEFAULT_FILTERS, radiusKm: this.settings.all().radiusKm });
   }
 }

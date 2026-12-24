@@ -8,7 +8,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        registerPlugin(ApkInstallerPlugin.class);
+        ChannelPlugins.register(this);
         registerPlugin(AppSettingsPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);

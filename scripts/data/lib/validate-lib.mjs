@@ -87,3 +87,20 @@ export function dropGuard(previousCounts, nextCounts, maxDrop = 0.2) {
   }
   return problems;
 }
+
+/** Fonctions que l'application sait couper à distance (src/app/core/system/features.service.ts). */
+export const REMOTE_FEATURES = ['route', 'navigation', 'voice', 'duty', 'update'];
+
+/** data/app.json : une faute de frappe dans un nom ne couperait rien, sans que personne ne s'en aperçoive. */
+export function checkApp(app) {
+  const errors = [];
+  if (!/^\d+\.\d+\.\d+$/.test(app.minSupported ?? '')) errors.push('data/app.json : « minSupported » invalide');
+  if (!Array.isArray(app.disabled)) errors.push('data/app.json : « disabled » doit être une liste');
+  else
+    for (const d of app.disabled)
+      if (!REMOTE_FEATURES.includes(d))
+        errors.push(`data/app.json : fonction inconnue « ${d} » (connues : ${REMOTE_FEATURES.join(', ')})`);
+  if (app.notice && !(app.notice.fr?.trim() && app.notice.en?.trim()))
+    errors.push('data/app.json : « notice » exige un texte « fr » et un texte « en »');
+  return errors;
+}

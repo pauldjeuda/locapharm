@@ -62,11 +62,29 @@ export class LocationService {
     if (this.permission() === 'precise' || this.permission() === 'approximate') void this.locate();
   }
 
+  /** Accueil : la position approximative suffit pour classer les pharmacies. */
   async ask(): Promise<PermissionLevel> {
-    const level = await this.port.request();
+    const level = await this.port.request(false);
     this.permission.set(level);
     if (level === 'precise' || level === 'approximate') void this.locate();
     return level;
+  }
+
+  private preciseAsked = false;
+
+  /** « Y aller » : le guidage a besoin de la position précise. Demandé une fois par session, un refus ne bloque rien. */
+  async askPrecise(again = false): Promise<void> {
+    const now = this.permission();
+    if ((now !== 'approximate' && now !== 'unknown') || (this.preciseAsked && !again)) return;
+    this.preciseAsked = true;
+    this.permission.set(await this.port.request(true));
+    if (this.permission() !== 'precise') return;
+    if (this.stopWatch) await this.restart();
+    await this.locate();
+  }
+
+  private precise(): boolean {
+    return this.permission() !== 'approximate';
   }
 
   private stopWatch: (() => void) | undefined;
@@ -142,7 +160,7 @@ export class LocationService {
       const onError = (e: AppError): void => this.onError(e);
       const stop = guidance && this.wantsLocked() ? await this.port.watchLocked(onFix, onError, this.notice) : null;
       this.locked = stop !== null;
-      this.stopWatch = stop ?? (await this.port.watch(onFix, onError, guidance || fine ? 1000 : 5000));
+      this.stopWatch = stop ?? (await this.port.watch(onFix, onError, this.precise(), guidance || fine ? 1000 : 5000));
       this.tracking.set(true);
     } catch (e) {
       this.error.set(AppError.from(e));
@@ -222,7 +240,10 @@ export class LocationService {
     this.locating.set(true);
     this.error.set(null);
     try {
-      const p = await this.port.current();
+      // Hors guidage, la position approximative suffit : ne pas laisser le système proposer d'emblée la position précise.
+      if (this.permission() === 'unknown') this.permission.set(await this.port.request(false));
+      if (this.permission() === 'denied') throw new AppError('PERMISSION');
+      const p = await this.port.current(this.precise());
       if (this.filter.accept(p, performance.now()) || !this.position()) {
         this.position.set(p);
         this.fixSeen = performance.now();

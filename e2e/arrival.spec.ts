@@ -31,7 +31,7 @@ async function startGuidance(page: Page, s: Scenario): Promise<{ dest: Pt; id: s
         defaultCity: 'douala',
       }),
     );
-    localStorage.setItem('lp.routeConsent', '1');
+    localStorage.setItem('lp.routeConsent', 'routing.openstreetmap.de');
   });
   await page.route(/tiles\.openfreemap\.org|github\.io/, (r) => r.abort());
   let dest: Pt | undefined;

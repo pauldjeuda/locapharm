@@ -20,7 +20,7 @@ test('onboarding puis carte : l’acceptation est obligatoire', async ({ page })
   await expect(page).toHaveURL(/tabs\/map/);
 });
 
-test('les quatre onglets s’ouvrent et aucune erreur non réseau n’apparaît', async ({ page }) => {
+test('les onglets s’ouvrent et aucune erreur non réseau n’apparaît', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() =>
@@ -30,7 +30,9 @@ test('les quatre onglets s’ouvrent et aucune erreur non réseau n’apparaît'
     ),
   );
   await page.goto('/tabs/map');
-  for (const name of ['Gardes', 'Favoris', 'Réglages', 'Carte']) {
+  // Aucune garde autorisée n'est publiée : l'onglet n'existe pas.
+  await expect(page.locator('ion-tab-button')).toHaveCount(3);
+  for (const name of ['Favoris', 'Réglages', 'Carte']) {
     await page.locator('ion-tab-button', { hasText: name }).click();
     await expect(page.locator('ion-tab-button.tab-selected', { hasText: name })).toBeVisible();
   }

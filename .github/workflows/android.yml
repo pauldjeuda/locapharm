@@ -45,15 +45,17 @@ jobs:
       # Trois essais : les dépôts Maven refusent parfois des connexions depuis les runners.
       - run: |
           for i in 1 2 3; do
-            ./gradlew -I ../scripts/ci/maven-mirror.init.gradle assembleRelease lintDebug -PlpVersionName=$VERSION_NAME -PlpVersionCode=$VERSION_CODE && exit 0
+            ./gradlew -I ../scripts/ci/maven-mirror.init.gradle assembleGithubRelease lintGithubDebug assemblePlayDebug lintPlayDebug -PlpVersionName=$VERSION_NAME -PlpVersionCode=$VERSION_CODE && exit 0
             echo "Échec Gradle (essai $i), nouvel essai dans $((i * 40)) s"; sleep $((i * 40))
           done
           exit 1
         working-directory: android
+      - name: Aucune installation d'APK dans la version Play
+        run: bash scripts/ci/check-play-manifest.sh
       - uses: actions/upload-artifact@v7
         with:
           name: locapharm-debug-apk
-          path: android/app/build/outputs/apk/release/*.apk
+          path: android/app/build/outputs/apk/github/release/*.apk
           retention-days: 14
       - name: Publier l'APK de test dans une release GitHub
         # Une branche de correctif est compilée mais ne remplace jamais l'APK des testeurs.
@@ -62,7 +64,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           NAME="locapharm-${VERSION_NAME}-b${VERSION_CODE}.apk"
-          cp android/app/build/outputs/apk/release/app-release.apk "$NAME"
+          cp android/app/build/outputs/apk/github/release/app-github-release.apk "$NAME"
           SUBJECT="$(git log -1 --pretty=%s)"
           NOTES="$(printf 'Locapharm %s (build %s)\n\nDernière modification : %s\n\nInstallation : télécharger le fichier .apk ci-dessous, autoriser les sources inconnues si Android le demande. Ensuite : Réglages > Vérifier la mise à jour.\n\nVersion de test non signée pour la boutique.' "$VERSION_NAME" "$VERSION_CODE" "$SUBJECT")"
           if gh release view apk-latest >/dev/null 2>&1; then

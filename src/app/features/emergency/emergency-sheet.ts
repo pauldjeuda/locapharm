@@ -42,7 +42,7 @@ import { LpSheet } from '../../shared/ui/lp-sheet';
                   <span class="tabular block text-[20px] font-bold leading-6">{{ n.number }}</span>
                 </span>
                 <span
-                  class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-lp-danger text-white"
+                  class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-lp-danger text-white dark:text-[#3A0A06]"
                   aria-hidden="true"
                 >
                   <lp-icon name="call" [size]="22" />

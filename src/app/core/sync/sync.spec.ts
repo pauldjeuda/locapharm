@@ -168,9 +168,30 @@ describe('synchronisation', () => {
     expect(sleeps).toEqual([500, 1000]);
   });
 
+  it('nouvelle version de l’application : ses fiches plus récentes remplacent celles du téléphone', async () => {
+    srv.manifest = srv.manifest.replace('"v1"', '"202612010000"');
+    await svc().sync();
+    const app = await makeServer({ douala: [fx('N1')], yaounde: [] });
+    const text = app.manifest.replace('"v1"', '"202612240000"');
+    const get = async (p: string): Promise<Uint8Array> => app.files.get(p) as Uint8Array;
+    expect(await svc().installEmbedded(text, get)).toBe(true);
+    expect(await repo.countPharmacies()).toBe(1);
+    expect(await svc().isDue()).toBe(true);
+    // Deuxième démarrage : rien à refaire.
+    expect(await svc().installEmbedded(text, get)).toBe(false);
+    // Le serveur, resté sur l'ancien jeu, ne ramène pas les anciennes fiches, mais ses consignes comptent.
+    srv.manifest = srv.manifest.replace('"disabled":[]', '"disabled":["navigation"]');
+    await svc().sync();
+    expect(await repo.countPharmacies()).toBe(1);
+    expect(JSON.parse((await repo.kvGet('manifest')) as string)).toMatchObject({
+      version: '202612240000',
+      app: { disabled: ['navigation'] },
+    });
+  });
+
   it('404 sur le manifeste : en ligne, rien de publié, aucune erreur', async () => {
     srv.failManifest = 404;
-    await expect(svc().sync()).resolves.toMatchObject({ changed: false });
+    await expect(svc().sync()).resolves.toMatchObject({ changed: false, unpublished: true });
     expect(srv.hits.manifest).toBe(1);
   });
 

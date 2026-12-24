@@ -57,7 +57,7 @@
   },
   "disclaimer": {
     "title": "Information indicative",
-    "text": "Information indicative. Les gardes et horaires peuvent changer. Appelez la pharmacie avant de vous déplacer. Cette application ne remplace pas un avis médical.",
+    "text": "Information indicative. Les horaires peuvent changer. Appelez la pharmacie avant de vous déplacer. Cette application ne remplace pas un avis médical.",
     "callFirst": "Appelez avant de vous déplacer"
   },
   "onboarding": {
@@ -69,12 +69,12 @@
     "p2": {
       "tag": "Appel direct",
       "title": "Appelez avant de vous déplacer",
-      "text": "Un toucher pour appeler. Les horaires et les gardes peuvent changer : confirmez toujours par téléphone."
+      "text": "Un toucher pour appeler, quand le numéro est connu. Les horaires peuvent changer : confirmez toujours par téléphone."
     },
     "p3": {
       "tag": "Itinéraire",
-      "title": "Y aller avec votre application de cartes",
-      "text": "Locapharm ouvre Google Maps, Plans ou l'application de votre choix pour vous guider jusqu'à la pharmacie."
+      "title": "Laissez-vous guider jusqu'à la pharmacie",
+      "text": "À pied, à moto ou en voiture, avec des consignes vocales. Vous pouvez aussi ouvrir votre application de cartes habituelle."
     },
     "terms": "J'ai compris que ces informations sont indicatives et j'accepte les conditions d'utilisation.",
     "privacyLink": "Lire la politique de confidentialité",
@@ -83,19 +83,18 @@
   },
   "permission": {
     "title": "Autour de vous, tout de suite",
-    "text": "Votre position sert uniquement à classer les pharmacies par distance. Elle reste sur votre téléphone : l'application ne l'envoie pas à son éditeur.",
+    "text": "Votre position sert à classer les pharmacies par distance. Elle n'est jamais envoyée à l'éditeur. Si vous demandez un itinéraire, votre point de départ est envoyé, avec votre accord, au service {{service}}.",
     "authorize": "Autoriser la localisation",
     "chooseCity": "Choisir ma ville à la place",
-    "badgeLocal": "Reste sur votre téléphone",
+    "badgeLocal": "Jamais envoyée à l'éditeur",
     "badgeNow": "Rayon immédiat",
     "denied": "Localisation refusée",
     "deniedText": "Vous pouvez continuer sans position : choisissez votre ville. Pour l'activer plus tard, ouvrez les réglages de votre téléphone, puis Applications, Locapharm, Autorisations.",
     "openSettings": "Ouvrir les réglages",
     "gpsOff": "Le GPS est coupé",
     "gpsOffText": "Activez la localisation de votre téléphone, ou choisissez votre ville.",
-    "approximate": "Position approximative",
-    "approximateText": "La distance affichée est approximative. Activez la position précise dans les réglages pour plus de précision.",
-    "recheck": "J'ai activé la localisation"
+    "recheck": "J'ai activé la localisation",
+    "usePrecise": "Utiliser ma position précise"
   },
   "map": {
     "layers": "Calques",
@@ -124,7 +123,7 @@
     "locating": "Localisation en cours…",
     "outOfCoverage": "Vous êtes hors de Douala et Yaoundé. Choisissez une ville.",
     "tilesDown": "Carte indisponible : la liste reste utilisable.",
-    "source": "Données mises à jour le {{date}}",
+    "source": "Données du {{date}}",
     "sourceUnknown": "Date des données inconnue",
     "otherBank": "autre rive",
     "usingCity": "Position : centre de {{city}}",
@@ -236,7 +235,8 @@
     "rowServices": "Services",
     "rowVerified": "Dernière vérification",
     "rowNotProvided": "Non renseigné",
-    "infoTitle": "Informations"
+    "infoTitle": "Informations",
+    "sourceLine": "Source : {{source}}, relevé du {{date}}"
   },
   "duty": {
     "unavailable": "Les gardes ne sont pas disponibles pour cette ville.",
@@ -304,7 +304,7 @@
     "ecoOn": "Activé",
     "ecoOff": "Désactivé",
     "data": "Données",
-    "dataDate": "Dernière vérification",
+    "dataDate": "Dernière recherche de mise à jour",
     "dataVersion": "Version des données",
     "dataNever": "Jamais",
     "sync": "Synchroniser maintenant",
@@ -330,7 +330,12 @@
     "ecoStateOn": "activé",
     "ecoStateOff": "désactivé",
     "voice": "Consignes vocales",
-    "voiceHint": "Pendant le guidage, le téléphone annonce les virages."
+    "voiceHint": "Pendant le guidage, le téléphone annonce les virages.",
+    "dataCollected": "Date des données",
+    "syncNothing": "Aucune mise à jour publiée pour l'instant : vos données actuelles sont conservées",
+    "routing": "Itinéraire",
+    "routingConsent": "Calculer l'itinéraire en ligne",
+    "routingConsentHint": "Envoie votre point de départ et la pharmacie choisie à {{service}}. Désactivé : rien n'est envoyé, et l'accord est redemandé au prochain itinéraire."
   },
   "emergency": {
     "title": "Urgences",
@@ -402,7 +407,7 @@
     "ouverte": "Les horaires déclarés (OpenStreetMap) indiquent que la pharmacie est ouverte maintenant.",
     "fermee": "Les horaires déclarés indiquent que la pharmacie est fermée maintenant.",
     "aConfirmer": "Horaires absents, non reconnus ou jour férié : appelez pour confirmer.",
-    "unknownDuty": "« Gardes inconnues » signifie que nous n'avons aucune garde publiée, pas qu'aucune pharmacie n'est de garde."
+    "unknownDuty": "Locapharm n'affiche pas les pharmacies de garde pour l'instant : aucune source autorisée ne nous les a transmises. Cela ne veut pas dire qu'aucune pharmacie n'est de garde."
   },
   "diagnostics": {
     "title": "Diagnostic",
@@ -438,21 +443,22 @@
     "privacy": {
       "title": "Politique de confidentialité",
       "s1": "Sans compte. Locapharm ne demande ni inscription ni identité.",
-      "s2": "Position. Si vous l'autorisez, votre position sert à classer les pharmacies et à vous guider. L'application ne l'envoie pas à son éditeur. Pour calculer un itinéraire, avec votre accord, le point de départ (arrondi à 11 m environ) est envoyé au service d'itinéraire routing.openstreetmap.de. Écran verrouillé, elle n'est suivie que pendant un guidage, si vous avez choisi d'être prévenu à l'arrivée. Vous pouvez refuser et choisir une ville.",
-      "s3": "Données sur votre téléphone. Favoris, réglages, recherches récentes et copie des données de pharmacies. Vous pouvez les effacer dans Réglages ou en désinstallant l'application.",
-      "s4": "Services tiers. La carte est fournie par OpenFreeMap (données OpenStreetMap) et les mises à jour par GitHub Pages. Comme tout serveur, ils reçoivent votre adresse IP et les fichiers demandés ; les tuiles demandées indiquent la zone de carte consultée.",
-      "s5": "Actions à votre initiative. Appeler, partager ou « Y aller » transmet les informations nécessaires à l'application que vous choisissez, soumise à sa propre politique.",
-      "s6": "Pas de publicité ni de pistage.",
-      "s7": "Vos droits. Vous pouvez demander l'accès, la rectification ou la suppression des informations que vous nous avez envoyées par message, à {{contact}}.",
-      "s8": "Enfants. Service d'information générale, sans collecte visant les enfants.",
-      "s9": "Modifications. Toute évolution est publiée ici avant d'être appliquée.",
+      "s2": "Position. Si vous l'autorisez, votre position sert à classer les pharmacies et à vous guider. L'application ne l'envoie pas à son éditeur. La position approximative suffit pour la liste ; la position précise est demandée au moment d'un itinéraire. Écran verrouillé, elle n'est suivie que pendant un guidage, si vous avez choisi d'être prévenu à l'arrivée. Vous pouvez refuser et choisir une ville.",
+      "s3": "Itinéraire. Avec votre accord seulement, le point de départ (arrondi à 11 m environ) et la pharmacie choisie sont envoyés à {{service}}, service de l'association allemande FOSSGIS. Pendant un guidage, si vous quittez le trajet, votre nouvelle position lui est envoyée pour le recalcul. Ce service reçoit aussi votre adresse IP et tient un journal des demandes. L'accord se retire dans Réglages, Itinéraire.",
+      "s4": "Données sur votre téléphone. Favoris, réglages, recherches récentes et copie des données de pharmacies. Elles y restent jusqu'à ce que vous les effaciez dans l'application ou que vous la désinstalliez. L'éditeur n'y a pas accès.",
+      "s5": "Autres services. La carte est fournie par OpenFreeMap (données OpenStreetMap) et les mises à jour par GitHub. Comme tout serveur, ils reçoivent votre adresse IP et les fichiers demandés ; les images de carte demandées indiquent la zone consultée. Ces serveurs sont situés hors du Cameroun.",
+      "s6": "Actions à votre initiative. Appeler, partager ou ouvrir une application de cartes transmet les informations nécessaires à l'application que vous choisissez, soumise à sa propre politique. Un signalement publié sur OpenStreetMap est public : n'y mettez pas d'information personnelle.",
+      "s7": "Pas de publicité, pas de pistage, aucune vente de données.",
+      "s8": "Vos droits. Vous pouvez demander l'accès, la rectification ou la suppression des informations que vous nous avez envoyées par message, à {{contact}}.",
+      "s9": "Enfants. Service d'information générale, sans collecte visant les enfants.",
       "introPublisher": "Responsable : {{publisher}}.",
-      "introContact": "Contact : {{contact}}."
+      "introContact": "Contact : {{contact}}.",
+      "s10": "Modifications. Toute évolution est publiée ici avant d'être appliquée."
     },
     "terms": {
       "title": "Conditions d'utilisation",
       "s1": "Locapharm est un service d'information gratuit. Il ne vend pas de médicaments et ne donne pas d'avis médical.",
-      "s2": "Les informations (positions, horaires, gardes, numéros) viennent de sources tierces datées et peuvent être inexactes. Appelez avant de vous déplacer.",
+      "s2": "Les informations (positions, horaires, numéros) viennent de sources tierces datées et peuvent être inexactes. Appelez avant de vous déplacer.",
       "s3": "En cas d'urgence vitale, contactez les services de secours.",
       "s4": "L'éditeur n'est affilié à aucun ordre, ministère ni pharmacie, sauf mention vérifiable.",
       "s5": "Les signalements doivent être exacts ; les envois abusifs sont bloqués.",
@@ -462,7 +468,7 @@
     },
     "disclaimerDoc": {
       "title": "Avertissement",
-      "s1": "Information indicative. Les gardes et horaires peuvent changer. Appelez la pharmacie avant de vous déplacer. Cette application ne remplace pas un avis médical."
+      "s1": "Information indicative. Les horaires peuvent changer. Appelez la pharmacie avant de vous déplacer. Cette application ne remplace pas un avis médical."
     },
     "licenses": {
       "title": "Licences et sources",
@@ -518,7 +524,7 @@
     "openExternal": "Ouvrir dans une autre application",
     "calculating": "Calcul de l'itinéraire…",
     "consentTitle": "Calculer l'itinéraire ?",
-    "consentText": "Votre position de départ est envoyée au service d'itinéraire. Elle n'est pas conservée par Locapharm.",
+    "consentText": "Pour tracer l'itinéraire, votre point de départ (à 11 m près environ) et la pharmacie choisie sont envoyés à {{service}}, un service extérieur à Locapharm. Si vous quittez le trajet, votre nouvelle position lui est envoyée pour le recalculer. Vous pouvez retirer cet accord dans Réglages.",
     "consentOk": "Calculer",
     "noPosition": "Position inconnue. Activez la localisation pour tracer l'itinéraire depuis votre position.",
     "routeFailed": "Itinéraire indisponible pour le moment. Une ligne droite est affichée à titre indicatif : les rues ne sont pas prises en compte.",
@@ -539,7 +545,7 @@
     "iArrived": "Je suis arrivé",
     "arrivedTitle": "Vous êtes arrivé",
     "safetyTitle": "Vérification de sécurité",
-    "safetyText": "Vérifiez que la pharmacie est bien ouverte et que le guichet de garde est opérationnel.",
+    "safetyText": "Vérifiez que la pharmacie est bien ouverte avant d'entrer.",
     "callPharmacy": "Appeler la pharmacie",
     "finishRide": "Terminer la course",
     "reportAccess": "Signaler un problème d'accès",

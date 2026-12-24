@@ -1,7 +1,7 @@
 import { Pipe, type PipeTransform, inject } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 import { formatDistance } from '../../core/geo/geo';
-import { fmtDate, fmtDateTime, statusDetail, statusShort } from '../../core/i18n/format';
+import { fmtDate, fmtDateTime, fmtDateYear, statusDetail, statusShort } from '../../core/i18n/format';
 import type { Status } from '../../core/models/types';
 import { NowService } from '../../core/system/now.service';
 import { SettingsService } from '../../core/system/settings.service';
@@ -58,5 +58,13 @@ export class LpDatePipe implements PipeTransform {
     const t = typeof ms === 'string' ? Date.parse(ms) : ms;
     if (!Number.isFinite(t)) return '';
     return withTime ? fmtDateTime(t, this.s.all().lang) : fmtDate(t, this.s.all().lang);
+  }
+}
+
+@Pipe({ name: 'lpDateYear', pure: false })
+export class LpDateYearPipe implements PipeTransform {
+  private readonly s = inject(SettingsService);
+  transform(ms: number | null | undefined): string {
+    return ms ? fmtDateYear(ms, this.s.all().lang) : '';
   }
 }

@@ -18,6 +18,8 @@ export interface HttpPort {
 
 export interface SyncResult {
   changed: boolean;
+  /** Le serveur a répondu mais ne publie encore aucun jeu de données. */
+  unpublished?: boolean;
   updateRequired: boolean;
   manifest?: Manifest;
 }
@@ -77,7 +79,7 @@ export class SyncService {
 
   private async once(): Promise<SyncResult> {
     const { repo, http, baseUrl } = this.d;
-    const etag = (await repo.kvGet('etag')) ?? undefined;
+    const etag = (await repo.kvGet('etag')) || undefined;
     const res = await http.getText(`${baseUrl}manifest.json`, { ...(etag ? { etag } : {}), timeoutMs: TIMEOUT_MS });
     if (res.status === 304) {
       await repo.kvSet('lastCheck', String(this.d.clock.now()));
@@ -87,17 +89,48 @@ export class SyncService {
       // Le serveur répond : l'appareil est en ligne, mais aucun jeu de données n'est publié à cette adresse.
       // Les données embarquées restent la référence ; ce n'est ni une panne réseau ni une erreur à montrer.
       await repo.kvSet('lastCheck', String(this.d.clock.now()));
-      return { changed: false, updateRequired: await this.updateRequired() };
+      return { changed: false, unpublished: true, updateRequired: await this.updateRequired() };
     }
     // Toute autre réponse HTTP prouve que le réseau fonctionne : seul un échec de connexion est « hors ligne ».
     if (res.status !== 200) throw new AppError('SERVER', `HTTP ${res.status}`);
     const manifest = parseManifest(res.body);
-    const changed = await this.apply(manifest, res.body, (p) =>
-      http.getBytes(`${baseUrl}${p}`, { timeoutMs: TIMEOUT_MS }),
-    );
+    const local = await this.installed();
+    // Application plus récente que le serveur : ses fiches embarquées restent, seules les consignes (arrêt, message) comptent.
+    const older = !!local && manifest.version < local.version;
+    const changed = older
+      ? await this.adopt({ ...local, app: manifest.app })
+      : await this.apply(manifest, res.body, (p) => http.getBytes(`${baseUrl}${p}`, { timeoutMs: TIMEOUT_MS }));
     if (res.etag) await repo.kvSet('etag', res.etag); // seulement après succès
     await repo.kvSet('lastCheck', String(this.d.clock.now()));
     return { changed, updateRequired: semverLt(this.d.appVersion, manifest.app.minSupported), manifest };
+  }
+
+  private async installed(): Promise<Manifest | null> {
+    const text = await this.d.repo.kvGet('manifest');
+    return text ? parseManifest(text) : null;
+  }
+
+  private async adopt(m: Manifest): Promise<boolean> {
+    await this.d.repo.kvSet('manifest', JSON.stringify(m));
+    return false;
+  }
+
+  /**
+   * Jeu livré avec l'application : installé s'il est plus récent que celui du téléphone. Sans cela, une mise à jour de
+   * l'application gardait les anciennes fiches. L'ETag est oublié pour que la prochaine vérification relise le serveur.
+   */
+  async installEmbedded(
+    manifestText: string,
+    fetchFile: (path: string) => Promise<Uint8Array>,
+    force = false,
+  ): Promise<boolean> {
+    const m = parseManifest(manifestText);
+    const local = await this.installed();
+    if (!force && local && local.version >= m.version) return false;
+    await this.apply(m, manifestText, fetchFile);
+    await this.d.repo.kvSet('etag', '');
+    await this.d.repo.kvSet('lastCheck', '0');
+    return true;
   }
 
   /** Installe un manifeste (réseau ou jeu embarqué). Retourne vrai si des données ont changé. */
@@ -142,8 +175,7 @@ export class SyncService {
   }
 
   async updateRequired(): Promise<boolean> {
-    const text = await this.d.repo.kvGet('manifest');
-    if (!text) return false;
-    return semverLt(this.d.appVersion, parseManifest(text).app.minSupported);
+    const m = await this.installed();
+    return !!m && semverLt(this.d.appVersion, m.app.minSupported);
   }
 }

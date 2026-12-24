@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { APP_CONFIG } from '../config/app-config';
 import { AppError } from '../errors/app-error';
+import { RoutingConsent } from './routing-consent';
 import { parseOsrmRoutes, type LngLat, type Route, type TravelMode } from './route';
 
 type Profile = 'foot' | 'car';
@@ -16,6 +17,7 @@ export type Plan = Record<TravelMode, Route[] | null>;
 @Injectable({ providedIn: 'root' })
 export class RoutingService {
   private readonly cfg = inject(APP_CONFIG);
+  private readonly agreement = inject(RoutingConsent);
   private readonly cache = new Map<string, { at: number; json: unknown }>();
   private ctl: AbortController | undefined;
 
@@ -25,6 +27,8 @@ export class RoutingService {
   }
 
   private async raw(profile: Profile, from: LngLat, to: LngLat, signal: AbortSignal): Promise<unknown> {
+    // Dernier verrou : sans accord en cours, aucune position ne part, quel que soit l'écran qui demande.
+    if (!this.agreement.given()) throw new AppError('PERMISSION', 'itinéraire en ligne non autorisé');
     const path = this.path(from, to);
     const k = `${profile}|${path}`;
     const hit = this.cache.get(k);

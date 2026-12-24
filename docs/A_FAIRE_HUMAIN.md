@@ -33,3 +33,7 @@ Chaque ligne : quoi, pourquoi, étapes, effet tant que ce n'est pas fait.
 - Urgences : recouper 112 / 119 / 117 / 113 / 118 avec une source officielle (ART, ministère de la Santé, SAMU) puis corriger `src/app/core/emergency/numbers.ts` si besoin (D-018).
 
 - Logo : vérifier sur un vrai téléphone l'icône (ronde, carrée arrondie, thématique Android 13+), le splash (clair et sombre, Android 12+ et plus ancien) et l'en-tête, puis produire les captures d'écran pour la fiche Play (D-019).
+
+- Lieux à vérifier : valider `docs/LIEUX_A_VERIFIER.md` (fiches en attente, noms ambigus, doublons), puis noter les décisions dans `data/quarantine.yml` (D-029).
+
+- Politique de confidentialité : `site/confidentialite.html` et `site/privacy.html` sont des brouillons tant que l'éditeur et le contact ne sont pas définis. Relecture juridique, puis hébergement (D-029).

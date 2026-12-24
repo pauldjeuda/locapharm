@@ -57,7 +57,7 @@
   },
   "disclaimer": {
     "title": "For information only",
-    "text": "For information only. Duty rosters and opening hours may change. Call the pharmacy before you travel. This app does not replace medical advice.",
+    "text": "For information only. Opening hours may change. Call the pharmacy before you travel. This app does not replace medical advice.",
     "callFirst": "Call before you travel"
   },
   "onboarding": {
@@ -69,12 +69,12 @@
     "p2": {
       "tag": "Direct call",
       "title": "Call before you travel",
-      "text": "One tap to call. Hours and duty rosters can change: always confirm by phone."
+      "text": "One tap to call, when the number is known. Hours can change: always confirm by phone."
     },
     "p3": {
       "tag": "Directions",
-      "title": "Get there with your maps app",
-      "text": "Locapharm opens Google Maps, Apple Maps or the app of your choice to guide you to the pharmacy."
+      "title": "Get guided to the pharmacy",
+      "text": "On foot, by motorbike or by car, with voice directions. You can also open your usual maps app."
     },
     "terms": "I understand this information is indicative and I accept the terms of use.",
     "privacyLink": "Read the privacy policy",
@@ -83,19 +83,18 @@
   },
   "permission": {
     "title": "Around you, right away",
-    "text": "Your location is only used to sort pharmacies by distance. It stays on your phone: the app does not send it to its publisher.",
+    "text": "Your location is used to sort pharmacies by distance. It is never sent to the publisher. If you ask for a route, your starting point is sent, with your consent, to the service {{service}}.",
     "authorize": "Allow location",
     "chooseCity": "Choose my city instead",
-    "badgeLocal": "Stays on your phone",
+    "badgeLocal": "Never sent to the publisher",
     "badgeNow": "Immediate radius",
     "denied": "Location denied",
     "deniedText": "You can carry on without location: pick your city. To enable it later, open your phone settings, then Apps, Locapharm, Permissions.",
     "openSettings": "Open settings",
     "gpsOff": "GPS is off",
     "gpsOffText": "Turn on your phone's location, or pick your city.",
-    "approximate": "Approximate location",
-    "approximateText": "Distances shown are approximate. Turn on precise location in settings for better accuracy.",
-    "recheck": "I turned location on"
+    "recheck": "I turned location on",
+    "usePrecise": "Use my precise location"
   },
   "map": {
     "layers": "Layers",
@@ -124,7 +123,7 @@
     "locating": "Locating…",
     "outOfCoverage": "You are outside Douala and Yaoundé. Pick a city.",
     "tilesDown": "Map unavailable: the list still works.",
-    "source": "Data updated {{date}}",
+    "source": "Data from {{date}}",
     "sourceUnknown": "Data date unknown",
     "otherBank": "other bank",
     "usingCity": "Position: {{city}} centre",
@@ -236,7 +235,8 @@
     "rowServices": "Services",
     "rowVerified": "Last checked",
     "rowNotProvided": "Not provided",
-    "infoTitle": "Information"
+    "infoTitle": "Information",
+    "sourceLine": "Source: {{source}}, collected on {{date}}"
   },
   "duty": {
     "unavailable": "On-duty pharmacies are not available for this city.",
@@ -304,7 +304,7 @@
     "ecoOn": "On",
     "ecoOff": "Off",
     "data": "Data",
-    "dataDate": "Last check",
+    "dataDate": "Last check for updates",
     "dataVersion": "Data version",
     "dataNever": "Never",
     "sync": "Sync now",
@@ -330,7 +330,12 @@
     "ecoStateOn": "on",
     "ecoStateOff": "off",
     "voice": "Voice guidance",
-    "voiceHint": "During guidance, the phone announces turns."
+    "voiceHint": "During guidance, the phone announces turns.",
+    "dataCollected": "Date of the data",
+    "syncNothing": "No update published yet: your current data is kept",
+    "routing": "Directions",
+    "routingConsent": "Compute routes online",
+    "routingConsentHint": "Sends your starting point and the chosen pharmacy to {{service}}. Off: nothing is sent, and consent is asked again for the next route."
   },
   "emergency": {
     "title": "Emergency",
@@ -402,7 +407,7 @@
     "ouverte": "The declared hours (OpenStreetMap) say the pharmacy is open now.",
     "fermee": "The declared hours say the pharmacy is closed now.",
     "aConfirmer": "Hours missing, not understood, or public holiday: call to confirm.",
-    "unknownDuty": "“Duty rosters unknown” means we have no published roster, not that no pharmacy is on duty."
+    "unknownDuty": "Locapharm does not show on-duty pharmacies for now: no authorised source has provided them. This does not mean that no pharmacy is on duty."
   },
   "diagnostics": {
     "title": "Diagnostics",
@@ -438,21 +443,22 @@
     "privacy": {
       "title": "Privacy policy",
       "s1": "No account. Locapharm asks for no registration and no identity.",
-      "s2": "Location. If you allow it, your location is used to sort pharmacies and to guide you. The app does not send it to its publisher. To compute a route, with your consent, the starting point (rounded to about 11 m) is sent to the routing service routing.openstreetmap.de. With the screen locked, it is only tracked during guidance, if you chose to be told on arrival. You may refuse and choose a city.",
-      "s3": "Data on your phone. Favorites, settings, recent searches and a copy of the pharmacy data. You can erase them in Settings or by uninstalling the app.",
-      "s4": "Third-party services. The map is provided by OpenFreeMap (OpenStreetMap data) and updates by GitHub Pages. Like any server, they receive your IP address and the files requested; requested tiles reveal the map area viewed.",
-      "s5": "Actions you initiate. Calling, sharing or “Directions” passes the necessary information to the app you choose, which has its own policy.",
-      "s6": "No advertising and no tracking.",
-      "s7": "Your rights. You may request access, correction or deletion of information you sent us by message, at {{contact}}.",
-      "s8": "Children. A general information service, with no collection aimed at children.",
-      "s9": "Changes. Any change is published here before it applies.",
+      "s2": "Location. If you allow it, your location is used to sort pharmacies and to guide you. The app does not send it to its publisher. Approximate location is enough for the list; precise location is requested when you ask for a route. With the screen locked, it is only tracked during guidance, if you chose to be told on arrival. You may refuse and choose a city.",
+      "s3": "Directions. Only with your consent, the starting point (rounded to about 11 m) and the chosen pharmacy are sent to {{service}}, a service of the German association FOSSGIS. During guidance, if you leave the route, your new position is sent to it to recalculate. That service also receives your IP address and keeps a log of requests. You can withdraw consent in Settings, Directions.",
+      "s4": "Data on your phone. Favorites, settings, recent searches and a copy of the pharmacy data. They stay there until you erase them in the app or uninstall it. The publisher has no access to them.",
+      "s5": "Other services. The map is provided by OpenFreeMap (OpenStreetMap data) and updates by GitHub. Like any server, they receive your IP address and the files requested; the map images requested reveal the area viewed. These servers are located outside Cameroon.",
+      "s6": "Actions you initiate. Calling, sharing or opening a maps app passes the necessary information to the app you choose, which has its own policy. A report published on OpenStreetMap is public: do not include personal information.",
+      "s7": "No advertising, no tracking, no sale of data.",
+      "s8": "Your rights. You may request access, correction or deletion of information you sent us by message, at {{contact}}.",
+      "s9": "Children. A general information service, with no collection aimed at children.",
       "introPublisher": "Publisher: {{publisher}}.",
-      "introContact": "Contact: {{contact}}."
+      "introContact": "Contact: {{contact}}.",
+      "s10": "Changes. Any change is published here before it applies."
     },
     "terms": {
       "title": "Terms of use",
       "s1": "Locapharm is a free information service. It does not sell medicines and gives no medical advice.",
-      "s2": "The information (locations, hours, duty rosters, numbers) comes from dated third-party sources and may be inaccurate. Call before you travel.",
+      "s2": "The information (locations, hours, numbers) comes from dated third-party sources and may be inaccurate. Call before you travel.",
       "s3": "In a life-threatening emergency, contact the emergency services.",
       "s4": "The publisher is not affiliated with any professional body, ministry or pharmacy, unless verifiably stated.",
       "s5": "Reports must be accurate; abusive submissions are blocked.",
@@ -462,7 +468,7 @@
     },
     "disclaimerDoc": {
       "title": "Disclaimer",
-      "s1": "For information only. Duty rosters and opening hours may change. Call the pharmacy before you travel. This app does not replace medical advice."
+      "s1": "For information only. Opening hours may change. Call the pharmacy before you travel. This app does not replace medical advice."
     },
     "licenses": {
       "title": "Licences and sources",
@@ -518,7 +524,7 @@
     "openExternal": "Open in another app",
     "calculating": "Calculating route…",
     "consentTitle": "Calculate the route?",
-    "consentText": "Your starting position is sent to the routing service. Locapharm does not keep it.",
+    "consentText": "To draw the route, your starting point (to about 11 m) and the chosen pharmacy are sent to {{service}}, a service outside Locapharm. If you leave the route, your new position is sent to it to recalculate. You can withdraw this consent in Settings.",
     "consentOk": "Calculate",
     "noPosition": "Location unknown. Turn on location to plan a route from where you are.",
     "routeFailed": "Route unavailable right now. A straight line is shown as a guide: streets are not taken into account.",
@@ -539,7 +545,7 @@
     "iArrived": "I've arrived",
     "arrivedTitle": "You have arrived",
     "safetyTitle": "Safety check",
-    "safetyText": "Check that the pharmacy is open and that the duty window is working.",
+    "safetyText": "Check that the pharmacy is open before going in.",
     "callPharmacy": "Call the pharmacy",
     "finishRide": "End trip",
     "reportAccess": "Report an access problem",

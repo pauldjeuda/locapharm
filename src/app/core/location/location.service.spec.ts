@@ -13,13 +13,19 @@ const show = (v: 'visible' | 'hidden'): void => {
 };
 const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
 
-async function make(notifyArrival: boolean) {
+async function make(notifyArrival: boolean, level = 'precise') {
   localStorage.clear();
   let send: (p: GeoPosition) => void = () => undefined;
   let fail: (e: AppError) => void = () => undefined;
   const stop = vi.fn();
   const start = async (cb: typeof send, err: typeof fail): Promise<() => void> => ((send = cb), (fail = err), stop);
-  const port = { check: async () => 'precise', watch: vi.fn(start), watchLocked: vi.fn(start) };
+  const port = {
+    check: async () => level,
+    request: vi.fn(async (precise: boolean) => (precise ? 'precise' : 'approximate')),
+    current: vi.fn(async (precise: boolean) => ({ lat: 4.05, lon: 9.7, accuracyM: precise ? 5 : 2000, at: 1 })),
+    watch: vi.fn(start),
+    watchLocked: vi.fn(start),
+  };
   TestBed.configureTestingModule({
     providers: [
       { provide: CapacitorLocation, useValue: port },
@@ -71,5 +77,34 @@ describe('LocationService : écran verrouillé', () => {
     await settle();
     expect(port.watch).toHaveBeenCalledTimes(1);
     expect(loc.tracking()).toBe(true);
+  });
+});
+
+describe('LocationService : position précise seulement au moment utile', () => {
+  it('accueil et carte : position approximative, sans demander plus', async () => {
+    const { loc, port } = await make(false, 'unknown');
+    await loc.locate();
+    expect(port.request.mock.calls).toEqual([[false]]);
+    expect(port.current).toHaveBeenLastCalledWith(false);
+    expect(loc.permission()).toBe('approximate');
+    expect(port.watch.mock.calls.every((c) => (c as unknown[])[2] === false)).toBe(true);
+  });
+  it('« Y aller » : position précise demandée, une seule fois par session', async () => {
+    const { loc, port } = await make(false, 'approximate');
+    await loc.askPrecise();
+    expect(port.request.mock.calls).toEqual([[true]]);
+    expect(loc.permission()).toBe('precise');
+    expect(port.watch).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), true, 5000);
+    expect(loc.position()?.accuracyM).toBe(5);
+  });
+  it('refus de la position précise : on continue avec l’approximative, sans redemander', async () => {
+    const { loc, port } = await make(false, 'approximate');
+    port.request.mockResolvedValue('approximate');
+    await loc.askPrecise();
+    await loc.askPrecise();
+    expect(port.request).toHaveBeenCalledTimes(1);
+    expect(loc.permission()).toBe('approximate');
+    await loc.askPrecise(true);
+    expect(port.request).toHaveBeenCalledTimes(2);
   });
 });

@@ -22,7 +22,8 @@ import { EmergencyService } from '../../core/system/emergency.service';
 import { EcoService } from '../../core/system/eco.service';
 import { SettingsService } from '../../core/system/settings.service';
 import { ThemeService } from '../../core/system/theme.service';
-import { LpDatePipe } from '../../shared/pipes/format.pipes';
+import { LpDateYearPipe } from '../../shared/pipes/format.pipes';
+import { LpAppNotice } from '../../shared/ui/lp-app-notice';
 import { LpDataStatus } from '../../shared/ui/lp-data-status';
 import { LpIcon } from '../../shared/ui/lp-icon';
 import { LpBanner } from '../../shared/ui/lp-banner';
@@ -57,12 +58,13 @@ import { FiltersSheet } from './filters-sheet';
     LpBanner,
     LpButton,
     LpEmptyState,
+    LpAppNotice,
     LpDataStatus,
     LpIcon,
     LpSkeleton,
     FiltersSheet,
     CityPicker,
-    LpDatePipe,
+    LpDateYearPipe,
     TranslocoPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

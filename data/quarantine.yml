@@ -1,0 +1,20 @@
+# Fiches mises en attente : elles ne sont plus publiées, mais restent dans data/held.json.
+# Des règles automatiques s'ajoutent à cette liste (scripts/data/lib/quarantine.mjs).
+# Liste complète et lisible : docs/LIEUX_A_VERIFIER.md
+hold:
+  - lpId: '01M9QJ95GWNXZ8QDXDZRNXZ8QD' # Laborex
+    reason: 'Nom d’un grossiste en médicaments, pas d’une officine ouverte au public'
+  - lpId: '01M9QJ95GWDVYBHHTEX9DVYBHH' # Arab Contractor Residence
+    reason: 'Le nom annonce une résidence d’entreprise'
+  - lpId: '01M9QJ95GWXJX8GNZ6YKXJX8GN' # Complexe Miss Ngou
+    reason: 'Le nom annonce un complexe, pas une pharmacie'
+  - lpId: '01M9QJ95GWE9WMW8K3BBE9WMW8' # Dr.iguedo's Goko
+    reason: 'Nom d’un produit de phytothérapie'
+  - lpId: '01M9QJ95GWPBV5T78A55PBV5T7' # La Médecine Naturelle De Maman Nettoyage
+    reason: 'Le nom annonce de la médecine naturelle'
+  - lpId: '01M9REYFZD4TFPFD98B44TFPFD' # Face Collège Mariagoretti À 10m Pharmacie Ste Anne
+    reason: 'Le nom est une indication de lieu près d’une autre pharmacie'
+  - lpId: '01M9REYFZDYKGVBZ944NYKGVBZ' # Face Collège Mariagoretti À 10m Pharmacie Ste Anne
+    reason: 'Le nom est une indication de lieu près d’une autre pharmacie'
+# Exemple : - { lpId: '…', reason: 'Vue sur place', verifiedAt: '2027-01-10' }
+release: []
