@@ -16,7 +16,7 @@
         "sources": [
           {
             "name": "OpenStreetMap",
-            "retrievedAt": "2026-12-13T19:44:08.469Z"
+            "retrievedAt": "2026-12-25T10:44:21.705Z"
           }
         ]
       }
@@ -37,7 +37,7 @@
         "sources": [
           {
             "name": "OpenStreetMap",
-            "retrievedAt": "2026-12-13T19:44:08.469Z"
+            "retrievedAt": "2026-12-25T10:44:21.705Z"
           }
         ]
       }
@@ -58,7 +58,7 @@
         "sources": [
           {
             "name": "OpenStreetMap",
-            "retrievedAt": "2026-12-13T19:44:08.469Z"
+            "retrievedAt": "2026-12-25T10:44:21.705Z"
           }
         ]
       }
@@ -79,7 +79,7 @@
         "sources": [
           {
             "name": "OpenStreetMap",
-            "retrievedAt": "2026-12-13T19:44:08.469Z"
+            "retrievedAt": "2026-12-25T10:44:21.705Z"
           }
         ]
       }
@@ -100,7 +100,7 @@
         "sources": [
           {
             "name": "OpenStreetMap",
-            "retrievedAt": "2026-12-13T19:44:08.469Z"
+            "retrievedAt": "2026-12-25T10:44:21.705Z"
           }
         ]
       }
@@ -121,7 +121,7 @@
         "sources": [
           {
             "name": "OpenStreetMap",
-            "retrievedAt": "2026-12-13T19:44:08.469Z"
+            "retrievedAt": "2026-12-25T10:44:21.705Z"
           }
         ]
       }
@@ -144,7 +144,7 @@
         "sources": [
           {
             "name": "OpenStreetMap",
-            "retrievedAt": "2026-12-13T19:44:08.469Z"
+            "retrievedAt": "2026-12-25T10:44:21.705Z"
           }
         ]
       }
@@ -165,7 +165,7 @@
         "sources": [
           {
             "name": "OpenStreetMap",
-            "retrievedAt": "2026-12-13T19:44:08.469Z"
+            "retrievedAt": "2026-12-25T10:44:21.705Z"
           }
         ]
       }
@@ -189,7 +189,7 @@
         "sources": [
           {
             "name": "OpenStreetMap",
-            "retrievedAt": "2026-12-13T19:43:24.278Z"
+            "retrievedAt": "2026-12-25T10:44:02.045Z"
           }
         ]
       }
@@ -210,7 +210,7 @@
         "sources": [
           {
             "name": "OpenStreetMap",
-            "retrievedAt": "2026-12-13T19:44:08.469Z"
+            "retrievedAt": "2026-12-25T10:44:21.705Z"
           }
         ]
       }
@@ -231,7 +231,7 @@
         "sources": [
           {
             "name": "OpenStreetMap",
-            "retrievedAt": "2026-12-13T19:44:08.469Z"
+            "retrievedAt": "2026-12-25T10:44:21.705Z"
           }
         ]
       }
@@ -252,7 +252,7 @@
         "sources": [
           {
             "name": "OpenStreetMap",
-            "retrievedAt": "2026-12-13T19:44:08.469Z"
+            "retrievedAt": "2026-12-25T10:44:21.705Z"
           }
         ]
       }
@@ -273,7 +273,7 @@
         "sources": [
           {
             "name": "Overture Maps",
-            "retrievedAt": "2026-12-13T19:44:16.194Z"
+            "retrievedAt": "2026-12-25T10:44:29.858Z"
           }
         ]
       }
@@ -297,7 +297,7 @@
         "sources": [
           {
             "name": "Overture Maps",
-            "retrievedAt": "2026-12-13T19:44:17.231Z"
+            "retrievedAt": "2026-12-25T10:44:31.561Z"
           }
         ]
       }
@@ -317,11 +317,11 @@
           "+237675154833"
         ],
         "city": "douala",
-        "street": "Rue derrière école doctorale de l'université de Douala à AKWA",
+        "street": "Rue Sylvanie, à Akwa (Douala), derrière la boulangerie ZEPOL, du côté de l’église UEBC Bonalembè.\\n",
         "sources": [
           {
             "name": "Overture Maps",
-            "retrievedAt": "2026-12-13T19:44:16.194Z"
+            "retrievedAt": "2026-12-25T10:44:29.858Z"
           }
         ]
       }
@@ -337,14 +337,16 @@
         "aliases": [],
         "lat": 4.05028,
         "lon": 9.7,
-        "phones": [],
+        "phones": [
+          "+237673756428"
+        ],
         "city": "douala",
         "street": "RAIL, SODIKO, BONABERI",
         "website": "http://www.njeitimah-outlook.com/africapharmacy.html",
         "sources": [
           {
             "name": "Overture Maps",
-            "retrievedAt": "2026-12-13T19:44:16.194Z"
+            "retrievedAt": "2026-12-25T10:44:29.858Z"
           }
         ]
       }
@@ -368,7 +370,7 @@
         "sources": [
           {
             "name": "Overture Maps",
-            "retrievedAt": "2026-12-13T19:44:16.194Z"
+            "retrievedAt": "2026-12-25T10:44:29.858Z"
           }
         ]
       }
@@ -393,7 +395,7 @@
         "sources": [
           {
             "name": "Overture Maps",
-            "retrievedAt": "2026-12-13T19:44:16.194Z"
+            "retrievedAt": "2026-12-25T10:44:29.858Z"
           }
         ]
       }
@@ -418,7 +420,7 @@
         "sources": [
           {
             "name": "Overture Maps",
-            "retrievedAt": "2026-12-13T19:44:17.231Z"
+            "retrievedAt": "2026-12-25T10:44:31.561Z"
           }
         ]
       }
@@ -434,14 +436,16 @@
         "aliases": [],
         "lat": 4.05028,
         "lon": 9.7,
-        "phones": [],
+        "phones": [
+          "+237697757155"
+        ],
         "city": "douala",
         "street": "Derriére Lycée de Maképé, Carrefour Njohreur, Maképé, Douala",
         "website": "https://alliancetradingservice.com",
         "sources": [
           {
             "name": "Overture Maps",
-            "retrievedAt": "2026-12-13T19:44:16.194Z"
+            "retrievedAt": "2026-12-25T10:44:29.858Z"
           }
         ]
       }
@@ -457,14 +461,16 @@
         "aliases": [],
         "lat": 4.080667640000128,
         "lon": 9.756883219999711,
-        "phones": [],
+        "phones": [
+          "+237697757155"
+        ],
         "city": "douala",
         "street": "Derriére Lycée de Maképé, Carrefour Njohreur, Maképé, Douala",
         "website": "https://alliancetradingservice.com",
         "sources": [
           {
             "name": "Overture Maps",
-            "retrievedAt": "2026-12-13T19:44:16.194Z"
+            "retrievedAt": "2026-12-25T10:44:29.858Z"
           }
         ]
       }
@@ -485,7 +491,101 @@
         "sources": [
           {
             "name": "Overture Maps",
-            "retrievedAt": "2026-12-13T19:44:16.194Z"
+            "retrievedAt": "2026-12-25T10:44:29.858Z"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "Le nom n'évoque pas une pharmacie, et la seule source est Overture Maps",
+      "pharmacy": {
+        "lpId": "01MAPCTSAEE7TK2ENP9QE7TK2E",
+        "refs": {
+          "overture": "e53e99bc-3d2b-48d1-b15e-135b6f1076df"
+        },
+        "name": "Univers Des Onduleurs",
+        "aliases": [],
+        "lat": 4.096088563260185,
+        "lon": 9.765813110085604,
+        "phones": [
+          "+237675154833"
+        ],
+        "city": "douala",
+        "street": "Rue Sylvanie, à Akwa (Douala), derrière la boulangerie ZEPOL, du côté de l’église UEBC Bonalembè.\\n",
+        "sources": [
+          {
+            "name": "Overture Maps",
+            "retrievedAt": "2026-12-25T10:44:29.858Z"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "Le nom n'évoque pas une pharmacie, et la seule source est Overture Maps",
+      "pharmacy": {
+        "lpId": "01MAPCTSAEM09YJ7VGS6M09YJ7",
+        "refs": {
+          "overture": "cfcc3703-a043-4326-a180-629b2d46e239"
+        },
+        "name": "OLA Distribution Sarl",
+        "aliases": [],
+        "lat": 3.8635265000000003,
+        "lon": 11.5525113,
+        "phones": [],
+        "city": "yaounde",
+        "street": "Avenue Jean Paul II",
+        "sources": [
+          {
+            "name": "Overture Maps",
+            "retrievedAt": "2026-12-25T10:44:31.561Z"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "Le nom n'évoque pas une pharmacie, et la seule source est Overture Maps",
+      "pharmacy": {
+        "lpId": "01MAPCTSAERWGQNSQZAPRWGQNS",
+        "refs": {
+          "overture": "306731c8-917e-4e63-9952-17030b52300c"
+        },
+        "name": "HealthPro237",
+        "aliases": [],
+        "lat": 4.080823493878335,
+        "lon": 9.76782743769861,
+        "phones": [
+          "+237675394587"
+        ],
+        "city": "douala",
+        "street": "PK 14, En face College Minfang",
+        "website": "https://www.healthpro.cm",
+        "sources": [
+          {
+            "name": "Overture Maps",
+            "retrievedAt": "2026-12-25T10:44:29.858Z"
+          }
+        ]
+      }
+    },
+    {
+      "reason": "Le nom n'évoque pas une pharmacie, et la seule source est Overture Maps",
+      "pharmacy": {
+        "lpId": "01MAPCTSAEWN0V6NZTDJWN0V6N",
+        "refs": {
+          "overture": "c77e5440-4614-4061-9c5f-49624373a6a0"
+        },
+        "name": "Well Cameroun",
+        "aliases": [],
+        "lat": 3.8353955876355426,
+        "lon": 11.48514373178584,
+        "phones": [],
+        "city": "yaounde",
+        "street": "Biyem-Assi, Rond-point Express",
+        "website": "https://well.africa",
+        "sources": [
+          {
+            "name": "Overture Maps",
+            "retrievedAt": "2026-12-25T10:44:31.561Z"
           }
         ]
       }

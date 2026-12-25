@@ -2,7 +2,7 @@
 
 Généré par `scripts/data/run.mjs`. Ne pas modifier à la main : les décisions vont dans `data/quarantine.yml`.
 
-## En attente : 22 fiches retirées de l'application, pas supprimées
+## En attente : 26 fiches retirées de l'application, pas supprimées
 
 Pour remettre une fiche en ligne : bloc `release` de `data/quarantine.yml`, avec la raison et la date de vérification.
 
@@ -30,6 +30,10 @@ Pour remettre une fiche en ligne : bloc `release` de `data/quarantine.yml`, avec
 | Ats Sarl | Douala | Le nom n'évoque pas une pharmacie, et la seule source est Overture Maps | [carte](https://www.openstreetmap.org/?mlat=4.05028&mlon=9.7#map=19/4.05028/9.7) | `01M9REYFZDNQD1ANMJFANQD1AN` |
 | Ats Sarl | Douala | Le nom n'évoque pas une pharmacie, et la seule source est Overture Maps | [carte](https://www.openstreetmap.org/?mlat=4.080667640000128&mlon=9.756883219999711#map=19/4.080667640000128/9.756883219999711) | `01M9REYFZDVXCABT23G1VXCABT` |
 | Face Collège Mariagoretti À 10m Pharmacie Ste Anne | Douala | Le nom est une indication de lieu près d’une autre pharmacie | [carte](https://www.openstreetmap.org/?mlat=4.03528&mlon=9.71694#map=19/4.03528/9.71694) | `01M9REYFZDYKGVBZ944NYKGVBZ` |
+| Univers Des Onduleurs | Douala | Le nom n'évoque pas une pharmacie, et la seule source est Overture Maps | [carte](https://www.openstreetmap.org/?mlat=4.096088563260185&mlon=9.765813110085604#map=19/4.096088563260185/9.765813110085604) | `01MAPCTSAEE7TK2ENP9QE7TK2E` |
+| OLA Distribution Sarl | Yaoundé | Le nom n'évoque pas une pharmacie, et la seule source est Overture Maps | [carte](https://www.openstreetmap.org/?mlat=3.8635265000000003&mlon=11.5525113#map=19/3.8635265000000003/11.5525113) | `01MAPCTSAEM09YJ7VGS6M09YJ7` |
+| HealthPro237 | Douala | Le nom n'évoque pas une pharmacie, et la seule source est Overture Maps | [carte](https://www.openstreetmap.org/?mlat=4.080823493878335&mlon=9.76782743769861#map=19/4.080823493878335/9.76782743769861) | `01MAPCTSAERWGQNSQZAPRWGQNS` |
+| Well Cameroun | Yaoundé | Le nom n'évoque pas une pharmacie, et la seule source est Overture Maps | [carte](https://www.openstreetmap.org/?mlat=3.8353955876355426&mlon=11.48514373178584#map=19/3.8353955876355426/11.48514373178584) | `01MAPCTSAEWN0V6NZTDJWN0V6N` |
 
 ## Conservées, à confirmer : 24 fiches
 
@@ -62,7 +66,7 @@ Leur nom ne dit pas « pharmacie », mais OpenStreetMap les classe comme telles 
 | Cousin Castor | Yaoundé | [carte](https://www.openstreetmap.org/?mlat=3.8697335&mlon=11.5311049#map=19/3.8697335/11.5311049) | `01M9QJ95GWX7GCD1TG5HX7GCD1` |
 | Quifferou | Yaoundé | [carte](https://www.openstreetmap.org/?mlat=3.8683616&mlon=11.5315165#map=19/3.8683616/11.5315165) | `01M9QJ95GWZ04B9R6XNDZ04B9R` |
 
-## Doublons possibles : 8 paires à moins de 40 m
+## Doublons possibles : 9 paires à moins de 40 m
 
 | Fiche 1 | Fiche 2 | Ville | Écart | Position |
 |---|---|---|---:|---|
@@ -74,3 +78,4 @@ Leur nom ne dit pas « pharmacie », mais OpenStreetMap les classe comme telles 
 | Pharmacie du carrefour EMIA | Pharmacie EMIA | Yaoundé | 6 m | [carte](https://www.openstreetmap.org/?mlat=3.8626434&mlon=11.5017615#map=19/3.8626434/11.5017615) |
 | Pharmacie la Grâce | Pharmacie Royale | Yaoundé | 22 m | [carte](https://www.openstreetmap.org/?mlat=3.8316173&mlon=11.4709087#map=19/3.8316173/11.4709087) |
 | Obili | Pharmacie Chapelle Obili | Yaoundé | 4 m | [carte](https://www.openstreetmap.org/?mlat=3.8512057&mlon=11.4934746#map=19/3.8512057/11.4934746) |
+| Pharmacie des Hopitaux | PHARMACIE DES HOPITAUX S.A.R.L., Douala | Douala | 21 m | [carte](https://www.openstreetmap.org/?mlat=4.0486785&mlon=9.7011281#map=19/4.0486785/9.7011281) |
