@@ -34,21 +34,35 @@ export class RoutingService {
     const hit = this.cache.get(k);
     if (hit && Date.now() - hit.at < CACHE_MS) return hit.json;
     const url = `${this.cfg.routingEndpoints[profile]}${path}?overview=full&geometries=geojson&steps=true&alternatives=true`;
-    let res: Response;
-    try {
-      res = await fetch(url, {
-        credentials: 'omit',
-        signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
-      });
-    } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError' && signal.aborted) throw new AppError('CANCELLED');
-      throw new AppError(e instanceof DOMException && e.name === 'TimeoutError' ? 'TIMEOUT' : 'NETWORK');
-    }
-    if (res.status === 429) throw new AppError('SERVER', 'rate limit');
-    if (!res.ok) throw new AppError('SERVER', `HTTP ${res.status}`);
-    const json: unknown = await res.json();
+    const json = await this.fetchJson(url, signal);
     this.cache.set(k, { at: Date.now(), json });
     return json;
+  }
+
+  /** Annulation et délai réunis à la main : `AbortSignal.any` manque avant iOS 17.4, et tout calcul y échouait. */
+  private async fetchJson(url: string, signal: AbortSignal): Promise<unknown> {
+    const ctl = new AbortController();
+    const stop = (): void => ctl.abort();
+    if (signal.aborted) throw new AppError('CANCELLED');
+    signal.addEventListener('abort', stop, { once: true });
+    let late = false;
+    const timer = setTimeout(() => {
+      late = true;
+      ctl.abort();
+    }, TIMEOUT_MS);
+    try {
+      const res = await fetch(url, { credentials: 'omit', signal: ctl.signal });
+      if (res.status === 429) throw new AppError('SERVER', 'rate limit');
+      if (!res.ok) throw new AppError('SERVER', `HTTP ${res.status}`);
+      return (await res.json()) as unknown;
+    } catch (e) {
+      if (signal.aborted) throw new AppError('CANCELLED');
+      if (e instanceof AppError) throw e;
+      throw new AppError(late ? 'TIMEOUT' : 'NETWORK');
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', stop);
+    }
   }
 
   /** À pied et voiture sont demandés ; la moto est dérivée de la voiture (durée estimée, marquée « ~ »). */

@@ -26,7 +26,7 @@ export class DataService {
   private readonly features = inject(FeaturesService);
   private readonly http = new FetchHttp();
   private repo!: Repo;
-  private syncSvc!: SyncService;
+  private syncSvc: SyncService | undefined;
 
   readonly data = signal<DataSet>(EMPTY);
   readonly ready = signal(false);
@@ -64,22 +64,36 @@ export class DataService {
 
   async init(): Promise<void> {
     try {
-      this.repo = await this.dbs.repo();
-      this.wire();
-      await this.installEmbedded((await this.repo.countPharmacies()) === 0);
-    } catch {
-      this.repo = await this.dbs.rebuild();
-      this.wire();
-      await this.installEmbedded(true);
+      await this.open();
+      this.lastError.set(null);
+    } catch (e) {
+      // Écran « service indisponible » avec « Réessayer », au lieu d'un chargement sans fin.
+      this.syncSvc = undefined;
+      this.lastError.set(new AppError('STORAGE', e instanceof Error ? e.message : undefined));
+      throw e;
+    } finally {
+      this.ready.set(true);
     }
-    await this.reload();
-    this.ready.set(true);
     void this.platform.online().then((o) => this.deviceOffline.set(!o));
     this.platform.onOnlineChange((o) => this.deviceOffline.set(!o));
   }
 
-  private wire(): void {
-    this.syncSvc = new SyncService({
+  private async open(): Promise<void> {
+    try {
+      this.repo = await this.dbs.repo();
+      this.syncSvc = this.wire();
+      await this.installEmbedded(this.syncSvc, (await this.repo.countPharmacies()) === 0);
+      await this.reload(this.syncSvc);
+    } catch {
+      this.repo = await this.dbs.rebuild();
+      this.syncSvc = this.wire();
+      await this.installEmbedded(this.syncSvc, true);
+      await this.reload(this.syncSvc);
+    }
+  }
+
+  private wire(): SyncService {
+    return new SyncService({
       http: this.http,
       repo: this.repo,
       baseUrl: this.cfg.dataBaseUrl,
@@ -94,16 +108,12 @@ export class DataService {
   }
 
   /** `force` : base vide ou reconstruite. Sinon, seulement si l'application apporte des fiches plus récentes. */
-  private async installEmbedded(force: boolean): Promise<void> {
+  private async installEmbedded(sync: SyncService, force: boolean): Promise<void> {
     const text = (await this.http.getText(`${EMBEDDED}manifest.json`, { timeoutMs: 10_000 })).body;
-    await this.syncSvc.installEmbedded(
-      text,
-      (p) => this.http.getBytes(`${EMBEDDED}${p}`, { timeoutMs: 10_000 }),
-      force,
-    );
+    await sync.installEmbedded(text, (p) => this.http.getBytes(`${EMBEDDED}${p}`, { timeoutMs: 10_000 }), force);
   }
 
-  private async reload(): Promise<void> {
+  private async reload(sync: SyncService): Promise<void> {
     const set = await this.repo.loadDataSet();
     this.lastCheck.set(Number((await this.repo.kvGet('lastCheck')) ?? 0) || null);
     const mText = await this.repo.kvGet('manifest');
@@ -114,22 +124,31 @@ export class DataService {
       this.features.disabled.set(m.app.disabled);
     }
     this.data.set(this.features.on('duty') ? set : { ...set, coverages: [], duties: [] });
-    this.updateRequired.set(await this.syncSvc.updateRequired());
+    this.updateRequired.set(await sync.updateRequired());
   }
 
   /** Synchronisation silencieuse (démarrage, retour au premier plan) ; `force` = tirer pour rafraîchir. */
   async refresh(force = false): Promise<boolean> {
     if (this.syncing()) return false;
-    if (!force && !(await this.syncSvc.isDue())) return false;
+    const sync = this.syncSvc;
+    // Base inaccessible au démarrage : « Réessayer » reprend le démarrage.
+    if (!sync) {
+      if (!force) return false;
+      return this.init().then(
+        () => true,
+        () => false,
+      );
+    }
+    if (!force && !(await sync.isDue())) return false;
     // Pas de présomption « hors ligne » d'après l'état déclaré par le système (parfois faux : VPN, portail captif) :
     // la requête décide, et seul son échec réel est signalé.
     this.syncing.set(true);
     try {
-      const r = await this.syncSvc.sync();
+      const r = await sync.sync();
       this.lastError.set(null);
       this.unpublished.set(r.unpublished === true);
       // Toujours relire : une consigne d'arrêt peut arriver sans qu'aucune fiche ne change.
-      await this.reload();
+      await this.reload(sync);
       return r.changed;
     } catch (e) {
       this.lastError.set(AppError.from(e)); // l'ancienne donnée reste affichée
@@ -140,9 +159,10 @@ export class DataService {
   }
 
   async clearCache(): Promise<void> {
+    if (!this.syncSvc) return;
     await this.repo.clearCache();
-    await this.installEmbedded(true);
-    await this.reload();
+    await this.installEmbedded(this.syncSvc, true);
+    await this.reload(this.syncSvc);
   }
 
   byId(lpId: string): Pharmacy | undefined {

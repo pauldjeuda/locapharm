@@ -237,3 +237,12 @@ Causes des échecs et corrections : (1) les Mac arm64 de GitHub étaient saturé
 
 - Petite icône en silhouette du logo (Android n'accepte qu'une couleur) et logo complet à droite du texte, tirés de `brand/svg/app-icon.svg` par `scripts/brand-notification.py`.
 - Application fermée, Firebase affiche les notifications sans logo : `PushMessagingService` les dessine avant lui. Si ses champs internes changent, l'affichage standard reprend.
+
+## D-033 — Audit complet du 26 décembre 2026
+
+- **iPhone avant iOS 17.4** : aucun itinéraire ne se calculait (`AbortSignal.any` absent). Annulation et délai de 10 s sont réunis à la main dans `RoutingService`.
+- **iOS 16.0 à 16.3** : le code de la carte contenait une syntaxe illisible pour eux. `.browserslistrc` fixe la cible de compilation sur les versions réellement acceptées. Angular ne garantit plus ces versions : à valider sur un vrai iPhone.
+- **GPS** : aperçu d'itinéraire quitté pendant la recherche de position, le suivi démarrait quand même et ne s'arrêtait plus.
+- **Ville consultée** : une localisation automatique ne la remplace plus ; seuls « Ma position » et l'autorisation accordée y ramènent.
+- **Base locale** : reconstruite, elle garde les favoris ; inaccessible, l'application propose « Réessayer » au lieu de charger sans fin.
+- **Relevés de données automatiques** : laissés dans leurs branches `data/refresh-*`. Celui du 25 décembre ajoute 6 fiches connues d'Overture seul, dont un doublon probable (Pharmacie des Hôpitaux) : à relire avant publication.

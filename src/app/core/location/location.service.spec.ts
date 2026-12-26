@@ -108,3 +108,31 @@ describe('LocationService : position précise seulement au moment utile', () => 
     expect(port.request).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('LocationService : choix de l’utilisateur respectés', () => {
+  it('une autre ville est consultée : une localisation automatique ne la remplace pas', async () => {
+    const { loc } = await make(false);
+    loc.chooseCity('yaounde');
+    await loc.locate();
+    expect(loc.position()?.lat).toBe(4.05);
+    expect(loc.city()).toBe('yaounde');
+  });
+  it('« Ma position » et l’autorisation donnée ramènent bien à la position réelle', async () => {
+    const { loc } = await make(false);
+    loc.chooseCity('yaounde');
+    loc.useMyPosition();
+    await settle();
+    expect(loc.city()).toBe('douala');
+    loc.manual.set({ city: 'yaounde', lat: 3.86, lon: 11.5 });
+    await loc.ask();
+    expect(loc.manual()).toBeNull();
+  });
+  it('GPS rallumé avec une autorisation approximative : elle reste approximative', async () => {
+    const { loc, send, fail } = await make(false, 'approximate');
+    fail(new AppError('GPS_OFF'));
+    expect(loc.permission()).toBe('gps_off');
+    send({ lat: 4.05, lon: 9.7, accuracyM: 2000, at: 1000 });
+    await settle();
+    expect(loc.permission()).toBe('approximate');
+  });
+});

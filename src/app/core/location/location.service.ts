@@ -66,7 +66,10 @@ export class LocationService {
   async ask(): Promise<PermissionLevel> {
     const level = await this.port.request(false);
     this.permission.set(level);
-    if (level === 'precise' || level === 'approximate') void this.locate();
+    if (level === 'precise' || level === 'approximate') {
+      this.manual.set(null);
+      void this.locate();
+    }
     return level;
   }
 
@@ -230,12 +233,17 @@ export class LocationService {
     )
       return;
     this.error.set(null);
-    if (this.permission() === 'gps_off') this.permission.set('precise');
+    // GPS rallumé : l'autorisation est celle d'avant la coupure, peut-être seulement approximative.
+    if (this.permission() === 'gps_off')
+      void this.port.check().then((l) => {
+        if (this.permission() === 'gps_off') this.permission.set(l === 'approximate' ? l : 'precise');
+      });
     this.position.set(p);
     // Écran verrouillé : les minuteries du navigateur sont ralenties, on fait suivre la position au guidage tout de suite.
     if (document.visibilityState === 'hidden') this.app.tick();
   }
 
+  /** Ne touche pas à la ville consultée : une localisation automatique ne doit pas remplacer un choix de l'utilisateur. */
   async locate(): Promise<void> {
     this.locating.set(true);
     this.error.set(null);
@@ -248,7 +256,6 @@ export class LocationService {
         this.position.set(p);
         this.fixSeen = performance.now();
       }
-      this.manual.set(null);
       // La demande de position a pu accorder l'autorisation : le suivi en attente démarre maintenant.
       if (!this.allowed()) this.permission.set(await this.port.check());
       void this.ensureWatch();
