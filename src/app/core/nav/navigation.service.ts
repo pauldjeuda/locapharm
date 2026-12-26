@@ -1,12 +1,10 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
-import { TranslocoService } from '@jsverse/transloco';
 import { AppError } from '../errors/app-error';
 import { LocationService } from '../location/location.service';
 import type { Pharmacy } from '../models/types';
 import { LogService } from '../system/log.service';
 import { NowService } from '../system/now.service';
 import { NotificationsService } from '../notify/notifications.service';
-import { SettingsService } from '../system/settings.service';
 import { CompassService } from './compass.service';
 import { NavigationEngine, type NavState } from './engine';
 import { PlanOrigin } from './plan-origin';
@@ -34,10 +32,8 @@ export class NavigationService {
   private readonly speaker = inject(GuidanceSpeaker);
   private readonly notify = inject(NotificationsService);
   private readonly compass = inject(CompassService);
-  private readonly settings = inject(SettingsService);
   private readonly now = inject(NowService);
   private readonly log = inject(LogService);
-  private readonly t = inject(TranslocoService);
 
   readonly phase = signal<NavPhase>('idle');
   readonly dest = signal<Pharmacy | null>(null);
@@ -72,6 +68,8 @@ export class NavigationService {
   private readonly wake = new ScreenWake();
   private readonly clock = new FixClock(() => this.now.now());
   private tracking = false;
+  /** Numéro de l'ouverture en cours : change dès que l'écran est quitté ou rouvert. */
+  private opening = 0;
   private lastFed: unknown = null;
 
   constructor() {
@@ -98,16 +96,19 @@ export class NavigationService {
       this.reset();
       this.dest.set(p);
     }
+    const turn = ++this.opening;
+    if (!this.loc.position()) this.phase.set('planning');
     // Seul moment où la position précise est nécessaire (D-029).
     await this.loc.askPrecise();
+    // Écran quitté pendant la demande : démarrer le suivi maintenant laisserait le GPS allumé sans que rien ne l'arrête.
+    if (turn !== this.opening) return;
     await this.beginTracking();
-    void this.loc.setFine(true);
+    if (turn === this.opening) void this.loc.setFine(true);
     this.speaker.voice.prepare();
     this.errorKey.set(null);
-    if (!this.loc.position()) this.phase.set('planning');
     await settlePosition(this.loc);
     // L'écran a pu être quitté, ou une autre pharmacie choisie, pendant l'attente.
-    if (this.dest()?.lpId !== p.lpId) return;
+    if (turn !== this.opening) return;
     if (!this.loc.position()) {
       this.phase.set('preview');
       this.errorKey.set('nav.noPosition');
@@ -316,6 +317,7 @@ export class NavigationService {
   }
 
   private reset(): void {
+    this.opening++;
     this.routing.cancel();
     this.endGuidance(false);
     this.phase.set('idle');

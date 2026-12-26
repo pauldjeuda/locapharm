@@ -1,0 +1,6 @@
+# Téléphones réellement acceptés par l'application : iOS 16.0 (projet Xcode) et WebView Android récent.
+# Sans ce fichier, Angular ne vise que les deux dernières versions de Safari.
+iOS >= 16.0
+Safari >= 16.0
+Chrome >= 100
+ChromeAndroid >= 100

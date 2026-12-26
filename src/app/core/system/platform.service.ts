@@ -88,7 +88,9 @@ export class PlatformService {
 
   async share(p: Pharmacy, text: string): Promise<void> {
     const url = `https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=18/${p.lat}/${p.lon}`;
-    if (this.isNative || typeof navigator.share === 'function') await Share.share({ title: p.name, text, url });
+    if (this.isNative || typeof navigator.share === 'function')
+      // Partage annulé par l'utilisateur : le plugin le signale comme une erreur, ce n'en est pas une.
+      await Share.share({ title: p.name, text, url }).catch(() => undefined);
     else await navigator.clipboard?.writeText(`${text}\n${url}`);
   }
 

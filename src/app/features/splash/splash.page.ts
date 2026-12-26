@@ -43,8 +43,8 @@ export class SplashPage {
     const boot = this.data
       .init()
       .then(() => this.favorites.load())
-      .then(() => void this.loc.init())
-      .catch((e: unknown) => this.log.error(`démarrage : ${e instanceof Error ? e.message : 'inconnu'}`));
+      .catch((e: unknown) => this.log.error(`démarrage : ${e instanceof Error ? e.message : 'inconnu'}`))
+      .then(() => void this.loc.init());
     await Promise.race([boot, new Promise((r) => setTimeout(r, MAX_MS))]);
     const next = this.settings.all().onboardingDone ? '/tabs/map' : '/onboarding';
     await this.router.navigateByUrl(next, { replaceUrl: true });
