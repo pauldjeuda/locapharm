@@ -232,3 +232,8 @@ Causes des échecs et corrections : (1) les Mac arm64 de GitHub étaient saturé
 - **Toucher une notification** n'ouvre que des écrans connus : la donnée `kind` vaut `version` ou `info`, jamais un lien.
 - **iPhone** : rien pour l'instant, Apple exige un compte développeur payant pour les notifications envoyées.
 - **Écartées** : gardes et changement d'un favori (données manquantes), publicité et relances.
+
+## D-032 — Le logo dans les notifications Android
+
+- Petite icône en silhouette du logo (Android n'accepte qu'une couleur) et logo complet à droite du texte, tirés de `brand/svg/app-icon.svg` par `scripts/brand-notification.py`.
+- Application fermée, Firebase affiche les notifications sans logo : `PushMessagingService` les dessine avant lui. Si ses champs internes changent, l'affichage standard reprend.

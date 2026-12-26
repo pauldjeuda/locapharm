@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8" ?>
-<!-- Icône de barre d'état : croix blanche sur fond transparent, exigée par Android. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <path android:fillColor="#FFFFFFFF" android:pathData="M9,3h6v6h6v6h-6v6h-6v-6h-6v-6h6z" />
-</vector>
