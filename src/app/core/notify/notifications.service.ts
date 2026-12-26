@@ -65,6 +65,8 @@ export class NotificationsService {
           {
             id: ARRIVAL_ID,
             channelId: ARRIVAL_CHANNEL,
+            // Android : le vrai logo, en couleurs. iPhone : l'icône de l'application, d'office.
+            largeIcon: 'ic_notification_logo',
             title: this.t.translate('nav.arrivedTitle'),
             body: this.t.translate('notify.arrivalBody', { name: pharmacy }),
           },
