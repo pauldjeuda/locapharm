@@ -75,7 +75,8 @@ export class NotificationsService {
     }
   }
 
-  private async allow(): Promise<boolean> {
+  /** Demande l'autorisation du téléphone, si elle n'est pas déjà donnée. */
+  async allow(): Promise<boolean> {
     try {
       return (await this.api.requestPermissions()).display === 'granted';
     } catch {

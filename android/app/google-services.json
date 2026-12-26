@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "107409514117",
+    "project_id": "locapharm-f70d5",
+    "storage_bucket": "locapharm-f70d5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:107409514117:android:b3a78d5641a957353453ec",
+        "android_client_info": {
+          "package_name": "cm.locapharm.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCVy2MuTU3LTHXlBTfTF7_OxYvzNFHo2mA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -223,3 +223,12 @@ Causes des échecs et corrections : (1) les Mac arm64 de GitHub étaient saturé
 - **Phrases** (`speech.ts`, `street-name.ts`) : « dans la rue Joss » et non « sur Rue Joss », futur de loin et impératif de près, deux virages rapprochés dans la même phrase, confirmation après un virage suivi d'une longue portion.
 - **Moment** (`announcer.ts`) : en véhicule, les distances suivent la vitesse (remplace 400, 150 et 30 m du PLAN § 10.2) ; 30 m ne laissaient que 2 s à 50 km/h. Jamais deux phrases à moins de 4 s.
 - À valider sur la route : ton et moment.
+
+## D-031 — Notifications Firebase, Android d'abord
+
+- **Demande de Laurentt** (26 décembre 2026), qui remplace le retrait de Firebase décidé dans D-026. Projet Firebase `locapharm-f70d5`, forfait gratuit, sans Google Analytics ni Gemini.
+- **Deux notifications envoyées** depuis la console (Messaging), par thème : `infos-fr` / `infos-en` (information importante) et `version-android` (nouvel APK, version GitHub seulement). L'arrivée reste créée par le téléphone.
+- **Accord d'abord** : coupées par défaut, proposées une seule fois à la deuxième ouverture. Aucune inscription chez Google avant l'accord (`firebase_messaging_auto_init_enabled` à faux).
+- **Toucher une notification** n'ouvre que des écrans connus : la donnée `kind` vaut `version` ou `info`, jamais un lien.
+- **iPhone** : rien pour l'instant, Apple exige un compte développeur payant pour les notifications envoyées.
+- **Écartées** : gardes et changement d'un favori (données manquantes), publicité et relances.

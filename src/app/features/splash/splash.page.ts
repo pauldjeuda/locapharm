@@ -4,6 +4,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { DataService } from '../../core/data/data.service';
 import { FavoritesService } from '../../core/data/favorites.service';
 import { LocationService } from '../../core/location/location.service';
+import { PushService } from '../../core/notify/push.service';
 import { LogService } from '../../core/system/log.service';
 import { LpLogo } from '../../shared/ui/lp-logo';
 import { SettingsService } from '../../core/system/settings.service';
@@ -32,6 +33,7 @@ export class SplashPage {
   private readonly loc = inject(LocationService);
   private readonly favorites = inject(FavoritesService);
   private readonly log = inject(LogService);
+  private readonly push = inject(PushService);
 
   constructor() {
     void this.start();
@@ -47,5 +49,7 @@ export class SplashPage {
     const next = this.settings.all().onboardingDone ? '/tabs/map' : '/onboarding';
     await this.router.navigateByUrl(next, { replaceUrl: true });
     void boot.then(() => this.data.refresh());
+    // Laisser la carte s'afficher avant de proposer quoi que ce soit.
+    if (next === '/tabs/map') setTimeout(() => void this.push.offer(), 4000);
   }
 }
