@@ -3,6 +3,7 @@ import { App as CapApp } from '@capacitor/app';
 import { IonApp, IonRouterOutlet } from '@ionic/angular';
 import { TranslocoService } from '@jsverse/transloco';
 import { Router } from '@angular/router';
+import { PushService } from './core/notify/push.service';
 import { LayerService } from './core/system/layer.service';
 import { PlatformService } from './core/system/platform.service';
 import { isHapticTarget } from './core/system/haptics';
@@ -35,7 +36,10 @@ export class App {
   private readonly platform = inject(PlatformService);
   private readonly theme = inject(ThemeService);
 
+  private readonly push = inject(PushService);
+
   constructor() {
+    void this.push.start();
     effect(() => {
       const s = this.settings.all();
       this.t.setActiveLang(s.lang);

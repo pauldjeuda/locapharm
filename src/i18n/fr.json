@@ -451,7 +451,7 @@
       "s2": "Position. Si vous l'autorisez, votre position sert à classer les pharmacies et à vous guider. L'application ne l'envoie pas à son éditeur. La position approximative suffit pour la liste ; la position précise est demandée au moment d'un itinéraire. Écran verrouillé, elle n'est suivie que pendant un guidage, si vous avez choisi d'être prévenu à l'arrivée. Vous pouvez refuser et choisir une ville.",
       "s3": "Itinéraire. Avec votre accord seulement, le point de départ (arrondi à 11 m environ) et la pharmacie choisie sont envoyés à {{service}}, service de l'association allemande FOSSGIS. Pendant un guidage, si vous quittez le trajet, votre nouvelle position lui est envoyée pour le recalcul. Ce service reçoit aussi votre adresse IP et tient un journal des demandes. L'accord se retire dans Réglages, Itinéraire.",
       "s4": "Données sur votre téléphone. Favoris, réglages, recherches récentes et copie des données de pharmacies. Elles y restent jusqu'à ce que vous les effaciez dans l'application ou que vous la désinstalliez. L'éditeur n'y a pas accès.",
-      "s5": "Autres services. La carte est fournie par OpenFreeMap (données OpenStreetMap) et les mises à jour par GitHub. Comme tout serveur, ils reçoivent votre adresse IP et les fichiers demandés ; les images de carte demandées indiquent la zone consultée. Ces serveurs sont situés hors du Cameroun.",
+      "s5": "Autres services. La carte est fournie par OpenFreeMap (données OpenStreetMap) et les mises à jour par GitHub. Comme tout serveur, ils reçoivent votre adresse IP et les fichiers demandés ; les images de carte demandées indiquent la zone consultée. Ces serveurs sont situés hors du Cameroun. Sur Android, si vous acceptez les notifications de l'éditeur, Firebase (Google) attribue un identifiant à votre installation pour les livrer ; ni nom, ni position ne lui sont transmis. Vous pouvez les couper dans Réglages.",
       "s6": "Actions à votre initiative. Appeler, partager ou ouvrir une application de cartes transmet les informations nécessaires à l'application que vous choisissez, soumise à sa propre politique. Un signalement publié sur OpenStreetMap est public : n'y mettez pas d'information personnelle.",
       "s7": "Pas de publicité, pas de pistage, aucune vente de données.",
       "s8": "Vos droits. Vous pouvez demander l'accès, la rectification ou la suppression des informations que vous nous avez envoyées par message, à {{contact}}.",
@@ -666,6 +666,12 @@
     "arrivalChannel": "Arrivée",
     "arrivalBody": "{{name}}. Vérifiez qu'elle est bien ouverte.",
     "trackingTitle": "Guidage en cours",
-    "trackingText": "Vers {{name}}. Touchez pour revenir à la carte."
+    "trackingText": "Vers {{name}}. Touchez pour revenir à la carte.",
+    "info": "Informations importantes",
+    "infoHint": "Rare : panne, numéro à corriger, consigne urgente. Jamais de publicité.",
+    "infoTitle": "Être prévenu en cas d'information importante ?",
+    "infoText": "Panne, numéro à corriger, nouvelle version : quelques messages par an, jamais de publicité. Votre position n'est pas envoyée.",
+    "version": "Nouvelle version",
+    "versionHint": "Pour l'application installée depuis GitHub. Touchez la notification pour mettre à jour."
   }
 }

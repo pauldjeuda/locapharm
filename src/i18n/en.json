@@ -451,7 +451,7 @@
       "s2": "Location. If you allow it, your location is used to sort pharmacies and to guide you. The app does not send it to its publisher. Approximate location is enough for the list; precise location is requested when you ask for a route. With the screen locked, it is only tracked during guidance, if you chose to be told on arrival. You may refuse and choose a city.",
       "s3": "Directions. Only with your consent, the starting point (rounded to about 11 m) and the chosen pharmacy are sent to {{service}}, a service of the German association FOSSGIS. During guidance, if you leave the route, your new position is sent to it to recalculate. That service also receives your IP address and keeps a log of requests. You can withdraw consent in Settings, Directions.",
       "s4": "Data on your phone. Favorites, settings, recent searches and a copy of the pharmacy data. They stay there until you erase them in the app or uninstall it. The publisher has no access to them.",
-      "s5": "Other services. The map is provided by OpenFreeMap (OpenStreetMap data) and updates by GitHub. Like any server, they receive your IP address and the files requested; the map images requested reveal the area viewed. These servers are located outside Cameroon.",
+      "s5": "Other services. The map is provided by OpenFreeMap (OpenStreetMap data) and updates by GitHub. Like any server, they receive your IP address and the files requested; the map images requested reveal the area viewed. These servers are located outside Cameroon. On Android, if you accept the publisher's notifications, Firebase (Google) assigns an identifier to your installation to deliver them; neither your name nor your location is sent to it. You can turn them off in Settings.",
       "s6": "Actions you initiate. Calling, sharing or opening a maps app passes the necessary information to the app you choose, which has its own policy. A report published on OpenStreetMap is public: do not include personal information.",
       "s7": "No advertising, no tracking, no sale of data.",
       "s8": "Your rights. You may request access, correction or deletion of information you sent us by message, at {{contact}}.",
@@ -666,6 +666,12 @@
     "arrivalChannel": "Arrival",
     "arrivalBody": "{{name}}. Check that it is open.",
     "trackingTitle": "Guidance in progress",
-    "trackingText": "To {{name}}. Tap to return to the map."
+    "trackingText": "To {{name}}. Tap to return to the map.",
+    "info": "Important information",
+    "infoHint": "Rare: outage, number to correct, urgent notice. Never advertising.",
+    "infoTitle": "Be told about important information?",
+    "infoText": "Outage, number to correct, new version: a few messages a year, never advertising. Your location is not sent.",
+    "version": "New version",
+    "versionHint": "For the app installed from GitHub. Tap the notification to update."
   }
 }

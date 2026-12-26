@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         ChannelPlugins.register(this);
         registerPlugin(AppSettingsPlugin.class);
+        registerPlugin(PushTopicsPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }
